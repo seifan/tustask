@@ -1,0 +1,68 @@
+<?php
+// Include from api.php after auth helpers and inside its try block.
+function v2query($db,$sql,$args=[]){$s=$db->prepare($sql);$s->execute($args);return $s;}
+function v2role($db,$p,$u){return v2query($db,'SELECT role FROM project_members WHERE project_id=? AND user_id=?',[$p,$u])->fetchColumn();}
+function v2admin($db,$p,$u){if(v2role($db,$p,$u)!=='admin')out(['error'=>'forbidden'],403);}
+function v2text($in,$key,$max=190){$v=$in[$key]??null;if(!is_string($v)||trim($v)===''||strlen($v)>$max*4)out(['error'=>'invalid_'.$key],400);return trim($v);}
+function v2dispatch($db,$in,$act){
+ if(strpos($act,'v2_')!==0)return;
+ $u=auth($db,$in);$p=(int)($in['project_id']??0);
+ switch($act){
+ case 'v2_profile':
+ $name=strtolower(v2text($in,'username',64));
+ if(!preg_match('/^[a-z0-9_]{3,32}$/',$name))out(['error'=>'username'],400);
+ try{v2query($db,'INSERT INTO user_profiles(user_id,username) VALUES(?,?) ON DUPLICATE KEY UPDATE username=IF(user_id=VALUES(user_id),VALUES(username),username)',[$u,$name]);}catch(PDOException $e){out(['error'=>'username_taken'],409);}
+ if(v2query($db,'SELECT username FROM user_profiles WHERE user_id=?',[$u])->fetchColumn()!==$name)out(['error'=>'username_taken'],409);
+ out(['ok'=>true]);
+ case 'v2_projects':
+ out(['projects'=>v2query($db,'SELECT p.*,m.role FROM projects p JOIN project_members m ON m.project_id=p.id WHERE m.user_id=? ORDER BY p.id DESC',[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_create_project':
+ $title=v2text($in,'title');$db->beginTransaction();
+ v2query($db,'INSERT INTO projects(owner_id,title) VALUES(?,?)',[$u,$title]);$p=(int)$db->lastInsertId();
+ v2query($db,"INSERT INTO project_members VALUES(?,?,'admin')",[$p,$u]);$db->commit();out(['id'=>$p]);
+ case 'v2_tasks':
+ if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
+ out(['tasks'=>v2query($db,'SELECT * FROM project_tasks WHERE project_id=? ORDER BY id',[$p])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_members':
+ if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
+ out(['members'=>v2query($db,'SELECT m.user_id,m.role,f.username FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_create_task':
+ v2admin($db,$p,$u);$title=v2text($in,'title');$a=(int)($in['assignee_id']??0);
+ $db->beginTransaction();
+ if($a && !in_array(v2role($db,$p,$a),['admin','member'],true)){$db->rollBack();out(['error'=>'invalid_assignee'],400);}
+ v2query($db,'INSERT INTO project_tasks(project_id,creator_id,title) VALUES(?,?,?)',[$p,$u,$title]);$id=(int)$db->lastInsertId();
+ if($a)v2query($db,'INSERT INTO task_assignees VALUES(?,?)',[$id,$a]);
+ $db->commit();out(['id'=>$id]);
+ case 'v2_my_tasks':
+ out(['tasks'=>v2query($db,"SELECT t.*,p.title AS project_title FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id AND m.user_id=a.user_id WHERE a.user_id=? AND m.role IN ('admin','member')",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_status':
+ $id=(int)($in['task_id']??0);$status=$in['status']??'';
+ if(!in_array($status,['todo','doing','done'],true))out(['error'=>'status'],400);
+ $db->beginTransaction();
+ $t=v2query($db,'SELECT project_id FROM project_tasks WHERE id=? FOR UPDATE',[$id])->fetchColumn();
+ if(!$t){$db->rollBack();out(['error'=>'not_found'],404);}
+ $role=v2role($db,$t,$u);
+ if($role!=='admin'&&($role!=='member'||!v2query($db,'SELECT 1 FROM task_assignees WHERE task_id=? AND user_id=?',[$id,$u])->fetchColumn())){$db->rollBack();out(['error'=>'forbidden'],403);}
+ if($status!=='todo'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.prerequisite_id WHERE d.task_id=? AND t.status<>'done' LIMIT 1",[$id])->fetchColumn()){$db->rollBack();out(['error'=>'blocked'],409);}
+ v2query($db,'UPDATE project_tasks SET status=? WHERE id=?',[$status,$id]);$db->commit();out(['ok'=>true]);
+ case 'v2_invite':
+ v2admin($db,$p,$u);$role=$in['role']??'member';
+ if(!in_array($role,['member','viewer'],true))out(['error'=>'role'],400);
+ $name=$in['username']??'';$recipient=null;$token=null;
+ if($name!==''){$recipient=v2query($db,'SELECT user_id FROM user_profiles WHERE username=?',[$name])->fetchColumn();if(!$recipient)out(['error'=>'not_found'],404);}
+ else $token=bin2hex(random_bytes(32));
+ v2query($db,"INSERT INTO invitations(project_id,inviter_id,recipient_id,token_hash,role,expires_at) VALUES(?,?,?,?,?,DATE_ADD(NOW(),INTERVAL 7 DAY))",[$p,$u,$recipient,$token?hash('sha256',$token):null,$role]);
+ out(['id'=>(int)$db->lastInsertId(),'invite_token'=>$token]);
+ case 'v2_invitations':
+ out(['invitations'=>v2query($db,"SELECT i.id,i.role,p.title FROM invitations i JOIN projects p ON p.id=i.project_id WHERE i.recipient_id=? AND i.status='pending' AND i.expires_at>NOW()",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_accept':
+ $db->beginTransaction();$token=$in['invite_token']??'';
+ if(is_string($token)&&strlen($token)===64)$s=v2query($db,"SELECT * FROM invitations WHERE token_hash=? AND recipient_id IS NULL AND status='pending' AND expires_at>NOW() FOR UPDATE",[hash('sha256',$token)]);
+ else $s=v2query($db,"SELECT * FROM invitations WHERE id=? AND recipient_id=? AND status='pending' AND expires_at>NOW() FOR UPDATE",[(int)($in['invitation_id']??0),$u]);
+ $i=$s->fetch(PDO::FETCH_ASSOC);
+ if(!$i||v2role($db,$i['project_id'],$i['inviter_id'])!=='admin'){$db->rollBack();out(['error'=>'invalid_invite'],403);}
+ v2query($db,'INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',[$i['project_id'],$u,$i['role']]);
+ v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);$db->commit();out(['ok'=>true]);
+ default:out(['error'=>'unknown_action'],400);
+ }
+}
