@@ -1,0 +1,33 @@
+name: ViraTask V2 checks
+on:
+  push:
+    branches: [v2-development]
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only
+          MYSQL_DATABASE: viratest
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - run: php -l projects-api.php
+      - run: node --check projects-ui.js
+      - name: Test schema against synthetic users table
+        env:
+          MYSQL_PWD: test-only
+        run: |
+          mysql -h127.0.0.1 -uroot viratest -e 'CREATE TABLE users (id INT PRIMARY KEY) ENGINE=InnoDB;'
+          mysql -h127.0.0.1 -uroot viratest < database/v2.sql
+          mysql -h127.0.0.1 -uroot viratest < database/v2.sql
+          mysql -h127.0.0.1 -uroot viratest -e 'SHOW TABLES;'
