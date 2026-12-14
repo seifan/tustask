@@ -35,6 +35,21 @@ function v2dispatch($db,$in,$act){
  $db->commit();out(['id'=>$id]);
  case 'v2_my_tasks':
  out(['tasks'=>v2query($db,"SELECT t.*,p.title AS project_title FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id JOIN project_members m ON m.project_id=p.id AND m.user_id=a.user_id WHERE a.user_id=? AND m.role IN ('admin','member')",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_dependency':
+ v2admin($db,$p,$u);$id=(int)($in['task_id']??0);$pre=(int)($in['prerequisite_id']??0);
+ $db->beginTransaction();
+ v2query($db,'SELECT id FROM projects WHERE id=? FOR UPDATE',[$p]);
+ if($id===$pre || (int)v2query($db,'SELECT COUNT(*) FROM project_tasks WHERE project_id=? AND id IN (?,?)',[$p,$id,$pre])->fetchColumn()!==2){$db->rollBack();out(['error'=>'invalid_dependency'],400);}
+ $edges=v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
+ $stack=[$pre];$seen=[];
+ while($stack){$x=array_pop($stack);if($x===$id){$db->rollBack();out(['error'=>'cycle'],409);}if(isset($seen[$x]))continue;$seen[$x]=true;foreach($edges as $e)if((int)$e['task_id']===$x)$stack[]=(int)$e['prerequisite_id'];}
+ v2query($db,'INSERT IGNORE INTO task_dependencies VALUES(?,?,?)',[$p,$id,$pre]);$db->commit();out(['ok'=>true]);
+ case 'v2_notifications':
+ out(['notifications'=>v2query($db,'SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100',[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ case 'v2_read_notification':
+ v2query($db,'UPDATE notifications SET read_at=NOW() WHERE id=? AND user_id=?',[(int)($in['id']??0),$u]);out(['ok'=>true]);
+ case 'v2_revoke':
+ v2admin($db,$p,$u);v2query($db,"UPDATE invitations SET status='revoked' WHERE id=? AND project_id=? AND status='pending'",[(int)($in['invitation_id']??0),$p]);out(['ok'=>true]);
  case 'v2_status':
  $id=(int)($in['task_id']??0);$status=$in['status']??'';
  if(!in_array($status,['todo','doing','done'],true))out(['error'=>'status'],400);
