@@ -9,7 +9,7 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
     if (in_array($path, ['/', '/index.html', '/projects-ui.js', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
-        '/icons/apple-touch-icon.png'], true)) {
+        '/icons/apple-touch-icon.png', '/icons/viratask-logo.png'], true)) {
         return false;
     }
     http_response_code(404);
