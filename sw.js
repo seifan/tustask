@@ -1,6 +1,7 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v1';
-var FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+var CACHE = 'my-tasks-v2-projects';
+var FILES = ['./', './index.html', './projects-ui.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
@@ -9,21 +10,19 @@ self.addEventListener('install', function (e) {
 
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k.startsWith('my-tasks-') && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }));
   self.clients.claim();
 });
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      if (hit) return hit;
-      return fetch(e.request).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
-        return res;
-      }).catch(function () { return caches.match('./index.html'); });
-    })
-  );
+  var url = new URL(e.request.url);
+  url.search = '';
+  if (!PATHS.has(url.href)) return;
+  if (e.request.mode === 'navigate') {
+    e.respondWith(fetch(e.request).catch(function () { return caches.match('./index.html'); }));
+  } else {
+    e.respondWith(caches.match(url.href).then(function (hit) { return hit || fetch(e.request); }));
+  }
 });

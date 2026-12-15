@@ -1,14 +1,221 @@
-(function(){
-const el=(tag,t)=>{const n=document.createElement(tag);if(t)n.textContent=t;return n};
-const panel=el('dialog');panel.dir='rtl';panel.style.cssText='width:min(90vw,600px);max-height:85vh;overflow:auto;border:1px solid #888;border-radius:16px;padding:20px;background:Canvas;color:CanvasText';
+(function () {
+'use strict';
+const node = (tag, text) => el(tag, {text: text || ''});
+const panel = node('dialog');
+panel.style.cssText = 'width:min(90vw,640px);max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card);color:var(--ink)';
 document.body.append(panel);
-const launch=el('button','پروژه‌ها و وظایف ارجاعی');launch.style.cssText='position:fixed;bottom:16px;left:16px;z-index:20;padding:10px;border-radius:12px';document.body.append(launch);
-function button(label,fn){const b=el('button',label);b.style.margin='6px';b.onclick=()=>Promise.resolve().then(fn).catch(e=>alert(e.message));return b}
-async function call(a,data){const r=await api('v2_'+a,data);if(!r.ok)throw Error(r.j.error||'خطای ارتباط');return r.j}
-function reset(title){panel.replaceChildren(el('h2',title),button('بستن',()=>panel.close()),button('صفحه پروژه‌ها',home))}
-async function home(){reset('پروژه‌ها');const r=await call('projects');panel.append(button('پروژه جدید',async()=>{const title=prompt('نام پروژه');if(title){await call('create_project',{title});await home()}}),button('شناسه کاربری',async()=>{const username=prompt('شناسه انگلیسی');if(username)await call('profile',{username})}),button('وظایف ارجاعی',mine),button('دعوت‌نامه‌ها',invites));for(const p of r.projects)panel.append(el('hr'),button(p.title,()=>project(p)))}
-async function project(p){reset(p.title);const [r,m]=await Promise.all([call('tasks',{project_id:p.id}),call('members',{project_id:p.id})]);if(p.role==='admin'){panel.append(button('دعوت عضو',async()=>{const username=prompt('شناسه کاربری؛ برای لینک خالی بگذارید');if(username===null)return;const r=await call('invite',{project_id:p.id,username});if(r.invite_token){const url=new URL(location.href);url.searchParams.set('invite',r.invite_token);prompt('لینک دعوت',url.href)}}),button('وظیفه جدید',async()=>{const title=prompt('عنوان وظیفه');if(!title)return;const assignee_id=prompt('شناسه عددی مسئول: '+m.members.map(x=>x.user_id+' '+(x.username||'')).join('، '));if(assignee_id===null)return;await call('create_task',{project_id:p.id,title,assignee_id:Number(assignee_id)||0});await project(p)}))}panel.append(el('p','پیشرفت: '+(r.tasks.length?Math.round(r.tasks.filter(t=>t.status==='done').length/r.tasks.length*100):0)+'٪'));for(const t of r.tasks)panel.append(el('p',t.title+' — '+t.status))}
-async function mine(){reset('وظایف ارجاعی');const r=await call('my_tasks');for(const t of r.tasks){const n=el('section');n.append(el('p',t.title+' — '+t.project_title+' — '+t.status));for(const [status,label] of [['todo','لیست کارها'],['doing','در حال انجام'],['done','انجام شد']])n.append(button(label,async()=>{await call('status',{task_id:t.id,status});await mine()}));panel.append(n)}}
-async function invites(){reset('دعوت‌نامه‌ها');const r=await call('invitations');for(const i of r.invitations)panel.append(el('p',i.title),button('پذیرش',async()=>{await call('accept',{invitation_id:i.id});await home()}));const invite_token=new URL(location.href).searchParams.get('invite');if(invite_token)panel.append(button('پذیرش لینک دعوت',async()=>{await call('accept',{invite_token});const url=new URL(location.href);url.searchParams.delete('invite');history.replaceState(null,'',url);await home()}))}
-launch.onclick=()=>{if(!token||previewMode){alert('ابتدا وارد حساب شوید');return}panel.showModal();home().catch(e=>alert(e.message))};
+const launch = $('projectsOpen');
+const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
+const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
+const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست'};
+const url = new URL(location.href);
+if (url.searchParams.has('invite')) {
+  url.hash = new URLSearchParams({invite: url.searchParams.get('invite')});
+  url.searchParams.delete('invite');
+  history.replaceState(null, '', url);
+}
+const linkToken = () => new URLSearchParams(location.hash.slice(1)).get('invite');
+
+function button(text, action) {
+  const control = node('button', text);
+  control.className = 'alt';
+  control.style.margin = '4px';
+  control.onclick = async () => {
+    control.disabled = true;
+    try { await action(); }
+    catch (error) { alert(error.message); }
+    finally { control.disabled = false; }
+  };
+  return control;
+}
+function select(label, options) {
+  return el('select', {'aria-label': label}, options.map(([value, name]) => el('option', {value, text: name})));
+}
+async function call(action, data) {
+  const session = token;
+  const result = await api('v2_' + action, data);
+  if (token !== session || previewMode) throw Error('نشست کاربری تغییر کرد');
+  if (!result.ok) throw Error(messages[result.j.error] || 'خطا در انجام عملیات');
+  return result.j;
+}
+let view = 0;
+function reset(title) {
+  panel.replaceChildren(node('h2', title), button('بستن', () => panel.close()), button('پروژه‌ها', home));
+  return ++view;
+}
+async function home() {
+  const current = reset('پروژه‌ها');
+  panel.append(button('دعوت‌نامه‌ها', invites));
+  const {projects} = await call('projects');
+  if (current !== view) return;
+  panel.append(button('پروژه جدید', async () => {
+    const title = prompt('نام پروژه');
+    if (title?.trim()) { await call('create_project', {title}); await home(); }
+  }), button('شناسهٔ کاربری برای دعوت', async () => {
+    const username = prompt('شناسهٔ انگلیسی، ۳ تا ۳۲ حرف، عدد یا زیرخط');
+    if (username?.trim()) await call('profile', {username});
+  }));
+  for (const project of projects) panel.append(node('hr'), button(project.title + ' · ' + roles[project.role], () => showProject(project)));
+}
+function statusControl(task, refresh) {
+  const control = select('وضعیت وظیفه', Object.entries(statusNames));
+  control.value = task.status;
+  const row = node('div');
+  row.append(control, button('ثبت وضعیت', async () => {
+    await call('status', {task_id: task.id, status: control.value});
+    await refresh();
+  }));
+  return row;
+}
+async function showProject(project) {
+  const current = reset(project.title);
+  const project_id = project.id;
+  const admin = project.role === 'admin';
+  const [{tasks, dependencies, assignments}, {members}] = await Promise.all([
+    call('tasks', {project_id}), call('members', {project_id})
+  ]);
+  if (current !== view) return;
+  const refresh = () => Promise.all([showProject(project), refreshAssigned()]);
+  const name = member => member.username || 'کاربر ' + member.user_id;
+  const assignees = [['0', 'بدون مسئول'], ...members.filter(member => member.role !== 'viewer').map(member => [member.user_id, name(member)])];
+  if (admin) {
+    const owner = select('مسئول وظیفهٔ جدید', assignees);
+    panel.append(button('دعوت و دسترسی اعضا', () => manage(project, members, name)), owner, button('وظیفهٔ جدید', async () => {
+      const title = prompt('عنوان وظیفه');
+      if (title?.trim()) { await call('create_task', {project_id, title, assignee_id: owner.value}); await refresh(); }
+    }));
+  }
+  panel.append(node('p', 'وظایف تکمیل‌شده: ' + fa(tasks.filter(task => task.status === 'done').length) + ' از ' + fa(tasks.length)));
+  for (const task of tasks) {
+    const row = node('section');
+    const task_id = task.id;
+    const assigned = assignments.find(item => item.task_id === task_id);
+    const member = members.find(item => item.user_id === assigned?.user_id);
+    row.append(node('hr'), node('h3', task.title), node('p', statusNames[task.status] + ' · ' + (member ? name(member) : 'بدون مسئول')));
+    if (admin) {
+      const owner = select('مسئول وظیفه', assignees);
+      owner.value = assigned?.user_id || '0';
+      row.append(owner, button('ثبت مسئول', async () => {
+        await call('assign', {project_id, task_id, assignee_id: owner.value});
+        await refresh();
+      }), statusControl(task, refresh));
+    }
+    const before = dependencies.filter(edge => edge.task_id === task_id);
+    for (const edge of before) {
+      const prerequisite = tasks.find(candidate => candidate.id === edge.prerequisite_id);
+      row.append(node('p', 'پیش‌نیاز: ' + prerequisite.title + ' · ' + statusNames[prerequisite.status]));
+      if (admin) row.append(button('حذف پیش‌نیاز ' + prerequisite.title, async () => {
+        await call('remove_dependency', {project_id, ...edge});
+        await refresh();
+      }));
+    }
+    const options = tasks.filter(candidate => candidate.id !== task_id && !before.some(edge => edge.prerequisite_id === candidate.id));
+    if (admin && options.length) {
+      const prerequisite = select('وظیفهٔ پیش‌نیاز', options.map(option => [option.id, option.title]));
+      row.append(prerequisite, button('افزودن پیش‌نیاز', async () => {
+        await call('dependency', {project_id, task_id, prerequisite_id: prerequisite.value});
+        await refresh();
+      }));
+    }
+    panel.append(row);
+  }
+}
+async function manage(project, members, name) {
+  const current = reset('دعوت و دسترسی اعضا');
+  const project_id = project.id;
+  const {invitations} = await call('project_invitations', {project_id});
+  if (current !== view) return;
+  const role = select('سطح دسترسی دعوت', [['member', roles.member], ['viewer', roles.viewer]]);
+  const refresh = async () => manage(project, (await call('members', {project_id})).members, name);
+  panel.append(button('بازگشت به پروژه', () => showProject(project)), role, button('دعوت با شناسه', async () => {
+    const username = prompt('شناسهٔ کاربر');
+    if (username?.trim()) { await call('invite', {project_id, username, role: role.value}); await refresh(); }
+  }), button('ساخت لینک دعوت یک‌بارمصرف', async () => {
+    const result = await call('invite', {project_id, role: role.value});
+    const link = new URL(location.href);
+    link.hash = new URLSearchParams({invite: result.invite_token});
+    prompt('لینک دعوت، معتبر تا ۷ روز', link.href);
+    await refresh();
+  }));
+  for (const member of members) {
+    panel.append(node('p', name(member) + ' · ' + roles[member.role]));
+    if (member.role === 'admin') continue;
+    const nextRole = member.role === 'viewer' ? 'member' : 'viewer';
+    const change = async role => {
+      await call('member_access', {project_id, user_id: member.user_id, role});
+      await refresh();
+    };
+    panel.append(button('تغییر به ' + roles[nextRole], () => change(nextRole)), button('حذف دسترسی', () => {
+      if (confirm('دسترسی ' + name(member) + ' و ارجاع‌های او حذف شود؟')) return change('remove');
+    }));
+  }
+  panel.append(node('h3', 'دعوت‌نامه‌های فعال'));
+  for (const invite of invitations) {
+    panel.append(node('p', (invite.username || 'لینک دعوت') + ' · ' + roles[invite.role]), button('لغو دعوت', async () => {
+      await call('revoke', {project_id, invitation_id: invite.id});
+      await refresh();
+    }));
+  }
+}
+async function invites() {
+  const current = reset('دعوت‌نامه‌ها');
+  if (linkToken()) panel.append(button('پذیرش لینک دعوت', async () => {
+    await call('accept', {invite_token: linkToken()});
+    const clean = new URL(location.href);
+    clean.hash = '';
+    history.replaceState(null, '', clean);
+    await home();
+  }));
+  const {invitations} = await call('invitations');
+  if (current !== view) return;
+  if (!invitations.length && !linkToken()) panel.append(node('p', 'دعوت‌نامه‌ای ندارید.'));
+  for (const invite of invitations) {
+    panel.append(node('p', invite.title + ' · ' + roles[invite.role]), button('پذیرش', async () => {
+      await call('accept', {invitation_id: invite.id});
+      await home();
+    }), button('رد دعوت', async () => {
+      await call('reject', {invitation_id: invite.id});
+      await invites();
+    }));
+  }
+}
+let assignedRequest = 0;
+async function refreshAssigned() {
+  const request = ++assignedRequest;
+  const eligible = Boolean(token && !previewMode && !$('app').hidden);
+  launch.hidden = $('assignedTasks').hidden = !eligible;
+  const list = $('assignedList');
+  if (!eligible) {
+    list.replaceChildren();
+    if (panel.open) panel.close();
+    ++view;
+    return;
+  }
+  try {
+    const {tasks} = await call('my_tasks');
+    if (request !== assignedRequest) return;
+    list.replaceChildren();
+    if (!tasks.length) list.append(node('p', 'وظیفهٔ ارجاعی ندارید.'));
+    for (const task of tasks) {
+      const row = node('article');
+      row.className = 'card';
+      row.append(node('strong', task.title), node('p', task.project_title + ' · ' + statusNames[task.status]), statusControl(task, refreshAssigned));
+      list.append(row);
+    }
+  } catch {
+    if (request === assignedRequest) list.replaceChildren(node('p', 'دریافت وظایف ارجاعی ممکن نشد.'), button('تلاش دوباره', refreshAssigned));
+  }
+}
+launch.onclick = () => {
+  panel.showModal();
+  (linkToken() ? invites() : home()).catch(error => alert(error.message));
+};
+function sessionChanged() {
+  refreshAssigned();
+  if (linkToken() && token && !previewMode && !panel.open) launch.click();
+}
+document.addEventListener('viratask-session', sessionChanged);
+window.addEventListener('online', refreshAssigned);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });
+sessionChanged();
 })();

@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+
+const root = new URL(process.env.VIRATASK_TEST_URL || 'http://127.0.0.1:8082');
+assert.equal(root.hostname, '127.0.0.1');
+const [owner, member, viewer, outsider] = ['owner', 'member', 'viewer', 'outsider'];
+
+async function request(action, account, input = {}) {
+  const response = await fetch(new URL('/api.php', root), {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({action, token: account && 'fixture-' + account, ...input}),
+    signal: AbortSignal.timeout(10000)
+  });
+  return {status: response.status, data: await response.json()};
+}
+
+async function project(action, account, input, expected = 200) {
+  const {status, data} = await request('v2_' + action, account, input);
+  assert.equal(status, expected, JSON.stringify({action, account, data}));
+  return data;
+}
+
+assert.equal((await fetch(root)).status, 200);
+assert.equal((await fetch(new URL('/tests/router.php', root))).status, 404);
+assert.equal((await request('login', null, {email: owner, password: 'fixture-password'})).data.token, 'fixture-owner');
+const originalOwner = (await request('load', owner)).data.data;
+const originalMember = (await request('load', member)).data.data;
+assert.equal(originalOwner[0].id, 'legacy-1');
+assert.equal(originalMember[0].id, 'legacy-2');
+await project('projects', null, {}, 401);
+
+await project('profile', member, {username: member});
+await project('profile', outsider, {username: member}, 409);
+const {id: project_id} = await project('create_project', owner, {title: 'آزمایش گروه'});
+const scope = {project_id};
+assert.ok(!(await project('projects', outsider)).projects.some(item => item.id === project_id));
+await project('tasks', outsider, scope, 403);
+await project('members', outsider, scope, 403);
+const {id: invitation_id} = await project('invite', owner, {...scope, username: member});
+await project('accept', outsider, {invitation_id}, 403);
+await project('revoke', outsider, {...scope, invitation_id}, 403);
+assert.ok((await project('invitations', member)).invitations.some(item => item.id === invitation_id));
+await project('accept', member, {invitation_id});
+await project('accept', member, {invitation_id}, 403);
+const {invite_token} = await project('invite', owner, {...scope, role: 'viewer'});
+assert.match(invite_token, /^[a-f0-9]{64}$/);
+await project('accept', viewer, {invite_token});
+await project('accept', outsider, {invite_token}, 403);
+const revoked = await project('invite', owner, scope);
+await project('revoke', owner, {...scope, invitation_id: revoked.id});
+await project('accept', outsider, {invite_token: revoked.invite_token}, 403);
+const rejected = await project('invite', owner, {...scope, username: member});
+await project('reject', member, {invitation_id: rejected.id});
+await project('accept', member, {invitation_id: rejected.id}, 403);
+
+await project('tasks', viewer, scope);
+await project('create_task', viewer, {...scope, title: 'Forbidden'}, 403);
+await project('invite', member, scope, 403);
+await project('create_task', owner, {...scope, title: 'Bad assignee', assignee_id: 3}, 400);
+await project('create_task', owner, {...scope, title: 'ا'.repeat(191)}, 400);
+const prerequisite = (await project('create_task', owner, {...scope, title: 'پیش‌نیاز'})).id;
+const task_id = (await project('create_task', owner, {...scope, title: 'وظیفهٔ ارجاعی', assignee_id: 2})).id;
+const task = {task_id};
+const dependency = {...scope, ...task, prerequisite_id: prerequisite};
+const otherProject = (await project('create_project', owner, {title: 'Other project'})).id;
+const foreignTask = (await project('create_task', owner, {project_id: otherProject, title: 'Foreign task'})).id;
+await project('dependency', owner, {...dependency, prerequisite_id: foreignTask}, 400);
+await project('assign', owner, {...scope, task_id: foreignTask, assignee_id: 2}, 404);
+await project('dependency', owner, dependency);
+await project('dependency', owner, {...scope, task_id: prerequisite, prerequisite_id: task_id}, 409);
+await project('status', outsider, {...task, status: 'done'}, 403);
+await project('status', viewer, {...task, status: 'done'}, 403);
+await project('status', member, {task_id: prerequisite, status: 'done'}, 403);
+await project('status', member, {...task, status: 'doing'}, 409);
+await project('status', owner, {task_id: prerequisite, status: 'done'});
+await project('status', member, {...task, status: 'done'});
+await project('status', owner, {task_id: prerequisite, status: 'todo'}, 409);
+await project('remove_dependency', owner, dependency);
+await project('status', owner, {task_id: prerequisite, status: 'todo'});
+
+const mine = (await project('my_tasks', member)).tasks.find(item => item.id === task_id);
+assert.equal(mine.project_title, 'آزمایش گروه');
+assert.equal(mine.status, 'done');
+assert.deepEqual((await project('my_tasks', viewer)).tasks, []);
+await project('member_access', member, {...scope, user_id: 3, role: 'member'}, 403);
+await project('member_access', owner, {...scope, user_id: 1, role: 'remove'}, 403);
+await project('member_access', owner, {...scope, user_id: 2, role: 'viewer'});
+assert.ok(!(await project('my_tasks', member)).tasks.some(item => item.id === task_id));
+await project('status', member, {...task, status: 'todo'}, 403);
+await project('member_access', owner, {...scope, user_id: 2, role: 'remove'});
+await project('tasks', member, scope, 403);
+
+const race = await project('invite', owner, scope);
+const attempts = await Promise.all([member, outsider].map(account => request('v2_accept', account, {invite_token: race.invite_token})));
+assert.deepEqual(attempts.map(result => result.status).sort(), [200, 403]);
+const concurrentTasks = await Promise.all(['A', 'B'].map(title => project('create_task', owner, {...scope, title})));
+const edges = concurrentTasks.map(({id}, index) => ({...scope, task_id: id, prerequisite_id: concurrentTasks[1 - index].id}));
+const edgeResults = await Promise.all(edges.map(edge => request('v2_dependency', owner, edge)));
+assert.deepEqual(edgeResults.map(result => result.status).sort(), [200, 409]);
+
+assert.deepEqual((await request('load', owner)).data.data, originalOwner);
+assert.deepEqual((await request('load', member)).data.data, originalMember);
+const modified = originalOwner.concat({id: 'isolated-personal', title: 'Personal only'});
+assert.equal((await request('save', owner, {data: modified})).status, 200);
+assert.deepEqual((await request('load', member)).data.data, originalMember);
+assert.ok(!(await project('tasks', owner, scope)).tasks.some(item => item.title === 'Personal only'));
+assert.equal((await request('save', owner, {data: originalOwner})).status, 200);
+console.log('Passed: legacy data, role boundaries, invitations, sharing, dependencies, and multi-user isolation');

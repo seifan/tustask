@@ -1,4 +1,5 @@
--- MySQL / InnoDB. Apply after existing users table exists.
+-- Historical prototype schema. The V2 API expects database/v2.sql.
+-- Existing installations of this prototype need a separate data migration.
 -- Back up database first. Existing personal userdata is untouched.
 CREATE TABLE IF NOT EXISTS user_profiles (
  user_id INT PRIMARY KEY, username VARCHAR(64) NOT NULL UNIQUE,

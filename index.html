@@ -140,6 +140,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <button class="ghost" id="bOut">خروج</button>
   </div>
   <div class="cnt" id="st" role="status" aria-live="polite"></div>
+  <nav aria-label="فضای کاری">
+    <button class="alt" id="projectsOpen" hidden>پروژه‌ها و دعوت‌نامه‌ها</button>
+  </nav>
+  <h2>وظایف من</h2>
   <section aria-label="فیلتر دسته‌بندی‌ها">
     <div class="section-head"><strong>دسته‌بندی‌ها</strong></div>
     <div class="chips" id="chips"></div>
@@ -148,6 +152,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="section-head"><strong>وضعیت کارها</strong></div>
     <div class="tabs" id="tabs"></div>
     <div class="board" id="board"></div>
+  </section>
+  <section id="assignedTasks" hidden aria-labelledby="assignedHeading">
+    <div class="section-head"><strong id="assignedHeading">وظایف ارجاعی پروژه‌ها</strong></div>
+    <div id="assignedList" aria-live="polite"></div>
   </section>
 </main>
 <button class="fab" id="fab" aria-label="کار جدید" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -206,9 +214,12 @@ function save(){
 }
 function push(){
   if(previewMode||!token)return Promise.resolve();
+  var session=token;
   var snap=JSON.stringify(packedTasks());
   var operation=function(){
+    if(token!==session||previewMode)return;
     return api('save',{data:JSON.parse(snap)}).then(function(r){
+      if(token!==session||previewMode)return;
       if(r.status===401){logout(true);return}
       if(r.ok){if(JSON.stringify(packedTasks())===snap){dirty=false;ldel(DK)}setStatusTxt('ذخیره شد ✓')}
       else setStatusTxt('خطا در ذخیره')
@@ -220,7 +231,9 @@ function push(){
 function pull(){
   if(previewMode||!token)return;
   if(dirty){push();return}
+  var session=token;
   api('load').then(function(r){
+    if(token!==session||previewMode||dirty)return;
     if(r.status===401){logout(true);return}
     if(!r.ok)return;
     var d=r.j.data;
@@ -622,7 +635,10 @@ function render(){
 }
 
 /* ---------- auth ---------- */
-function show(app){$('app').hidden=!app;$('auth').hidden=app;$('fab').hidden=!app}
+function show(app){
+  $('app').hidden=!app;$('auth').hidden=app;$('fab').hidden=!app;
+  document.dispatchEvent(new Event('viratask-session'));
+}
 function enter(){show(true);$('who').textContent=previewMode?'پیش‌نمایش':(email||'');render();setStatusTxt(previewMode?'پیش‌نمایش — اطلاعات آزمایشی':'');if(!previewMode)pull()}
 function enterPreview(){
   previewMode=true;token=null;email='پیش‌نمایش';dirty=false;
