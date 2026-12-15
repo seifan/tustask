@@ -24,6 +24,8 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.6}
 [hidden]{display:none!important}
+#personalWorkspace,#projectWorkspace{display:grid;gap:14px}
+#app nav{display:flex;flex-wrap:wrap;gap:8px}
 main{max-width:760px;margin:0 auto;padding:24px 16px 120px;display:flex;flex-direction:column;gap:18px}
 @media(min-width:900px){#app{max-width:1120px}}
 h1{font-size:24px;font-weight:800;letter-spacing:-.3px;margin:0;line-height:1.3}
@@ -141,14 +143,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <div class="cnt" id="st" role="status" aria-live="polite"></div>
   <nav aria-label="فضای کاری">
-    <button class="alt" id="projectsOpen" hidden>پروژه‌ها و دعوت‌نامه‌ها</button>
+    <button class="alt" id="personalOpen" hidden>وظایف من</button>
+    <button class="alt" id="projectsOpen" hidden>پروژه‌ها</button>
+    <button class="alt" id="notificationsOpen" hidden>اعلان‌ها</button>
   </nav>
+  <div id="personalWorkspace">
   <h2>وظایف من</h2>
   <section aria-label="فیلتر دسته‌بندی‌ها">
     <div class="section-head"><strong>دسته‌بندی‌ها</strong></div>
     <div class="chips" id="chips"></div>
   </section>
-  <section class="deck" aria-label="وضعیت کارها">
+  <section class="deck" id="personalBoard" aria-label="وضعیت کارها">
     <div class="section-head"><strong>وضعیت کارها</strong></div>
     <div class="tabs" id="tabs"></div>
     <div class="board" id="board"></div>
@@ -157,6 +162,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div class="section-head"><strong id="assignedHeading">وظایف ارجاعی پروژه‌ها</strong></div>
     <div id="assignedList" aria-live="polite"></div>
   </section>
+  </div>
+  <section id="projectWorkspace" hidden></section>
 </main>
 <button class="fab" id="fab" aria-label="کار جدید" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="sheet" hidden></div>
@@ -194,6 +201,7 @@ function packedTasks(){
 var tasks=[];try{tasks=norm(JSON.parse(lget(K))||[])}catch(e){tasks=[]}
 var token=lget(TK),email=lget(EK),dirty=lget(DK)==='1',timer=null,previewMode=false;
 var filter='',focus='todo',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[];
+var assignedFilter=false,assignedCount=0;
 var ERR={bad_login:'نام کاربری یا رمز اشتباه است',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور'};
 function $(id){return document.getElementById(id)}
 function setStatusTxt(t){$('st').textContent=t}
@@ -603,13 +611,21 @@ function render(){
   
   var ch=$('chips');ch.innerHTML='';
   var chip=function(name,n){
-    var pick=el('button',{class:filter===name?'on':'','aria-pressed':filter===name?'true':'false'},[
+    var selected=!assignedFilter&&filter===name;
+    var pick=el('button',{class:selected?'on':'','aria-pressed':selected?'true':'false'},[
       document.createTextNode(name||'همه'),el('b',{text:fa(n)})
     ]);
-    pick.addEventListener('click',function(){filter=name;render()});
+    pick.addEventListener('click',function(){assignedFilter=false;filter=name;render()});
     ch.appendChild(pick);
   };
-  chip('',tasks.length);cs.forEach(function(c){chip(c.name,c.n)});
+  chip('',tasks.length+assignedCount);cs.forEach(function(c){chip(c.name,c.n)});
+  if(token&&!previewMode){
+    ch.appendChild(el('button',{class:assignedFilter?'on':'','aria-pressed':String(assignedFilter),onclick:function(){
+      filter='';assignedFilter=true;render();
+    }},[document.createTextNode('ارجاعی'),el('b',{text:fa(assignedCount)})]));
+  }
+  $('personalBoard').hidden=assignedFilter;
+  $('assignedTasks').hidden=!token||previewMode||Boolean(filter);
   function inView(t,k){return t.status===k&&(!filter||t.cat===filter)}
   var tabs=$('tabs');tabs.innerHTML='';
   STAT.forEach(function(s){

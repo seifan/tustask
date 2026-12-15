@@ -21,7 +21,7 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql
-      - run: php -l projects-api.php
+      - run: php -l api.php && php -l projects-api.php
       - run: php -l tests/router.php
       - run: node --check projects-ui.js
       - name: Apply the schema twice and test the multi-user HTTP API

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 const root = new URL(process.env.VIRATASK_TEST_URL || 'http://127.0.0.1:8082');
 assert.equal(root.hostname, '127.0.0.1');
 const [owner, member, viewer, outsider] = ['owner', 'member', 'viewer', 'outsider'];
+const tokens = new Map();
 
 async function request(action, account, input = {}) {
   const response = await fetch(new URL('/api.php', root), {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({action, token: account && 'fixture-' + account, ...input}),
+    body: JSON.stringify({action, token: tokens.get(account), ...input}),
     signal: AbortSignal.timeout(10000)
   });
   return {status: response.status, data: await response.json()};
@@ -22,7 +23,15 @@ async function project(action, account, input, expected = 200) {
 
 assert.equal((await fetch(root)).status, 200);
 assert.equal((await fetch(new URL('/tests/router.php', root))).status, 404);
-assert.equal((await request('login', null, {email: owner, password: 'fixture-password'})).data.token, 'fixture-owner');
+for (const account of [owner, member, viewer, outsider]) {
+  const {status, data} = await request('login', null, {email: account, password: 'fixture-password'});
+  assert.equal(status, 200);
+  assert.match(data.token, /^[a-f0-9]{64}$/);
+  tokens.set(account, data.token);
+}
+const oldSession = await request('load', null, {token: 'a'.repeat(64)});
+assert.equal(oldSession.status, 200);
+assert.equal(oldSession.data.data[0].id, 'legacy-1');
 const originalOwner = (await request('load', owner)).data.data;
 const originalMember = (await request('load', member)).data.data;
 assert.equal(originalOwner[0].id, 'legacy-1');
@@ -37,6 +46,10 @@ assert.ok(!(await project('projects', outsider)).projects.some(item => item.id =
 await project('tasks', outsider, scope, 403);
 await project('members', outsider, scope, 403);
 const {id: invitation_id} = await project('invite', owner, {...scope, username: member});
+const inviteAlert = (await project('notifications', member)).notifications.find(item => JSON.parse(item.payload).invitation_id === invitation_id);
+assert.equal(inviteAlert.kind, 'project_invite');
+await project('read_notification', outsider, {id: inviteAlert.id});
+assert.equal((await project('notifications', member)).notifications.find(item => item.id === inviteAlert.id).read_at, null);
 await project('accept', outsider, {invitation_id}, 403);
 await project('revoke', outsider, {...scope, invitation_id}, 403);
 assert.ok((await project('invitations', member)).invitations.some(item => item.id === invitation_id));
@@ -59,6 +72,7 @@ await project('invite', member, scope, 403);
 await project('create_task', owner, {...scope, title: 'Bad assignee', assignee_id: 3}, 400);
 await project('create_task', owner, {...scope, title: 'ا'.repeat(191)}, 400);
 const prerequisite = (await project('create_task', owner, {...scope, title: 'پیش‌نیاز'})).id;
+const parallel = (await project('create_task', owner, {...scope, title: 'پیش‌نیاز موازی'})).id;
 const task_id = (await project('create_task', owner, {...scope, title: 'وظیفهٔ ارجاعی', assignee_id: 2})).id;
 const task = {task_id};
 const dependency = {...scope, ...task, prerequisite_id: prerequisite};
@@ -67,12 +81,20 @@ const foreignTask = (await project('create_task', owner, {project_id: otherProje
 await project('dependency', owner, {...dependency, prerequisite_id: foreignTask}, 400);
 await project('assign', owner, {...scope, task_id: foreignTask, assignee_id: 2}, 404);
 await project('dependency', owner, dependency);
+await project('dependency', owner, {...dependency, prerequisite_id: parallel});
+assert.equal(Number((await project('my_tasks', member)).tasks.find(item => item.id === task_id).blocked), 1);
 await project('dependency', owner, {...scope, task_id: prerequisite, prerequisite_id: task_id}, 409);
 await project('status', outsider, {...task, status: 'done'}, 403);
 await project('status', viewer, {...task, status: 'done'}, 403);
 await project('status', member, {task_id: prerequisite, status: 'done'}, 403);
 await project('status', member, {...task, status: 'doing'}, 409);
 await project('status', owner, {task_id: prerequisite, status: 'done'});
+const readyAlerts = async () => (await project('notifications', member)).notifications.filter(item => item.kind === 'task_ready' && JSON.parse(item.payload).task_id === task_id);
+assert.equal((await readyAlerts()).length, 0);
+await project('status', owner, {task_id: parallel, status: 'done'});
+await project('status', owner, {task_id: parallel, status: 'done'});
+assert.equal((await readyAlerts()).length, 1);
+assert.equal(Number((await project('my_tasks', member)).tasks.find(item => item.id === task_id).blocked), 0);
 await project('status', member, {...task, status: 'done'});
 await project('status', owner, {task_id: prerequisite, status: 'todo'}, 409);
 await project('remove_dependency', owner, dependency);

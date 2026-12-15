@@ -1,10 +1,10 @@
 (function () {
 'use strict';
 const node = (tag, text) => el(tag, {text: text || ''});
-const panel = node('dialog');
-panel.style.cssText = 'width:min(90vw,640px);max-height:85vh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--card);color:var(--ink)';
-document.body.append(panel);
+const panel = $('projectWorkspace');
 const launch = $('projectsOpen');
+const personal = $('personalOpen');
+const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
 const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست'};
@@ -40,8 +40,18 @@ async function call(action, data) {
 }
 let view = 0;
 function reset(title) {
-  panel.replaceChildren(node('h2', title), button('بستن', () => panel.close()), button('پروژه‌ها', home));
+  $('personalWorkspace').hidden = true;
+  $('fab').hidden = true;
+  panel.hidden = false;
+  panel.replaceChildren(node('h2', title));
+  if (title !== 'پروژه‌ها') panel.append(button('بازگشت به پروژه‌ها', home));
   return ++view;
+}
+function showPersonal() {
+  ++view;
+  panel.hidden = true;
+  $('personalWorkspace').hidden = false;
+  $('fab').hidden = $('app').hidden;
 }
 async function home() {
   const current = reset('پروژه‌ها');
@@ -65,6 +75,11 @@ function statusControl(task, refresh) {
     await call('status', {task_id: task.id, status: control.value});
     await refresh();
   }));
+  if (Number(task.blocked)) {
+    control.disabled = true;
+    row.lastChild.disabled = true;
+    row.prepend(node('p', 'در انتظار تکمیل پیش‌نیازها'));
+  }
   return row;
 }
 async function showProject(project) {
@@ -85,7 +100,9 @@ async function showProject(project) {
       if (title?.trim()) { await call('create_task', {project_id, title, assignee_id: owner.value}); await refresh(); }
     }));
   }
-  panel.append(node('p', 'وظایف تکمیل‌شده: ' + fa(tasks.filter(task => task.status === 'done').length) + ' از ' + fa(tasks.length)));
+  const completed = tasks.filter(task => task.status === 'done').length;
+  const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
+  panel.append(node('p', 'پیشرفت پروژه: ' + fa(percentage) + '٪ · ' + fa(completed) + ' از ' + fa(tasks.length)));
   for (const task of tasks) {
     const row = node('section');
     const task_id = task.id;
@@ -183,17 +200,20 @@ let assignedRequest = 0;
 async function refreshAssigned() {
   const request = ++assignedRequest;
   const eligible = Boolean(token && !previewMode && !$('app').hidden);
-  launch.hidden = $('assignedTasks').hidden = !eligible;
+  launch.hidden = personal.hidden = notifications.hidden = !eligible;
   const list = $('assignedList');
   if (!eligible) {
     list.replaceChildren();
-    if (panel.open) panel.close();
-    ++view;
+    assignedFilter = false;
+    assignedCount = 0;
+    $('assignedTasks').hidden = true;
     return;
   }
   try {
     const {tasks} = await call('my_tasks');
     if (request !== assignedRequest) return;
+    assignedCount = tasks.length;
+    render();
     list.replaceChildren();
     if (!tasks.length) list.append(node('p', 'وظیفهٔ ارجاعی ندارید.'));
     for (const task of tasks) {
@@ -207,13 +227,41 @@ async function refreshAssigned() {
   }
 }
 launch.onclick = () => {
-  panel.showModal();
   (linkToken() ? invites() : home()).catch(error => alert(error.message));
 };
-function sessionChanged() {
-  refreshAssigned();
-  if (linkToken() && token && !previewMode && !panel.open) launch.click();
+async function showNotifications() {
+  const current = reset('اعلان‌ها');
+  const result = await call('notifications');
+  if (current !== view) return;
+  const labels = {
+    project_invite: 'دعوت‌نامهٔ جدید پروژه',
+    task_assigned: 'وظیفهٔ جدید به شما ارجاع شد',
+    task_ready: 'پیش‌نیازها تکمیل شدند و وظیفه آمادهٔ شروع است'
+  };
+  if (!result.notifications.length) panel.append(node('p', 'اعلانی ندارید.'));
+  for (const notification of result.notifications) {
+    const row = node('article');
+    row.className = 'card';
+    row.append(node('strong', labels[notification.kind] || 'اعلان پروژه'));
+    row.append(button(notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
+      if (!notification.read_at) await call('read_notification', {id: notification.id});
+      if (notification.kind === 'project_invite') return invites();
+      assignedFilter = true;
+      filter = '';
+      showPersonal();
+      render();
+      return refreshAssigned();
+    }));
+    panel.append(row);
+  }
 }
+function sessionChanged() {
+  showPersonal();
+  refreshAssigned();
+  if (linkToken() && token && !previewMode) launch.click();
+}
+personal.onclick = showPersonal;
+notifications.onclick = () => showNotifications().catch(error => alert(error.message));
 document.addEventListener('viratask-session', sessionChanged);
 window.addEventListener('online', refreshAssigned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });
