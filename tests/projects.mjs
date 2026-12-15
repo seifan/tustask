@@ -152,6 +152,32 @@ await project('assign', owner, {project_id:team.id, task_id:shared.id, assignee_
 assert.ok(!(await project('my_tasks', owner)).tasks.some(task => task.id === shared.id));
 console.log('Passed: independent team/workflow spaces, multiple assignees, and scheduling boundaries');
 
+const teamDraft = {
+  title: 'Project with team assignments',
+  kind: 'project',
+  team_id: team.id,
+  invite_usernames: [member],
+  stages: [{title: 'Shared stage', team_assignee_ids: [2], assignee_usernames: [member]}]
+};
+await project('create_project', outsider, {...teamDraft, invite_usernames: []}, 403);
+await project('create_project', owner, {
+  ...teamDraft, stages: [{title: 'Invalid stage', team_assignee_ids: [4]}]
+}, 400);
+assert.ok(!(await project('projects', owner)).projects.some(item => item.title === teamDraft.title));
+const teamProject = {project_id: (await project('create_project', owner, teamDraft)).id};
+const teamInvitations = (await project('invitations', member)).invitations
+  .filter(item => item.title === teamDraft.title);
+assert.equal(teamInvitations.length, 1);
+const pendingTeam = await project('tasks', owner, teamProject);
+assert.equal(pendingTeam.assignments.length, 0);
+assert.equal(pendingTeam.pending_assignments.length, 1);
+await project('tasks', member, teamProject, 403);
+await project('accept', member, {invitation_id: teamInvitations[0].id});
+const acceptedTeam = await project('tasks', owner, teamProject);
+assert.deepEqual(acceptedTeam.assignments.map(item => Number(item.user_id)), [2]);
+assert.equal(acceptedTeam.pending_assignments.length, 0);
+console.log('Passed: team assignment authorization, rollback, and a single invitation per recipient');
+
 assert.equal((await request('support_list', null)).status, 401);
 assert.equal((await request('support_list', member)).status, 403);
 assert.equal((await request('support_access', member)).data.admin, false);
@@ -184,3 +210,34 @@ assert.ok(completed.completed_at);
 await project('status', owner, {task_id:noted.id,status:'todo'});
 assert.equal((await project('tasks', owner, scope)).tasks.find(task=>task.id===noted.id).completed_at,null);
 console.log('Passed: multiline notes, note authorization and completion dates');
+
+await project('profile', outsider, {username:'form_guest'});
+const formTitle='Project stage form';
+const formDraft={title:formTitle,kind:'project',category:'طراحی',priority:'important',due_date:'2027-01-03',
+  invite_usernames:['form_guest'],
+  stages:[{title:'بازبینی',category:'کنترل',priority:'urgent',due_date:'2027-01-02',assign_self:true,assignee_usernames:['form_guest']}]};
+await project('create_project',owner,{...formDraft,stages:[...formDraft.stages,{title:'Invalid assignment',assignee_usernames:['missing']}]},400);
+assert.ok(!(await project('projects',owner)).projects.some(item=>item.title===formTitle));
+assert.ok(!(await project('invitations',outsider)).invitations.some(item=>item.title===formTitle));
+const created=await project('create_project',owner,formDraft);
+const formProject={project_id:created.id};
+const listed=(await project('projects',owner)).projects.find(item=>item.id===created.id);
+assert.equal(listed.category,'طراحی');
+assert.equal(listed.priority,'important');
+assert.match(listed.due_at,/^2027-01-03/);
+const staged=await project('tasks',owner,formProject);
+assert.equal(staged.tasks[0].category,'کنترل');
+assert.equal(staged.tasks[0].priority,'urgent');
+assert.match(staged.tasks[0].due_at,/^2027-01-02/);
+assert.equal(staged.assignments.length,1);
+assert.equal(staged.pending_assignments[0].username,'form_guest');
+await project('tasks',outsider,formProject,403);
+assert.ok(!(await project('my_tasks',outsider)).tasks.some(item=>item.project_id===created.id));
+const invite=(await project('invitations',outsider)).invitations.find(item=>item.title===formTitle);
+await project('accept',outsider,{invitation_id:invite.id});
+await project('accept',outsider,{invitation_id:invite.id},403);
+const accepted=await project('tasks',owner,formProject);
+assert.equal(accepted.assignments.length,2);
+assert.equal(accepted.pending_assignments.length,0);
+assert.equal((await project('my_tasks',outsider)).tasks.filter(item=>item.project_id===created.id).length,1);
+console.log('Passed: atomic project and stage creation, metadata, invitation-gated assignments and retry protection');

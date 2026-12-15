@@ -71,3 +71,17 @@ CREATE TABLE IF NOT EXISTS activity_logs (
  FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY(actor_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- API must enforce authorization, prevent dependency cycles, and consume invitations atomically.
+CREATE TABLE IF NOT EXISTS project_options (
+ project_id INT PRIMARY KEY, category VARCHAR(100) NOT NULL DEFAULT '',
+ priority ENUM('normal','important','urgent') NOT NULL DEFAULT 'normal',
+ FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS project_task_categories (
+ task_id INT PRIMARY KEY, category VARCHAR(100) NOT NULL,
+ FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS project_invitation_tasks (
+ invitation_id INT NOT NULL, task_id INT NOT NULL, PRIMARY KEY(invitation_id,task_id),
+ FOREIGN KEY(invitation_id) REFERENCES invitations(id) ON DELETE CASCADE,
+ FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

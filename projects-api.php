@@ -25,6 +25,85 @@ function v2due($in){
     ||(int)$parts[1]<1000||!checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]))out(['error'=>'invalid_due_date'],400);
  return $date.' 23:59:59';
 }
+function v2priority($in){
+ $priority=$in['priority']??'normal';
+ if(!in_array($priority,['normal','important','urgent'],true))out(['error'=>'invalid_priority'],400);
+ return $priority;
+}
+function v2optionalText($in,$key,$max){
+ $value=$in[$key]??'';
+ return $value===''?'':v2text($in,$key,$max);
+}
+function v2insertTask($db,$in,$project,$user){
+ $title=v2text($in,'title');$due=v2due($in);
+ $description=v2optionalText($in,'description',2000);
+ $priority=v2priority($in);$category=v2optionalText($in,'category',100);
+ v2query($db,'INSERT INTO project_tasks(project_id,creator_id,title,due_at,description,priority) VALUES(?,?,?,?,?,?)',[$project,$user,$title,$due,$description,$priority]);
+ $id=(int)$db->lastInsertId();
+ if($category!=='')v2query($db,'INSERT INTO project_task_categories(task_id,category) VALUES(?,?)',[$id,$category]);
+ return $id;
+}
+function v2teamRecipients($db,$team,$user,$ids){
+ if(!is_int($team)||$team<1||!is_array($ids)||count($ids)>100)out(['error'=>'invalid_team'],400);
+ $allowed=v2query($db,"SELECT p.id FROM projects p JOIN workspace_kinds k ON k.project_id=p.id AND k.kind='team'
+  JOIN project_members m ON m.project_id=p.id AND m.user_id=? AND m.role IN ('admin','member') WHERE p.id=? FOR UPDATE",[$user,$team])->fetchColumn();
+ if(!$allowed)out(['error'=>'invalid_team'],403);
+ $members=array_fill_keys(v2query($db,"SELECT user_id FROM project_members WHERE project_id=? AND role IN ('admin','member')",[$team])->fetchAll(PDO::FETCH_COLUMN),true);
+ $recipients=[];
+ foreach($ids as $id){
+  if(!(is_int($id)||is_string($id))||!ctype_digit((string)$id)||!isset($members[$id])||(int)$id===$user)out(['error'=>'invalid_assignee'],400);
+  $recipients[(int)$id]=(int)$id;
+ }
+ return $recipients;
+}
+function v2teamInvite($db,$project,$user,$recipient,$role='member'){
+ $existing=v2query($db,"SELECT id FROM invitations WHERE project_id=? AND recipient_id=? AND status='pending' AND expires_at>NOW() AND role=? ORDER BY id DESC LIMIT 1",[$project,$recipient,$role])->fetchColumn();
+ if($existing)return (int)$existing;
+ v2query($db,"INSERT INTO invitations(project_id,inviter_id,recipient_id,role,expires_at) VALUES(?,?,?,?,DATE_ADD(NOW(),INTERVAL 7 DAY))",[$project,$user,$recipient,$role]);
+ $id=(int)$db->lastInsertId();
+ v2notify($db,$recipient,'project_invite',['project_id'=>$project,'invitation_id'=>$id]);
+ return $id;
+}
+function v2projectDraft($db,$in,$project,$user){
+ $category=v2optionalText($in,'category',100);$priority=v2priority($in);
+ if($category!==''||$priority!=='normal')v2query($db,'INSERT INTO project_options(project_id,category,priority) VALUES(?,?,?)',[$project,$category,$priority]);
+ $names=$in['invite_usernames']??[];$stages=$in['stages']??[];
+ if(!is_array($names)||count($names)>30||!is_array($stages)||count($stages)>50)out(['error'=>'invalid_project_draft'],400);
+ $invites=[];$teamInvites=[];$teamIds=[];
+ foreach($stages as $stage){
+  if(!is_array($stage)||!is_array($stage['team_assignee_ids']??[])||count($stage['team_assignee_ids']??[])>100)out(['error'=>'invalid_project_draft'],400);
+  foreach($stage['team_assignee_ids']??[] as $id){
+   if(!(is_int($id)||is_string($id))||!ctype_digit((string)$id))out(['error'=>'invalid_assignee'],400);
+   $teamIds[(int)$id]=(int)$id;
+  }
+ }
+ if($teamIds){
+  foreach(v2teamRecipients($db,$in['team_id']??null,$user,array_values($teamIds)) as $recipient)
+   $teamInvites[$recipient]=v2teamInvite($db,$project,$user,$recipient);
+ }
+ foreach($names as $name){
+  if(!is_string($name)||!preg_match('/^[a-z0-9_]{3,32}$/D',$name)||isset($invites[$name]))out(['error'=>'invalid_username'],400);
+  $recipient=v2query($db,'SELECT user_id FROM user_profiles WHERE username=?',[$name])->fetchColumn();
+  if(!$recipient||(int)$recipient===$user)out(['error'=>'invalid_invitee','username'=>$name],400);
+  $invites[$name]=v2teamInvite($db,$project,$user,(int)$recipient);
+ }
+ foreach($stages as $stage){
+  if(!is_array($stage)||!is_bool($stage['assign_self']??false)||!is_array($stage['assignee_usernames']??[]))out(['error'=>'invalid_project_draft'],400);
+  $assignees=$stage['assignee_usernames']??[];
+  if(count($assignees)>30)out(['error'=>'invalid_assignee'],400);
+  $id=v2insertTask($db,$stage,$project,$user);
+  if($stage['assign_self']??false)v2assign($db,['assignee_ids'=>[$user]],$project,$id);
+  $seen=[];
+  foreach($assignees as $name){
+   if(!is_string($name)||!isset($invites[$name]))out(['error'=>'invalid_assignee'],400);
+   if(isset($seen[$name]))continue;
+   $seen[$name]=true;
+   v2query($db,'INSERT INTO project_invitation_tasks(invitation_id,task_id) VALUES(?,?)',[$invites[$name],$id]);
+  }
+  foreach(array_unique($stage['team_assignee_ids']??[]) as $recipient)
+   v2query($db,'INSERT IGNORE INTO project_invitation_tasks(invitation_id,task_id) VALUES(?,?)',[$teamInvites[(int)$recipient],$id]);
+ }
+}
 function v2assign($db,$in,$project,$task){
  $ids=$in['assignee_ids']??(empty($in['assignee_id'])?[]:[$in['assignee_id']]);
  if(!is_array($ids)||count($ids)>100)out(['error'=>'invalid_assignee'],400);
@@ -64,29 +143,39 @@ function v2dispatch($db,$in,$act){
  if(v2query($db,'SELECT username FROM user_profiles WHERE user_id=?',[$u])->fetchColumn()!==$name)out(['error'=>'username_taken'],409);
  out(['ok'=>true]);
  case 'v2_projects':
- out(['projects'=>v2query($db,"SELECT p.*,m.role,COALESCE(w.kind,'project') AS kind FROM projects p JOIN project_members m ON m.project_id=p.id LEFT JOIN workspace_kinds w ON w.project_id=p.id WHERE m.user_id=? ORDER BY p.id DESC",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ out(['projects'=>v2query($db,"SELECT p.*,m.role,COALESCE(w.kind,'project') AS kind,o.category,o.priority FROM projects p JOIN project_members m ON m.project_id=p.id LEFT JOIN workspace_kinds w ON w.project_id=p.id LEFT JOIN project_options o ON o.project_id=p.id WHERE m.user_id=? ORDER BY p.id DESC",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
  case 'v2_create_project':
  $title=v2text($in,'title');$due=v2due($in);$kind=$in['kind']??'project';
  if(!in_array($kind,['project','team','workflow'],true))out(['error'=>'invalid_kind'],400);
  $db->beginTransaction();
  v2query($db,'INSERT INTO projects(owner_id,title,due_at) VALUES(?,?,?)',[$u,$title,$due]);$p=(int)$db->lastInsertId();
  if($kind!=='project')v2query($db,'INSERT INTO workspace_kinds(project_id,kind) VALUES(?,?)',[$p,$kind]);
- v2query($db,"INSERT INTO project_members VALUES(?,?,'admin')",[$p,$u]);$db->commit();out(['id'=>$p]);
+ v2query($db,"INSERT INTO project_members VALUES(?,?,'admin')",[$p,$u]);
+ if($kind==='project')v2projectDraft($db,$in,$p,$u);
+ $db->commit();out(['id'=>$p]);
+ case 'v2_invite_team':
+ $role=$in['role']??'member';
+ if(!in_array($role,['member','viewer'],true))out(['error'=>'role'],400);
+ v2lockProject($db,$p);v2admin($db,$p,$u);
+ if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
+ foreach(v2teamRecipients($db,$in['team_id']??null,$u,$in['member_ids']??null) as $recipient){
+  if(!v2role($db,$p,$recipient))v2teamInvite($db,$p,$u,$recipient,$role);
+ }
+ $db->commit();out(['ok'=>true]);
  case 'v2_tasks':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  out([
-  'tasks'=>v2query($db,'SELECT t.*,c.completed_at FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id WHERE t.project_id=? ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC),
+  'tasks'=>v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC),
   'dependencies'=>v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
-  'assignments'=>v2query($db,'SELECT a.task_id,a.user_id FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC)
+  'assignments'=>v2query($db,'SELECT a.task_id,a.user_id FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
+  'pending_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,f.username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND i.status='pending' AND i.expires_at>NOW()",[$p])->fetchAll(PDO::FETCH_ASSOC):[]
  ]);
  case 'v2_members':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  out(['members'=>v2query($db,'SELECT m.user_id,m.role,f.username FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC)]);
  case 'v2_create_task':
- $title=v2text($in,'title');$due=v2due($in);
- $description=($in['description']??'')===''?'':v2text($in,'description',2000);
  v2lockProject($db,$p);v2admin($db,$p,$u);
- v2query($db,'INSERT INTO project_tasks(project_id,creator_id,title,due_at,description) VALUES(?,?,?,?,?)',[$p,$u,$title,$due,$description]);$id=(int)$db->lastInsertId();
+ $id=v2insertTask($db,$in,$p,$u);
  v2assign($db,$in,$p,$id);
  $db->commit();out(['id'=>$id]);
  case 'v2_task_note':
@@ -196,6 +285,13 @@ function v2dispatch($db,$in,$act){
  $i=v2query($db,"SELECT * FROM invitations WHERE id=? AND status='pending' AND expires_at>NOW() FOR UPDATE",[$i['id']])->fetch(PDO::FETCH_ASSOC);
  if(!$i||v2role($db,$i['project_id'],$i['inviter_id'])!=='admin'){$db->rollBack();out(['error'=>'invalid_invite'],403);}
  v2query($db,'INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',[$i['project_id'],$u,$i['role']]);
+ if(in_array(v2role($db,$i['project_id'],$u),['admin','member'],true)){
+  $pending=v2query($db,'SELECT a.task_id FROM project_invitation_tasks a JOIN project_tasks t ON t.id=a.task_id WHERE a.invitation_id=? AND t.project_id=?',[$i['id'],$i['project_id']])->fetchAll(PDO::FETCH_COLUMN);
+  foreach($pending as $task){
+   $current=v2query($db,'SELECT user_id FROM task_assignees WHERE task_id=?',[$task])->fetchAll(PDO::FETCH_COLUMN);
+   if(!in_array($u,array_map('intval',$current),true))v2assign($db,['assignee_ids'=>[...$current,$u]],$i['project_id'],$task);
+  }
+ }
  $kind=v2query($db,'SELECT kind FROM workspace_kinds WHERE project_id=?',[$i['project_id']])->fetchColumn()?:'project';
  v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);$db->commit();out(['ok'=>true,'kind'=>$kind]);
  default:out(['error'=>'unknown_action'],400);
