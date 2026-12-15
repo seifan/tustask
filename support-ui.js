@@ -27,6 +27,7 @@ function button(text, action) {
   return el('button', {class:'alt', type:'button', text, onclick:action});
 }
 function start(title) {
+  dialog.classList.remove('support-compose');
   dialog.replaceChildren(el('h2', {id:'supportTitle',text:title}), button('بستن',close));
   if (!dialog.open) dialog.showModal();
 }
@@ -41,6 +42,7 @@ function form(fields, label, action) {
     event.preventDefault();
     submit.disabled = true;
     status.textContent = '';
+    status.removeAttribute('data-success');
     try { await action(status); }
     catch (error) { status.textContent = error.message; }
     finally { submit.disabled = false; }
@@ -48,14 +50,21 @@ function form(fields, label, action) {
   dialog.append(view);
 }
 function message() {
-  start('پیام به پشتیبانی');
-  const contact = el('input',{required:'',maxlength:'190',autocomplete:'off'});
-  const text = el('textarea',{required:'',maxlength:'2000',rows:'5'});
-  form([field('نام کاربری و راه تماس برای پاسخ',contact),field('شرح درخواست (رمز عبور را وارد نکنید)',text)],'ارسال پیام',async status => {
+  dialog.classList.add('support-compose');
+  dialog.replaceChildren(el('header', {}, [
+    el('h2', {id:'supportTitle',text:'پیام به پشتیبانی'}),
+    el('button', {class:'ghost',type:'button','aria-label':'بستن',text:'×',onclick:close})
+  ]));
+  const contact = el('input',{type:'text',required:'',maxlength:'190',autocomplete:'off',dir:'auto'});
+  const text = el('textarea',{required:'',maxlength:'2000',rows:'5','aria-describedby':'supportMessageHint'});
+  const hint = el('p',{id:'supportMessageHint',text:'در متن پیام رمز عبور ننویسید.'});
+  form([field('ایمیل یا شماره تماس برای پاسخ',contact),field('متن پیام',text),hint],'ارسال پیام',async status => {
     const data = await request('submit',{contact:contact.value,message:text.value});
-    status.textContent = 'پیام ثبت شد. شمارهٔ پیگیری: ' + fa(data.id);
+    status.setAttribute('data-success','');
+    status.textContent = 'پیام ثبت شد. شمارهٔ ثبت: ' + fa(data.id) + '. پشتیبان می‌تواند از راه تماس ثبت‌شده با شما ارتباط بگیرد.';
     text.value = '';
   });
+  if (!dialog.open) dialog.showModal();
 }
 let panelRequest = 0;
 async function openAdmin(after=0,before=0) {

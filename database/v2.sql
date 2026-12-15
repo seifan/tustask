@@ -85,3 +85,18 @@ CREATE TABLE IF NOT EXISTS project_invitation_tasks (
  FOREIGN KEY(invitation_id) REFERENCES invitations(id) ON DELETE CASCADE,
  FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS project_attachments (
+ project_id INT PRIMARY KEY, filename VARCHAR(190) NOT NULL, content MEDIUMBLOB NOT NULL,
+ FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS project_assignment_times (
+ task_id INT NOT NULL, user_id INT NOT NULL, accepted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(task_id,user_id),
+ FOREIGN KEY(task_id,user_id) REFERENCES task_assignees(task_id,user_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS project_stage_comments (
+ id INT AUTO_INCREMENT PRIMARY KEY, task_id INT NOT NULL, user_id INT NOT NULL,
+ body VARCHAR(2000) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ KEY(task_id,id), FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

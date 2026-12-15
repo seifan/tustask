@@ -8,7 +8,7 @@ const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
 const workspaceNames = {project: 'پروژه‌ها', team: 'کارهای تیمی', workflow: 'گردش کار'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
-const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست'};
+const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.'};
 const url = new URL(location.href);
 if (url.searchParams.has('invite')) {
   url.hash = new URLSearchParams({invite: url.searchParams.get('invite')});
@@ -36,6 +36,7 @@ async function call(action, data) {
   const session = token;
   const result = await api('v2_' + action, data);
   if (token !== session || previewMode) throw Error('نشست کاربری تغییر کرد');
+  if (result.j.error === 'invalid_invitee') throw Error('شناسهٔ دعوت را بررسی کنید: ' + result.j.username);
   if (!result.ok) throw Error(messages[result.j.error] || 'خطا در انجام عملیات');
   return result.j;
 }
@@ -43,7 +44,6 @@ let view = 0;
 function workspace(open) {
   $('dashboard').hidden = open;
   $('workspaceHeader').hidden = !open;
-  $('st').hidden = !open;
 }
 function restoreAssignments() {
   $('personalWorkspace').append($('assignedTasks'));
@@ -62,6 +62,7 @@ function reset(title) {
   $('personalWorkspace').hidden = true;
   $('fab').hidden = true;
   panel.hidden = false;
+  delete panel.dataset.projectView;
   panel.replaceChildren(node('h2', title));
   return ++view;
 }
@@ -216,6 +217,7 @@ async function overview() {
   panel.append(node('p','تکمیل‌شده در این هفته: '+fa(completed)),node('p','عقب‌افتاده: '+fa(overdue)),node('p','موعد هفتهٔ آینده: '+fa(upcoming)));
 }
 async function home(kind = 'project') {
+  if (kind === 'project') return projectHome();
   const current = reset(workspaceNames[kind]);
   panel.append(button('دعوت‌نامه‌ها', invites));
   const {projects} = await call('projects');
@@ -234,6 +236,386 @@ async function home(kind = 'project') {
   if (!visible.length) panel.append(node('p', 'هنوز موردی در این بخش ثبت نشده است.'));
   for (const project of visible) panel.append(node('hr'), button(project.title + ' · ' + roles[project.role], () => showProject(project)));
 }
+function projectButton(text, action, primary = false) {
+  const control = button(text, action);
+  control.className = primary ? 'add' : 'ghost';
+  control.type = 'button';
+  return control;
+}
+const projectPriorities = {normal:'عادی',important:'مهم',urgent:'ضروری'};
+function priorityDot(priority){
+  const label='اولویت '+projectPriorities[priority];
+  return el('span',{class:'project-stage-priority','data-priority':priority,role:'img','aria-label':label,title:label});
+}
+const projectIcons = {
+  edit:'<path d="m14 5 5 5M4 20l5-1L21 7l-4-4L5 15Z"/>',
+  comment:'<path d="M4 4h16v13H9l-5 4Z"/><path d="M8 9h8m-8 4h5"/>',
+  category:'<path d="M3 4h8l10 10-7 7L4 11Z"/><circle cx="8" cy="8" r="1"/>',
+  priority:'<path d="M5 22V3h14l-3 5 3 5H5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/>',
+  trash:'<path d="M3 6h18M8 6V3h8v3m3 0-1 15H6L5 6m5 4v7m4-7v7"/>'
+};
+function projectIconButton(icon,label,action){
+  const control=projectButton('',action);
+  control.classList.add('project-icon-button');
+  control.setAttribute('aria-label',label);
+  control.title=label;
+  control.append(projectIcon(icon));
+  return control;
+}
+function projectIcon(icon){
+  const shell=el('span',{class:'project-icon','aria-hidden':'true'});
+  shell.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+projectIcons[icon]+'</svg>';
+  return shell;
+}
+const projectDateLabel = iso => new Intl.DateTimeFormat('fa-IR-u-ca-persian',{dateStyle:'long'}).format(parseLocalDate(iso.slice(0,10)));
+function projectField(label, control, icon) {
+  return el('label',{},[icon?el('span',{class:'project-icon-label'},[projectIcon(icon),node('span',label)]):node('span',label),control]);
+}
+function projectDue(initial = '', label = 'مهلت', icon = false, change, visibleLabel = false) {
+  let value = initial?.slice(0,10) || '';
+  let month = value ? parseLocalDate(value) : new Date();
+  const summary = node('summary','');
+  const field = el('details',{class:'project-date'},[summary]);
+  const feedback=el('span',{class:'msg',role:'status'});
+  let saving=false;
+  async function choose(date) {
+    if(saving)return;
+    if(change&&date!==value){
+      saving=true;field.setAttribute('aria-busy','true');feedback.textContent='در حال ذخیره…';
+      try{await change(date)}
+      catch(error){feedback.textContent=error.message;return}
+      finally{saving=false;field.removeAttribute('aria-busy')}
+      feedback.textContent='';
+    }
+    value = date;
+    field.open = false;
+    draw();
+    summary.focus({preventScroll:true});
+  }
+  function draw() {
+    const date= value ? projectDateLabel(value) : '';
+    if(icon){
+      summary.className='project-date-icon';
+      summary.setAttribute('aria-label',date ? label + ' · ' + date : label);
+      summary.title=label;
+      summary.replaceChildren(projectIcon('calendar'));
+      if(visibleLabel)summary.prepend(node('span',label));
+      if(date)summary.append(node('span',date));
+    }else summary.textContent = label + ' · ' + (date || 'انتخاب تاریخ');
+    const calendar = jalaliCalendar(month,value,next=>{
+      const direction=next<month?'ماه قبل':'ماه بعد';
+      month=next;
+      draw();
+      field.querySelector('[aria-label="'+direction+'"]').focus({preventScroll:true});
+    },choose);
+    field.replaceChildren(summary,calendar);
+    if(value)field.append(projectButton('پاک کردن تاریخ',()=>choose('')));
+    if(change)field.append(feedback);
+  }
+  draw();
+  return {field, value:()=>value};
+}
+function projectOptions(prefix = '', icon = false) {
+  const due = projectDue('', 'مهلت انجام کل پروژه', icon, null, true);
+  const category = el('input',{type:'text',maxlength:'100'});
+  const priority = select('اولویت' + prefix,Object.entries(projectPriorities));
+  return {
+    fields:[projectField('دسته‌بندی' + prefix,category,'category'),projectField('اولویت' + prefix,priority,'priority')],
+    due,
+    values:()=>({category:category.value.trim(),priority:priority.value,due_date:due.value()})
+  };
+}
+function projectStage(label, options, initialTitle = '', editable = false) {
+  const title = el('input',{type:'text',maxlength:'190',required:'',value:initialTitle});
+  const due = projectDue('', 'مهلت مرحله',true);
+  let priority='normal';
+  const selected = new Set();
+  const owners = el('div',{class:'project-chips',role:'group','aria-label':'ارجاع به ' + label});
+  const item = el('fieldset',{class:'project-stage'},[node('legend',initialTitle||label)]);
+  if(editable)item.append(projectField('عنوان مرحله',title));
+  item.append(el('div',{class:'project-stage-controls'},[owners,due.field]));
+  const priorities=el('div',{class:'project-actions project-stage-priority-picker',role:'group','aria-label':'اولویت مرحله'});
+  for(const [value,name] of Object.entries(projectPriorities)){
+    const option=projectButton('',()=>{
+      priority=value;
+      for(const chip of priorities.children)chip.setAttribute('aria-pressed',String(chip===option));
+      item.dispatchEvent(new Event('project-stage-change'));
+    });
+    option.dataset.priority=value;
+    option.setAttribute('aria-label',name);
+    option.title=name;
+    option.setAttribute('aria-pressed',String(priority===value));
+    option.append(el('span',{class:'project-stage-priority','data-priority':value,'aria-hidden':'true'}));
+    priorities.append(option);
+  }
+  item.append(priorities);
+  function refreshOwners() {
+    const choices = options();
+    const offered = new Set(choices.map(([id])=>id));
+    for (const id of selected) if (!offered.has(id)) selected.delete(id);
+    owners.replaceChildren(...choices.map(([id,name])=>projectChip(name,selected.has(id),chip=>{
+      if(selected.has(id))selected.delete(id);else selected.add(id);
+      chip.setAttribute('aria-pressed',String(selected.has(id)));
+      item.dispatchEvent(new Event('project-stage-change'));
+    })));
+    if(!choices.length)owners.append(node('p','عضوی برای ارجاع در دسترس نیست.'));
+    item.dispatchEvent(new Event('project-stage-change'));
+  }
+  refreshOwners();
+  return {item,title,refreshOwners,values:()=>({title:title.value.trim(),due_date:due.value(),priority}),selected};
+}
+function projectChip(name, pressed, action) {
+  const chip=el('button',{class:'ghost project-chip',type:'button',text:name,'aria-pressed':String(pressed)});
+  chip.onclick=()=>action(chip);
+  return chip;
+}
+function projectDialog(title, label, fields, submit) {
+  const dialog = el('dialog',{class:'project-sheet','aria-label':title});
+  const status = el('p',{class:'msg',role:'status'});
+  const save = el('button',{class:'add',type:'submit',text:label});
+  const form = el('form',{},[
+    el('header',{},[node('h2',title),el('button',{class:'ghost',type:'button',text:'×','aria-label':'بستن',onclick:()=>{if(!save.disabled)dialog.close()}})]),
+    el('div',{class:'project-sheet-body'},[...fields,status]),
+    ...(label?[el('footer',{},[save])]:[])
+  ]);
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(save.disabled)return;
+    save.disabled=true;
+    status.textContent='';
+    try { await submit(); dialog.close(); }
+    catch(error) { status.textContent=error.message; status.scrollIntoView({block:'nearest'}); }
+    finally { save.disabled=false; }
+  });
+  dialog.addEventListener('cancel',event=>{if(save.disabled)event.preventDefault()});
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.showModal();
+}
+function stageElapsed(clock){
+  const minutes=Math.max(0,Math.floor((Date.now()/1000-Number(clock.dataset.stageStart))/60));
+  const [amount,unit,label]=minutes>=1440?[Math.floor(minutes/1440),'d','روز']:
+    minutes>=60?[Math.floor(minutes/60),'h','ساعت']:[minutes,'m','دقیقه'];
+  clock.textContent=amount+unit;
+  clock.title=fa(amount)+' '+label;
+  clock.setAttribute('aria-label',clock.title);
+}
+setInterval(()=>panel.querySelectorAll('[data-stage-start]').forEach(stageElapsed),30000);
+async function openStageComments(project, task) {
+  const current=view;
+  const scope={project_id:project.id,task_id:task.id};
+  const {comments}=await call('stage_comments',scope);
+  if(current!==view)return;
+  const list=el('div',{class:'project-stage-comments'},comments.length?comments.map(item=>
+    el('article',{},[node('strong',item.username),el('p',{class:'project-description',text:item.body})])
+  ):[node('p','هنوز کامنتی ثبت نشده است.')]);
+  const note=descriptionInput();
+  const writable=project.role!=='viewer';
+  projectDialog('کامنت‌های مرحلهٔ '+task.title,writable?'ثبت کامنت':null,writable?[list,projectField('کامنت',note)]:[list],async()=>{
+    if(!note.value.trim()){note.focus();throw Error('متن کامنت را وارد کنید.')}
+    await call('stage_comment',{...scope,body:note.value.trim()});
+  });
+}
+function encodeProjectFile(file){
+  if(!file.size||file.size>2097152)throw Error(messages.invalid_attachment);
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve({name:file.name,data:String(reader.result).split(',',2)[1]});
+    reader.onerror=()=>reject(Error('خواندن فایل انجام نشد.'));
+    reader.readAsDataURL(file);
+  });
+}
+async function downloadProjectFile(project_id){
+  const file=await call('project_attachment',{project_id});
+  const bytes=Uint8Array.from(atob(file.data),character=>character.charCodeAt(0));
+  const href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  const anchor=el('a',{href,download:file.name});
+  document.body.append(anchor);
+  anchor.click();anchor.remove();
+  setTimeout(()=>URL.revokeObjectURL(href),1000);
+}
+function projectDelete(project){
+  const control=projectButton('',()=>projectDialog('حذف پروژه','حذف پروژه',[
+    node('p','پروژهٔ «'+project.title+'» و مراحل آن حذف شوند؟')
+  ],async()=>{
+    await call('delete_project',{project_id:project.id});
+    void projectHome().catch(error=>alert(error.message));
+  }));
+  control.classList.add('project-delete');
+  control.title='حذف پروژه';
+  control.setAttribute('aria-label','حذف پروژهٔ '+project.title);
+  control.append(projectIcon('trash'));
+  return control;
+}
+function newProject(current, teams) {
+  const title = el('input',{type:'text',maxlength:'190',required:'',autofocus:''});
+  const metadata = projectOptions(' پروژه',true);
+  const selected = new Set();
+  const people = new Map();
+  const rosters = new Map();
+  const openedTeams = new Set();
+  let activeTeam = null;
+  const stages = [];
+  let nextStage = 1;
+  const draft = el('div',{class:'project-stage-list'});
+  const teamChips = el('div',{class:'project-chips',role:'group','aria-label':'تیم‌ها'});
+  const memberChips = el('div',{class:'project-chips',role:'group','aria-label':'اعضا'});
+  const rosterStatus = el('p',{class:'msg',role:'status'});
+  const assignment = el('fieldset',{class:'project-stage'},[el('legend',{class:'project-icon-label'},[projectIcon('people'),node('span','ارجاع به')]),teamChips,memberChips,rosterStatus]);
+  const description=descriptionInput();
+  const attachment=el('input',{type:'file','aria-describedby':'projectFileLimit'});
+  attachment.hidden=true;
+  const filename=el('span',{role:'status'});
+  const attach=projectButton('پیوست',()=>attachment.click());
+  attachment.addEventListener('change',()=>{filename.textContent=attachment.files[0]?.name||''});
+
+  function drawMembers() {
+    const ids=rosters.get(activeTeam)||[];
+    memberChips.hidden=activeTeam===null;
+    memberChips.replaceChildren(...ids.map(id=>projectChip(people.get(id).name,selected.has(id),chip=>{
+      if(selected.has(id))selected.delete(id);else selected.add(id);
+      chip.setAttribute('aria-pressed',String(selected.has(id)));
+      syncTeams();
+      stages.forEach(stage=>stage.refreshOwners());
+    })));
+  }
+  function syncTeams() {
+    for(const chip of teamChips.querySelectorAll('[data-team]')){
+      const ids=rosters.get(Number(chip.dataset.team));
+      const count=ids.filter(id=>selected.has(id)).length;
+      chip.setAttribute('aria-pressed',count===ids.length?'true':count?'mixed':'false');
+      chip.setAttribute('aria-expanded',String(Number(chip.dataset.team)===activeTeam));
+    }
+  }
+  function drawTeams() {
+    const chips=teams.filter(team=>rosters.get(Number(team.id))?.length).map(team=>{
+      const id=Number(team.id);
+      const chip=projectChip(team.title,false,()=>{
+        const members=rosters.get(id);
+        if(activeTeam!==id){
+          activeTeam=id;
+          if(!openedTeams.has(id)&&!members.some(member=>selected.has(member)))members.forEach(member=>selected.add(member));
+          openedTeams.add(id);
+        }else{
+          const clear=members.every(member=>selected.has(member));
+          members.forEach(member=>clear?selected.delete(member):selected.add(member));
+        }
+        drawMembers();
+        syncTeams();
+        stages.forEach(stage=>stage.refreshOwners());
+      });
+      chip.dataset.team=String(id);
+      return chip;
+    });
+    teamChips.replaceChildren(...chips);
+    syncTeams();drawMembers();
+  }
+  async function loadTeams() {
+    rosterStatus.textContent=teams.length?'در حال دریافت اعضای تیم‌ها…':'تیمی با عضو قابل ارجاع در «کارهای تیمی» ندارید.';
+    const responses=await Promise.allSettled(teams.map(async team=>({team,...await call('members',{project_id:team.id})})));
+    for(const result of responses){
+      if(result.status!=='fulfilled')continue;
+      const {team,members}=result.value;
+      const ids=[];
+      for(const member of members){
+        if(!['admin','member'].includes(member.role)||Number(member.user_id)===Number(team.current_user_id))continue;
+        const id=String(member.user_id);
+        if(!people.has(id))people.set(id,{name:member.username||'کاربر '+fa(id),team:Number(team.id)});
+        ids.push(id);
+      }
+      rosters.set(Number(team.id),ids);
+    }
+    drawTeams();
+    rosterStatus.textContent=responses.some(result=>result.status==='rejected')?'اعضای بعضی تیم‌ها بارگیری نشدند.':
+      people.size?'اعضای انتخاب‌شده دعوت‌نامهٔ پروژه می‌گیرند.':'عضوی برای ارجاع در تیم‌های شما پیدا نشد.';
+  }
+  const add=stageEntry(stageTitle=>{
+    if(stages.length>=50)return false;
+    const stage=projectStage('مرحلهٔ '+fa(nextStage++),()=>[[':self','خودم'],...[...selected].map(id=>[id,people.get(id).name])],stageTitle);
+    stages.push(stage);
+    const summary=node('summary','');
+    const row=el('details',{class:'project-draft-stage',open:''},[summary,stage.item]);
+    function updateSummary(){
+      const {due_date,priority}=stage.values();
+      const names=[...stage.selected].map(id=>id===':self'?'خودم':people.get(id)?.name).filter(Boolean);
+      summary.replaceChildren(el('span',{class:'project-draft-summary'},[
+        node('strong',stageTitle),priorityDot(priority),
+        node('span',names.join('، ')||'بدون مسئول'),
+        node('span',due_date?projectDateLabel(due_date):'بدون مهلت')
+      ]));
+    }
+    stage.item.addEventListener('project-stage-change',updateSummary);
+    row.addEventListener('toggle',updateSummary);
+    const remove=projectButton('حذف مرحله',()=>{
+      stages.splice(stages.indexOf(stage),1);row.remove();add.querySelector('input').focus();
+    });
+    remove.classList.add('project-stage-remove');
+    const create=projectButton('ایجاد',()=>{updateSummary();row.open=false;summary.focus({preventScroll:true})},true);
+    stage.item.append(el('div',{class:'project-actions'},[create,remove]));updateSummary();draft.append(row);
+  },190);
+  projectDialog('پروژهٔ جدید','ایجاد پروژه',[
+    projectField('نام پروژه',title),...metadata.fields,metadata.due.field,assignment,
+    node('h3','مراحل پروژه'),draft,add,projectField('توضیحات',description),
+    el('div',{class:'project-actions'},[attach,filename,attachment]),el('small',{id:'projectFileLimit',text:'حداکثر ۲ مگابایت'})
+  ],async()=>{
+    if(!title.value.trim()){title.focus();throw Error('نام پروژه را وارد کنید.')}
+    if(selected.size>100)throw Error('حداکثر ۱۰۰ نفر را برای یک پروژه انتخاب کنید.');
+    const groups=new Map();
+    for(const id of selected){
+      const team=people.get(id).team;
+      if(!groups.has(team))groups.set(team,[]);
+      groups.get(team).push(id);
+    }
+    if(add.querySelector('input').value.trim())throw Error('برای ثبت عنوان مرحله، «افزودن» را بزنید یا آن را پاک کنید.');
+    const file=attachment.files[0];
+    const payload={title:title.value.trim(),kind:'project',...metadata.values(),description:description.value.trim(),
+      attachment:file?await encodeProjectFile(file):null,
+      team_members:[...groups].map(([team_id,member_ids])=>({team_id,member_ids})),
+      stages:stages.map(stage=>({...stage.values(),assign_self:stage.selected.has(':self'),
+        team_assignee_ids:[...stage.selected].filter(id=>id!==':self')}))
+    };
+    if(payload.stages.some(stage=>!stage.title))throw Error('عنوان همهٔ مراحل را وارد کنید.');
+    const {id}=await call('create_project',payload);
+    if(current===view)void showProject({id,title:payload.title,kind:'project',role:'admin',due_at:payload.due_date,category:payload.category,priority:payload.priority,
+      description:payload.description,attachment_name:file?.name}).catch(error=>alert(error.message));
+  });
+  void loadTeams();
+}
+async function projectHome() {
+  const current = reset(workspaceNames.project);
+  panel.dataset.projectView = 'list';
+  let teams=[];
+  const create = projectButton('پروژهٔ جدید',()=>newProject(current,teams),true);
+  create.disabled=true;
+  const list = el('div', {class:'project-list','aria-busy':'true'}, [el('p', {role:'status',text:'در حال بارگیری پروژه‌ها…'})]);
+  panel.append(create, list);
+  try {
+    const {projects} = await call('projects');
+    if (current !== view) return;
+    teams=projects.filter(item=>item.kind==='team'&&['admin','member'].includes(item.role));
+    create.disabled=false;
+    const visible = projects.filter(project => project.kind === 'project');
+    const cards = visible.map(project => {
+      const card = projectButton('', () => showProject(project));
+      card.classList.add('project-card');
+      const priority=project.priority||'normal';
+      const date=project.due_at?projectDateLabel(project.due_at):'';
+      card.dataset.priority=priority;
+      card.title='اولویت '+projectPriorities[priority];
+      card.setAttribute('aria-label',[project.title,date,card.title].filter(Boolean).join('، '));
+      card.append(node('strong',project.title));
+      if(date)card.append(node('span',date));
+      return card;
+    });
+    list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
+  } catch (error) {
+    if (current !== view) return;
+    list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', projectHome));
+  } finally { list.removeAttribute('aria-busy'); }
+}
 function statusControl(task, refresh) {
   const control = select('وضعیت وظیفه', Object.entries(statusNames));
   control.value = task.status;
@@ -251,9 +633,11 @@ function statusControl(task, refresh) {
 }
 async function showProject(project) {
   const current = reset(project.title);
+  const isProject = project.kind === 'project';
+  if (isProject) panel.dataset.projectView = 'detail';
   const project_id = project.id;
   const admin = project.role === 'admin';
-  const [{tasks, dependencies, assignments}, {members}] = await Promise.all([
+  const [{tasks, dependencies, assignments, pending_assignments = [], declined_assignments = []}, {members}] = await Promise.all([
     call('tasks', {project_id}), call('members', {project_id})
   ]);
   if (current !== view) return;
@@ -271,49 +655,150 @@ async function showProject(project) {
   }
   const selectedIds = control => Array.from(control.querySelectorAll('input:checked'), input => input.value);
   const dateInput = (label, current) => el('input', {type:'date','aria-label': label,value:current?.slice(0,10) || ''});
-  panel.append(button('بازگشت به ' + workspaceNames[project.kind], () => home(project.kind)));
-  if (project.due_at) panel.append(node('p', 'مهلت: ' + fa(project.due_at.slice(0,10))));
+  const navigation = isProject ? el('div', {class:'project-actions'}) : panel;
+  if (isProject) panel.append(navigation);
+  const actionButton = isProject ? projectButton : button;
+  navigation.append(actionButton('بازگشت به ' + workspaceNames[project.kind], () => home(project.kind)));
+  if(!isProject&&project.due_at)panel.append(node('p','مهلت: '+fa(project.due_at.slice(0,10))));
+  if(isProject&&project.attachment_name)panel.append(projectButton('دریافت پیوست · '+project.attachment_name,()=>downloadProjectFile(project_id)));
   if (admin) {
-    const due = dateInput('مهلت فضای کاری', project.due_at);
-    panel.append(button('دعوت و دسترسی اعضا', () => manage(project, members, name)), due, button('ثبت مهلت', async () => {
-      await call('schedule', {project_id,due_date:due.value});
-      await showProject({...project,due_at:due.value});
-    }));
-    const title=el('input',{placeholder:'عنوان وظیفه','aria-label':'عنوان وظیفه',maxlength:'190'});
-    const note=descriptionInput();
-    panel.append(el('details',{class:'panel'},[
-      node('summary',project.kind==='workflow'?'مرحلهٔ جدید':'وظیفهٔ جدید'),title,note,
-      button('ثبت',async()=>{
-        if(!title.value.trim()){title.focus();return}
-        await call('create_task',{project_id,title:title.value.trim(),description:note.value.trim()});
-        await refresh();
-      })
-    ]));
+    const due = isProject ? projectDue(project.due_at,'مهلت پروژه',true,async date=>{
+      await call('schedule',{project_id,due_date:date});
+      project.due_at=date;
+    }) : dateInput('مهلت فضای کاری', project.due_at);
+    if(!isProject)navigation.append(actionButton('دعوت و دسترسی اعضا', () => manage(project, members, name)));
+    const saveDue = actionButton('ثبت مهلت', async () => {
+      const date = isProject ? due.value() : due.value;
+      await call('schedule', {project_id,due_date:date});
+      await showProject({...project,due_at:date});
+    });
+    if (isProject) {
+      const description=descriptionInput(project.description);
+      const settings=el('details',{},[node('summary','تنظیمات پروژه'),
+        projectField('توضیحات پروژه',description),projectButton('ذخیرهٔ توضیحات',async()=>{
+          const value=description.value.trim();
+          await call('project_description',{project_id,description:value});
+          await showProject({...project,description:value});
+        })]);
+      panel.append(el('section',{class:'project-create project-settings'},[settings,due.field]));
+    }
+    else panel.append(due,saveDue);
+    if(isProject)navigation.append(projectButton('مرحلهٔ جدید',()=>{
+      let stage;
+      const draft=el('div',{});
+      const entry=stageEntry(stageTitle=>{
+        stage=projectStage('مرحلهٔ جدید',()=>assignees.map(member=>[String(member.user_id),name(member)]),stageTitle,true);
+        draft.replaceChildren(stage.item);
+        entry.hidden=true;
+        stage.title.focus({preventScroll:true});
+      },190);
+      const note=descriptionInput();
+      projectDialog('مرحلهٔ جدید','ثبت مرحله',[entry,draft,projectField('توضیحات',note)],async()=>{
+        if(!stage||entry.querySelector('input').value.trim())throw Error('عنوان مرحله را وارد کنید و «افزودن» را بزنید.');
+        const values=stage.values();
+        if(!values.title){stage.title.focus();throw Error('عنوان مرحله را وارد کنید.')}
+        await call('create_task',{project_id,...values,assignee_ids:[...stage.selected],description:note.value.trim()});
+        if(current===view) void refresh().catch(error=>alert(error.message));
+      });
+    },true));
+    else {
+      const title=el('input',{placeholder:'عنوان وظیفه','aria-label':'عنوان وظیفه',maxlength:'190'});
+      const note=descriptionInput();
+      panel.append(el('details',{class:'panel'},[
+        node('summary',project.kind==='workflow'?'مرحلهٔ جدید':'وظیفهٔ جدید'),title,note,
+        button('ثبت',async()=>{
+          if(!title.value.trim()){title.focus();return}
+          await call('create_task',{project_id,title:title.value.trim(),description:note.value.trim()});
+          await refresh();
+        })
+      ]));
+    }
   }
   const completed = tasks.filter(task => task.status === 'done').length;
   const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
-  panel.append(node('p', 'پیشرفت پروژه: ' + fa(percentage) + '٪ · ' + fa(completed) + ' از ' + fa(tasks.length)));
+  const progress = node('p', 'پیشرفت پروژه: ' + fa(percentage) + '٪ · ' + fa(completed) + ' از ' + fa(tasks.length));
+  const stageList=el('section',{class:'project-stage-table','aria-label':'مراحل پروژه'});
+  if (isProject) {
+    const meter = el('progress',{value:percentage,max:100,'aria-label':'پیشرفت پروژه'});
+    panel.querySelector('h2').after(el('div',{class:'project-progress'},[progress,meter]));
+    stageList.append(node('h3','مراحل پروژه'));
+    if(!tasks.length)stageList.append(node('p','هنوز مرحله‌ای برای این پروژه ثبت نشده است.'));
+    else stageList.append(el('div',{class:'project-stage-columns project-stage-head'},['عنوان مرحله','مسئول','اولویت','پذیرش و زمان','ویرایش و کامنت'].map(text=>node('strong',text))));
+    panel.append(stageList);
+  } else panel.append(progress);
   for (const task of tasks) {
     const row = node('section');
+    if (isProject) row.className = 'project-task';
     const task_id = task.id;
     const assigned = assignments.filter(item => item.task_id === task_id).map(item => item.user_id);
     const owners = members.filter(item => assigned.includes(item.user_id)).map(name);
-    row.append(node('hr'), node('h3', task.title), node('p', statusNames[task.status] + ' · ' + (owners.join('، ') || 'بدون مسئول')));
-    if (task.due_at) row.append(node('p', 'مهلت: ' + fa(task.due_at.slice(0,10))));
-    if (task.description) row.append(node('p',task.description));
-    if (admin) {
+    if (!isProject) row.append(node('hr'));
+    const identity=isProject?node('div'):row;
+    identity.append(node(isProject ? 'h4' : 'h3',task.title));
+    if(!isProject)identity.append(node('p',statusNames[task.status]+' · '+(owners.join('، ')||'بدون مسئول')));
+    if(!isProject&&task.due_at)identity.append(node('p','مهلت: '+fa(task.due_at.slice(0,10))));
+    const actions=el('div',{class:'project-actions'});
+    if (isProject) {
+      const priority=task.priority||'normal';
+      const statuses=el('div',{class:'project-stage-statuses'});
+      const pending=pending_assignments.filter(item=>item.task_id===task_id);
+      const assigneeNames=[...new Set([...owners,...pending.map(item=>item.username)])];
+      const assignees=el('div',{class:'project-stage-assignees',role:'group','aria-label':'مسئول'},[node('span',assigneeNames.join('، ')||'—')]);
+      function badge(label,state,person,accepted){
+        const description=label+(person?' · '+person:'');
+        const status=el('span',{class:'project-stage-badge','data-state':state,role:'img','aria-label':description,title:description});
+        const item=el('div',{class:'project-stage-status-item'},[status]);
+        statuses.append(item);
+        if(accepted){
+          const clock=el('span',{dir:'ltr','data-stage-start':accepted});
+          stageElapsed(clock);item.append(clock);
+        }
+      }
+      for(const entry of assignments.filter(item=>item.task_id===task_id)){
+        const member=members.find(person=>person.user_id===entry.user_id);
+        badge('پذیرفته شده','accepted',member?name(member):'کاربر '+fa(entry.user_id),entry.accepted_at);
+      }
+      for(const item of pending)badge('در انتظار','pending',item.username);
+      const shown=new Set();
+      for(const item of declined_assignments.filter(item=>item.task_id===task_id)){
+        if(assigned.includes(item.user_id)||pending.some(entry=>entry.user_id===item.user_id)||shown.has(item.user_id))continue;
+        shown.add(item.user_id);badge('رد شده','declined',item.username);
+      }
+      if(!statuses.childElementCount)badge('بدون ارجاع','unassigned');
+      actions.append(projectIconButton('comment','کامنت',()=>openStageComments(project,task)));
+      if(task.due_at)actions.append(el('details',{class:'project-stage-deadline'},[
+        el('summary',{'aria-label':'نمایش مهلت مرحله',title:'مهلت مرحله'},[projectIcon('calendar')]),
+        el('span',{class:'project-stage-deadline-box',text:projectDateLabel(task.due_at)})
+      ]));
+      row.append(el('div',{class:'project-stage-columns'},[identity,assignees,priorityDot(priority),statuses,actions]));
+    }
+    if (task.description) identity.append(node('p',task.description));
+    const edit = isProject && admin ? el('div',{class:'project-edit',hidden:''}) : row;
+    if (isProject&&admin) {
+      const toggle=projectIconButton('edit','ویرایش',()=>{edit.hidden=!edit.hidden;toggle.setAttribute('aria-expanded',String(!edit.hidden))});
+      toggle.setAttribute('aria-expanded','false');actions.prepend(toggle);
+      const title=el('input',{type:'text',value:task.title,maxlength:'190'});
       const note=descriptionInput(task.description);
-      row.append(el('details',{class:'panel'},[node('summary','ویرایش توضیحات'),note,button('ذخیرهٔ توضیحات',async()=>{
+      const priority=select('اولویت',Object.entries(projectPriorities));priority.value=task.priority||'normal';
+      const due=projectDue(task.due_at,'مهلت مرحله',true);
+      const owner=ownerControl(assigned);
+      edit.append(projectField('عنوان',title),projectField('اولویت',priority),projectField('توضیحات',note),due.field,owner,projectButton('ذخیرهٔ تغییرات',async()=>{
+        await call('stage_edit',{project_id,task_id,title:title.value.trim(),description:note.value.trim(),priority:priority.value,due_date:due.value(),assignee_ids:selectedIds(owner)});
+        await refresh();
+      },true),statusControl(task,refresh));
+    } else if (admin) {
+      const note=descriptionInput(task.description);
+      edit.append(el('details',{class:'panel'},[node('summary','ویرایش توضیحات'),note,button('ذخیرهٔ توضیحات',async()=>{
         await call('task_note',{project_id,task_id,description:note.value.trim()});
         await refresh();
       })]));
       const owner = ownerControl(assigned);
-      const due = dateInput('مهلت وظیفه', task.due_at);
-      row.append(owner, button('ثبت مسئولان', async () => {
+      const due = isProject ? projectDue(task.due_at,'مهلت مرحله',true) : dateInput('مهلت وظیفه', task.due_at);
+      edit.append(owner, button('ثبت مسئولان', async () => {
         await call('assign', {project_id, task_id, assignee_ids: selectedIds(owner)});
         await refresh();
-      }), due, button('ثبت مهلت وظیفه', async () => {
-        await call('schedule', {project_id, task_id, due_date:due.value});
+      }), isProject ? due.field : due, button('ثبت مهلت وظیفه', async () => {
+        await call('schedule', {project_id, task_id, due_date:isProject ? due.value() : due.value});
         await refresh();
       }), statusControl(task, refresh));
     }
@@ -321,7 +806,7 @@ async function showProject(project) {
     for (const edge of before) {
       const prerequisite = tasks.find(candidate => candidate.id === edge.prerequisite_id);
       row.append(node('p', 'پیش‌نیاز: ' + prerequisite.title + ' · ' + statusNames[prerequisite.status]));
-      if (admin) row.append(button('حذف پیش‌نیاز ' + prerequisite.title, async () => {
+      if (admin) edit.append(button('حذف پیش‌نیاز ' + prerequisite.title, async () => {
         await call('remove_dependency', {project_id, ...edge});
         await refresh();
       }));
@@ -329,16 +814,20 @@ async function showProject(project) {
     const options = tasks.filter(candidate => candidate.id !== task_id && !before.some(edge => edge.prerequisite_id === candidate.id));
     if (admin && options.length) {
       const prerequisite = select('وظیفهٔ پیش‌نیاز', options.map(option => [option.id, option.title]));
-      row.append(prerequisite, button('افزودن پیش‌نیاز', async () => {
+      edit.append(prerequisite, button('افزودن پیش‌نیاز', async () => {
         await call('dependency', {project_id, task_id, prerequisite_id: prerequisite.value});
         await refresh();
       }));
     }
-    panel.append(row);
+    if (edit !== row) row.append(edit);
+    (isProject?stageList:panel).append(row);
   }
+  if(isProject&&project.description)panel.append(el('section',{class:'project-progress'},[node('h3','توضیحات'),el('p',{class:'project-description',text:project.description})]));
+  if(isProject&&admin)panel.append(el('div',{class:'project-actions project-footer'},[projectDelete(project)]));
 }
 async function manage(project, members, name) {
   const current = reset('دعوت و دسترسی اعضا');
+  if (project.kind === 'project') panel.dataset.projectView = 'members';
   const project_id = project.id;
   const {invitations} = await call('project_invitations', {project_id});
   if (current !== view) return;

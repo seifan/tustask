@@ -1,6 +1,7 @@
 # UI review
 
 - For any UI task, apply the `ui-ux-pro-max` skill and identify the requested screens and the existing preview before editing.
+- Prefer a recognizable, relevant icon over visible text for familiar controls when the icon communicates the action clearly. Give icon-only buttons a Persian accessible name and tooltip. Keep visible text when an icon alone would be ambiguous.
 - After completing UI research and before implementing its findings, delegate a read-only review to an independent UI agent. Have it check the proposed changes against the requested scope and flag shared components, CSS selectors, or cache behavior that could affect other screens.
 - Before delivery, have the UI agent review the implementation and browser results against the baseline. Verify the changed flow and at least one adjacent screen on mobile and desktop. Fix regressions within scope and report any checks that could not be completed.
 - Keep project UI work on `v2-development`. Changes to `main` or the production host require explicit user approval.

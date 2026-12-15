@@ -25,32 +25,173 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.6}
 [hidden]{display:none!important}
 #personalWorkspace,#projectWorkspace{display:grid;gap:14px}
-#app:has(#dashboard:not([hidden])){max-width:774px;padding:13px 19px 18px}
-body:has(#dashboard:not([hidden])){background:var(--dashboard-bg,var(--bg))}
-.dashboard{direction:rtl;background:var(--dashboard-surface,var(--card));color:var(--dashboard-text,var(--ink));border:1px solid var(--dashboard-border,var(--line));border-radius:16px;padding:16px}
+#personalWorkspace{min-width:0;grid-template-columns:minmax(0,1fr)}
+#projectWorkspace[data-project-view]{gap:12px;min-width:0;overflow-wrap:anywhere}
+#projectWorkspace[data-project-view] :is(h2,h3,h4,p){margin:0}
+#projectWorkspace[data-project-view] :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+#projectWorkspace[data-project-view] button{min-height:44px;max-width:100%;margin:0!important;white-space:normal}
+#projectWorkspace[data-project-view] :is(input:not([type=checkbox]),textarea,select){min-height:44px;max-width:100%;font-size:16px}
+.project-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.project-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+#projectWorkspace .project-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:14px 16px;text-align:start;border-radius:14px;font-size:16px}
+#projectWorkspace .project-card[data-priority=normal]{background:var(--accbg);color:var(--acc)}
+#projectWorkspace .project-card[data-priority=important]{background:var(--p1bg);border-color:var(--p1bd);color:var(--p1t)}
+#projectWorkspace .project-card[data-priority=urgent]{background:var(--p2bg);border-color:var(--p2bd);color:var(--p2t)}
+.project-card span{font-size:13px}
+@media(max-width:420px){#projectWorkspace .project-card{padding-inline:10px}}
+#workspaceHeader .workspace-icon{display:inline-grid;place-items:center;min-width:44px;padding:0}
+#workspaceHeader .workspace-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#projectWorkspace .project-card:hover{border-color:var(--acc)}
+.project-create,.project-task,.project-progress{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.project-create summary,.project-edit summary{min-height:44px;padding-block:9px;cursor:pointer;font-weight:600;color:var(--acc)}
+.project-create form,.project-create label{display:grid;gap:8px}
+.project-create[open]>*+*,.project-edit[open]>*+*{margin-block-start:10px}
+.project-create form button{justify-self:start}
+.project-create textarea{resize:vertical;width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.project-progress,.project-task{display:grid;gap:8px}
+.project-progress progress{width:100%;height:10px;accent-color:var(--acc)}
+.project-task p{color:var(--mute)}
+.project-edit{border-top:1px solid var(--line)}
+.project-edit fieldset{min-width:0;border:1px solid var(--line);border-radius:10px}
+.project-edit fieldset label{display:flex;align-items:center;gap:8px;min-height:44px}
+.project-edit input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--acc)}
+.project-sheet{width:min(100%,520px);max-width:100%;max-height:min(90dvh,720px);margin:auto auto 0;padding:0;border:1px solid var(--line);border-radius:20px 20px 0 0;background:var(--card);color:var(--ink);overflow:hidden}
+.project-sheet::backdrop{background:#0009}
+.project-sheet form{display:flex;flex-direction:column;max-height:inherit}
+.project-sheet :is(header,footer){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px}
+.project-sheet header{border-bottom:1px solid var(--line)}
+.project-sheet header h2{margin:0}
+.project-sheet footer{border-top:1px solid var(--line)}
+.project-sheet footer button{width:100%}
+.project-sheet-body,.project-stage-list{display:grid;gap:12px}
+.project-sheet-body{min-height:0;overflow:auto;padding:12px 16px;overscroll-behavior:contain}
+.project-sheet label{display:grid;gap:4px;min-width:0}
+.project-sheet :is(input[type=text],select,textarea){font-size:16px;min-height:44px;max-width:100%}
+.project-sheet .msg:empty{display:none}
+.project-sheet .add{justify-self:start}
+.project-date{min-width:0}
+.project-date summary{cursor:pointer;min-height:44px;padding:8px;color:var(--acc)}
+.project-stage{min-width:0;border:1px solid var(--line);border-radius:12px;padding:10px}
+.project-stage>label,.project-stage>details{margin-bottom:8px}
+.project-chips{display:flex;flex-wrap:wrap;gap:8px}
+.project-chips+.project-chips:not(:empty){margin-top:8px}
+.project-chip{max-width:100%;overflow-wrap:anywhere}
+.project-chip[aria-pressed=true],.project-chip[aria-pressed=mixed]{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+.project-chip[aria-pressed=true]::before{content:'✓ ' / ''}
+.project-chip[aria-pressed=mixed]::before{content:'− ' / ''}
+.project-date .project-date-icon{display:inline-flex;align-items:center;gap:8px;min-width:44px;border:1px solid var(--line);border-radius:10px;list-style:none;padding-inline:10px}
+.project-date-icon::-webkit-details-marker{display:none}
+.project-icon{display:inline-grid;place-items:center;flex:none}
+.project-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.project-icon-label{display:inline-flex;align-items:center;gap:8px}
+.project-icon-label .project-icon{color:var(--acc)}
+.project-footer{justify-content:flex-end}
+.project-footer .project-delete{display:grid;place-items:center;min-width:44px;padding:0;color:var(--danger)}
+.project-description{white-space:pre-wrap}
+.project-stage-table{display:grid;min-width:0;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.project-stage-table .project-task{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+.project-stage-head{padding-inline:10px}
+.project-settings{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px}
+.project-settings>details:first-child{flex:1;min-width:min(100%,170px)}
+.project-settings>.project-date{margin-inline-start:auto}
+.project-settings>.project-date[open]{min-width:min(100%,240px)}
+.project-settings .msg:empty{display:none}
+.project-icon-button{display:grid;place-items:center;min-width:44px;padding:0}
+.project-stage-columns{display:grid;grid-template-columns:1.2fr 1fr .5fr 1fr 1fr;gap:10px;align-items:start}
+.project-stage-assignees{color:var(--mute)}
+.project-stage-deadline{position:relative;flex:none}
+.project-stage-deadline summary{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--acc);cursor:pointer;list-style:none}
+.project-stage-deadline summary::-webkit-details-marker{display:none}
+.project-stage-deadline summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.project-stage-deadline-box{position:absolute;z-index:3;inset-block-start:calc(100% + 4px);inset-inline-end:0;width:max-content;max-width:145px;padding:5px 8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;font-size:13px}
+.project-stage-columns>*{min-width:0}
+.project-stage-head{color:var(--mute);font-size:13px}
+.project-stage-statuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.project-stage-comments{display:grid;gap:6px;min-width:0}
+.project-stage-status-item,.project-draft-summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.project-draft-summary{display:inline-flex}
+.project-stage-priority-picker{justify-content:center;margin-block:8px}
+.project-stage-priority-picker button{display:grid;place-items:center;min-width:44px;width:44px;height:44px;padding:0;border-radius:50%}
+.project-stage-status-item{flex-wrap:nowrap}
+.project-stage-badge,.project-stage-priority{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor;color:var(--mute)}
+.project-stage-columns>.project-stage-priority{margin-block-start:5px}
+.project-stage-badge[data-state=accepted],[data-priority=normal]:is(.project-stage-priority,.project-stage-priority-picker button){color:#22c55e}
+.project-stage-badge[data-state=pending],[data-priority=important]:is(.project-stage-priority,.project-stage-priority-picker button){color:#eab308}
+.project-stage-badge[data-state=declined],[data-priority=urgent]:is(.project-stage-priority,.project-stage-priority-picker button){color:#ef4444}
+.project-stage-priority-picker button[aria-pressed=true]{border-color:currentColor;background:var(--track)}
+@media(prefers-reduced-motion:no-preference){.project-stage-badge[data-state=pending]{animation:project-stage-pulse 1.5s ease-in-out 3}@keyframes project-stage-pulse{50%{opacity:.55}}}
+@media(max-width:620px){.project-stage-head{display:none}.project-stage-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.project-stage-assignees::before{content:'مسئول · '}}
+.project-sheet input[type=file]{min-inline-size:0;max-inline-size:100%}
+.project-sheet textarea{width:100%;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.project-draft-stage>summary{cursor:pointer;padding:8px 0}
+.project-draft-stage .project-stage>legend{display:none}
+.project-stage-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;margin-bottom:8px}
+.project-stage-controls>.project-date[open]{display:contents}
+.project-stage-controls>.project-date[open]>:not(summary){grid-column:1/-1}
+.project-sheet .project-stage-remove{color:var(--danger);border-color:var(--danger)}
+@media(min-width:700px){.project-sheet{margin:auto;border-radius:20px}}
+#app:not([hidden]):has(#dashboard:not([hidden])){--dashboard-gutter:clamp(10px,2.4vw,32px);width:100%;max-width:1040px;padding-block:clamp(12px,2.6vw,32px);padding-left:max(var(--dashboard-gutter),env(safe-area-inset-left));padding-right:max(var(--dashboard-gutter),env(safe-area-inset-right))}
+body:has(#app:not([hidden]) #dashboard:not([hidden])){background:var(--dashboard-bg,var(--bg))}
+.dashboard{direction:rtl;background:var(--dashboard-surface,var(--card));color:var(--dashboard-text,var(--ink));border:1px solid var(--dashboard-border,var(--line));border-radius:16px;padding:clamp(12px,2vw,24px)}
 :root[data-theme="dark"]{--dashboard-bg:#181818;--dashboard-surface:#323232;--dashboard-text:#f6f6f6;--dashboard-border:#474747;--dashboard-muted:#c5c5c5;--dashboard-hover:#3b3b3b;--dashboard-accent:#0c9d91}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--dashboard-bg:#181818;--dashboard-surface:#323232;--dashboard-text:#f6f6f6;--dashboard-border:#474747;--dashboard-muted:#c5c5c5;--dashboard-hover:#3b3b3b;--dashboard-accent:#0c9d91}}
-.dashboard-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.dashboard-head h1{line-height:1.35;margin:0}
+.dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:clamp(10px,1.8vw,20px)}
+.dashboard-head h1{min-width:0;line-height:1.35;margin:0}
 .brand-logo{display:block;width:clamp(124px,24vw,190px);height:auto}
+.dashboard-head .brand-logo{width:clamp(116px,25vw,220px);max-width:100%}
 .support-dialog{width:min(680px,calc(100% - 24px));max-height:85dvh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;overscroll-behavior:contain}
 .support-dialog::backdrop{background:#0009}
+.support-compose{width:min(440px,calc(100% - 24px))}
+.support-compose header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.support-compose h2{margin:0;font-size:18px}
+.support-compose header button{min-width:44px;font-size:22px;line-height:1}
+.support-dialog.support-compose form{gap:14px}
+.support-compose label{font-size:14px}
+.support-compose input[type=text]{min-height:46px;font-size:16px}
+.support-compose #supportMessageHint{margin:0;color:var(--mute);font-size:13px}
+.personal-heading{display:flex;align-items:center;gap:8px}
+.server-light{width:10px;height:10px;flex:none;border-radius:50%;background:#c62828}
+.server-light[data-online=true]{background:#15803d}
+.server-light span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sheet:has(.reminder-picker:not([hidden])) > :is(.close,.sheet-actions),
+.sbody:has(.reminder-picker:not([hidden])) .panel > :not(.reminder),
+.reminder:has(.reminder-picker:not([hidden])) > .bell-toggle{display:none}
+.reminder-pop.reminder-picker{padding:8px;gap:8px}
+.reminder-picker .calendar{padding:6px}
+.reminder-picker .cal-grid{gap:2px}
+.reminder-picker .cal-grid button{height:28px}
+.reminder-picker .cal-legend{padding-top:2px}
+.reminder-picker .clock-box select{min-height:44px}
+.reminder-picker .reminder-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-height:500px) and (min-width:540px){
+  .reminder-pop.reminder-picker{display:grid;grid-template-columns:1.2fr 1fr;align-items:start}
+  .reminder-picker .calendar{grid-row:span 3}
+}
+@media(max-height:500px){
+  .reminder-pop.reminder-picker{padding:8px;gap:5px}
+  .reminder-picker .cal-grid button{height:24px}
+}
+.support-compose button[type=submit]{justify-self:start}
+.support-compose .msg{margin:0}
+.support-compose .msg:empty{display:none}
+.support-compose .msg[data-success]{color:var(--acc)}
 .support-dialog form,.support-dialog label{display:grid;gap:8px}
 .support-dialog textarea,.panel textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .support-dialog section{margin-block:14px}
 .support-dialog article{border-top:1px solid var(--line);padding-block:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .support-link{display:block;text-align:center;padding:10px;color:var(--acc)}
-.dashboard-tools{display:flex;align-items:center;gap:2px}
-.dashboard-tools button{display:grid;place-items:center;width:34px;height:40px;padding:0;background:transparent;color:inherit}
-.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.dashboard-tile{min-height:106px;display:grid;align-content:center;justify-items:start;gap:6px;padding:12px;text-align:right;background:transparent;color:inherit;border:1px solid var(--dashboard-border,var(--line));border-radius:12px}
+.auth-version{display:block;text-align:center;color:var(--mute);font-size:12px}
+.dashboard-tools{display:flex;flex:none;align-items:center;gap:2px}
+.dashboard-tools button{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;color:inherit}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.5vw,16px)}
+.dashboard-tile{min-height:clamp(88px,12vw,124px);display:grid;align-content:center;justify-items:start;gap:6px;padding:clamp(10px,1.6vw,20px);text-align:start;background:transparent;color:inherit;border:1px solid var(--dashboard-border,var(--line));border-radius:12px}
 .dashboard-tile:hover,.dashboard-tools button:hover{background:var(--dashboard-hover,var(--accbg))}
-.dashboard-tile strong{font-size:14px}
-.dashboard-tile span{font-size:13px;color:var(--dashboard-muted,var(--mute))}
+.dashboard-tile strong{font-size:clamp(14px,1.8vw,17px);overflow-wrap:anywhere}
 .dashboard svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .dashboard-tile svg{color:var(--dashboard-accent,#087d73);margin-bottom:2px}
 .dashboard-tools svg{width:17px;height:17px}
-@media(max-width:420px){#app:has(#dashboard:not([hidden])){padding-inline:10px}.dashboard{padding:12px}.dashboard-tile{padding:10px}}
+@media(max-height:520px){#app:not([hidden]):has(#dashboard:not([hidden])){padding-block:10px}.dashboard{padding-block:10px}.dashboard-head{margin-bottom:8px}.dashboard-head .brand-logo{width:clamp(116px,22vw,170px)}.dashboard-tile{min-height:68px;padding-block:8px;gap:4px}}
 @media(prefers-reduced-motion:no-preference){#dashboard:not([hidden]),#personalWorkspace:not([hidden]),#projectWorkspace:not([hidden]){animation:workspace-in .18s ease-out}}
 @keyframes workspace-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 main{max-width:760px;margin:0 auto;padding:24px 16px 120px;display:flex;flex-direction:column;gap:18px}
@@ -117,15 +258,15 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{background:none;color:var(--ink);border:1px solid var(--line);padding:0 14px;min-height:40px;font-size:13px;border-radius:999px}
 .seg button.on{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
-.fab{position:fixed;inset-inline-end:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:56px;height:56px;padding:0;border-radius:18px;background:var(--acc);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(15,118,110,.35);z-index:10}
+.fab{width:44px;height:44px;padding:0;border-radius:12px;background:var(--acc);display:grid;place-items:center}
 .ov{position:fixed;inset-inline:0;top:var(--vv-top,0px);height:var(--vvh,100dvh);z-index:20;background:rgba(10,16,20,.45);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
 .sheet{width:100%;max-width:520px;height:auto;max-height:calc(var(--vvh,100dvh) - 8px);min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:20px 20px 0 0;padding:4px 16px calc(10px + env(safe-area-inset-bottom,0px));overflow:hidden}
 @media(min-width:700px){.ov{align-items:center}.sheet{height:auto;max-height:min(90vh,90dvh);border-radius:20px}}
 .sbody{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:4px}
 .sheet>.close{position:sticky;top:0;z-index:2;flex:none;background:var(--card)}
-.sheet-actions{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:9px 0 calc(5px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);direction:ltr}.sheet-actions button{direction:rtl;min-height:44px;border-radius:12px;font-size:14px;font-weight:700}.sheet-actions .primary{background:var(--acc);color:#fff}.sheet-actions .secondary{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.sheet-actions{flex:none;display:grid;grid-template-columns:1fr;gap:9px;padding:9px 0 calc(5px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);direction:ltr}.sheet-actions button{direction:rtl;min-height:44px;border-radius:12px;font-size:14px;font-weight:700}.sheet-actions .primary{background:var(--acc);color:#fff}
 .panel{display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
-.close{align-self:flex-end;background:none;color:var(--mute);padding:0 6px;min-height:44px;font-size:14px}
+.close{align-self:flex-end;background:none;color:var(--mute);padding:0 6px;min-width:44px;min-height:44px;font-size:24px}
 .addstep .add{background:var(--accbg);color:var(--acc)}
 .panel{padding-bottom:10px}
 :root.keyboard-open .panel{gap:6px}
@@ -138,7 +279,8 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.
 :root.keyboard-open .sheet-actions button{min-height:34px}
 :root.keyboard-open .sheet>.close{min-height:30px}
 .task-title-input:focus,.task-title-input:focus-visible{outline:none!important;box-shadow:none!important;border-color:var(--line)!important}
-.reminder{display:flex;flex-direction:column;gap:9px}.bell-toggle{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--bg);border:1px solid var(--line);color:var(--mute);border-radius:12px}.bell-toggle.active{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.reminder-pop{display:flex;flex-direction:column;gap:11px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reminder-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reminder-quick button,.calendar-open,.reminder-clear{min-height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12px;border-radius:10px}.reminder-quick button.on,.calendar-open.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.calendar-open{width:100%;display:flex;align-items:center;justify-content:center;gap:7px}.calendar{padding:11px;background:var(--card);border:1px solid var(--line);border-radius:12px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:700}.cal-head button{width:34px;height:34px;background:var(--bg);color:var(--ink);font-size:20px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal-grid span{font-size:10px;color:var(--mute);padding:5px 0}.cal-grid button{height:36px;background:transparent;color:var(--ink);font-size:12px;border-radius:9px;position:relative}.cal-grid button.selected{background:var(--acc);color:#fff}.cal-grid button.today{outline:1px solid var(--acc);outline-offset:-2px}.cal-grid button.holiday{color:#dc5555;background:color-mix(in srgb,#dc5555 9%,transparent)}.cal-grid button.holiday.selected{color:#fff;background:var(--acc)}.cal-grid button.friday:not(.selected){color:#dc5555}.cal-legend{display:flex;gap:12px;justify-content:center;font-size:10px;color:var(--mute);padding-top:8px}.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc5555;margin-inline-end:4px}.reminder-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.reminder-status{font-size:11px;color:var(--acc)}.reminder-clear{color:var(--danger);border:0;background:transparent}.reminder-permission{font-size:11px;color:var(--mute);background:none;padding:4px 0;align-self:flex-start}.clock-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:13px}.clock-title{font-size:11px;color:var(--mute);font-weight:700}.time-wheels{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr}.wheel-col{height:40px;width:76px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y;position:relative;border-radius:12px;background:var(--bg)}.wheel-col::-webkit-scrollbar{display:none}.wheel-col:before{content:"";position:absolute;z-index:2;pointer-events:none;top:0;left:0;right:0;height:40px;border-top:1px solid var(--acc);border-bottom:1px solid var(--acc);background:color-mix(in srgb,var(--acc) 7%,transparent)}.wheel-spacer{height:0;flex:none}.wheel-item{height:40px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;color:var(--mute);font-size:16px;font-weight:600;flex:none}.wheel-item.selected{color:var(--acc);font-size:19px;font-weight:800}.wheel-sep{font-size:24px;font-weight:800;color:var(--mute)}.wheel-labels{display:flex;gap:10px;direction:ltr}.wheel-labels span{width:76px;text-align:center;font-size:10px;color:var(--mute)}.card{position:relative}.card.has-reminder .ctop{padding-inline-start:24px}.reminder-mark{position:absolute;inset-inline-start:10px;top:10px;color:var(--acc);display:flex;align-items:center;justify-content:center;width:20px;height:20px}
+.reminder{display:flex;flex-direction:column;gap:9px}.bell-toggle{min-width:44px;min-height:44px;gap:8px;padding:0 10px;text-align:start;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--bg);border:1px solid var(--line);color:var(--mute);border-radius:12px}.bell-toggle.active{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.reminder-pop{display:flex;flex-direction:column;gap:11px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reminder-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reminder-quick button,.calendar-open,.reminder-clear{min-height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12px;border-radius:10px}.reminder-quick button.on,.calendar-open.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.calendar-open{width:100%;display:flex;align-items:center;justify-content:center;gap:7px}.calendar{padding:11px;background:var(--card);border:1px solid var(--line);border-radius:12px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:700}.cal-head button{width:34px;height:34px;background:var(--bg);color:var(--ink);font-size:20px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal-grid span{font-size:10px;color:var(--mute);padding:5px 0}.cal-grid button{height:36px;background:transparent;color:var(--ink);font-size:12px;border-radius:9px;position:relative}.cal-grid button.selected{background:var(--acc);color:#fff}.cal-grid button.today{outline:1px solid var(--acc);outline-offset:-2px}.cal-grid button.holiday{color:#dc5555;background:color-mix(in srgb,#dc5555 9%,transparent)}.cal-grid button.holiday.selected{color:#fff;background:var(--acc)}.cal-grid button.friday:not(.selected){color:#dc5555}.cal-legend{display:flex;gap:12px;justify-content:center;font-size:10px;color:var(--mute);padding-top:8px}.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc5555;margin-inline-end:4px}.reminder-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.reminder-status{font-size:11px;color:var(--acc)}.reminder-clear{color:var(--danger);border:0;background:transparent}.reminder-permission{font-size:11px;color:var(--mute);background:none;padding:4px 0;align-self:flex-start}.clock-box{display:grid;grid-template-columns:1fr 1fr;gap:8px}.clock-box label{display:grid;gap:4px;font-size:13px}.clock-box select{min-height:44px;width:100%;font-size:16px}
+.card{position:relative}.card.has-reminder .ctop{padding-inline-start:24px}.reminder-mark{position:absolute;inset-inline-start:10px;top:10px;color:var(--acc);display:flex;align-items:center;justify-content:center;width:20px;height:20px}
 .auth{max-width:400px;margin:10vh auto 0;padding:28px 20px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 35px rgba(15,23,42,.07)}.auth h1{margin-bottom:10px}.auth input{min-height:48px;margin-top:10px}
 .auth input{direction:ltr;text-align:left}
 .alt{background:var(--accbg);color:var(--acc);font-weight:600;min-height:44px}
@@ -162,16 +304,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button class="previewBtn" id="bPreview">ورود مستقیم به پیش‌نمایش</button>
   <div class="cnt" style="text-align:center;margin-top:4px">بدون حساب کاربری؛ اطلاعات آزمایشی فقط در همین مرورگر ذخیره می‌شود.</div>
   <a id="supportLink" class="support-link" href="#support">پیام به پشتیبانی</a>
+  <small class="auth-version" dir="ltr">v.2</small>
 </main>
 <main id="app" hidden>
   <div class="top" id="workspaceHeader" hidden>
     <div><h1><img class="brand-logo" src="icons/viratask-logo.png" alt="ViraTask" width="2160" height="720"></h1></div>
     <span class="who" id="who"></span>
-    <button class="ghost" id="dashboardBack">داشبورد</button>
-    <button class="ghost" id="supportAdmin" hidden>پنل پشتیبانی</button>
-    <button class="ghost" id="bOut">خروج</button>
+    <button class="ghost workspace-icon" id="dashboardBack" aria-label="داشبورد" title="داشبورد"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+    <button class="ghost workspace-icon" id="supportAdmin" aria-label="پنل پشتیبانی" title="پنل پشتیبانی" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H9l-6 4Z"/><path d="M7 9h10m-10 4h7"/></svg></button>
+    <button class="ghost workspace-icon" id="bOut" aria-label="خروج" title="خروج"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-2-8h12m-4-4 4 4-4 4"/></svg></button>
   </div>
-  <div class="cnt" id="st" role="status" aria-live="polite" hidden></div>
   <section class="dashboard" id="dashboard" aria-labelledby="dashboardTitle">
     <header class="dashboard-head">
       <h1 id="dashboardTitle"><img class="brand-logo" src="icons/viratask-logo.png" alt="ViraTask" width="2160" height="720"></h1>
@@ -182,19 +324,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       </div>
     </header>
     <nav class="dashboard-grid" aria-label="بخش‌های داشبورد">
-      <button class="dashboard-tile" id="personalOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5 22v-2a7 7 0 0 1 14 0v2"/></svg><strong>کارهای شخصی</strong><span>وظایف شخصی من</span></button>
-      <button class="dashboard-tile" id="teamOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M2 21v-2a6 6 0 0 1 12 0v2m2-8a6 6 0 0 1 6 6v2"/></svg><strong>کارهای تیمی</strong><span>وظایف مشترک</span></button>
-      <button class="dashboard-tile" id="projectsOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm5 6v5m4-7v7m4-4v4"/></svg><strong>پروژه‌ها</strong><span>مدیریت پروژه‌ها</span></button>
-      <button class="dashboard-tile" id="workflowOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/></svg><strong>گردش کار</strong><span>مدیریت فرایندها</span></button>
-      <button class="dashboard-tile" id="assignedOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 6 5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l3 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0 0h5l2 3h4l2-3h5"/></svg><strong>ارجاع‌های من</strong><span>کارهای واگذارشده</span></button>
-      <button class="dashboard-tile" id="reportsOpen"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><rect x="2" y="10" width="5" height="11" rx="1"/><rect x="9.5" y="4" width="5" height="17" rx="1"/><rect x="17" y="7" width="5" height="14" rx="1"/></svg><strong>گزارش‌ها</strong><span>عملکرد و پیشرفت</span></button>
+      <button class="dashboard-tile" id="personalOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M5 22v-2a7 7 0 0 1 14 0v2"/></svg><strong>کارهای شخصی</strong></button>
+      <button class="dashboard-tile" id="projectsOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm5 6v5m4-7v7m4-4v4"/></svg><strong>پروژه‌ها</strong></button>
+      <button class="dashboard-tile" id="teamOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M2 21v-2a6 6 0 0 1 12 0v2m2-8a6 6 0 0 1 6 6v2"/></svg><strong>کارهای تیمی</strong></button>
+      <button class="dashboard-tile" id="workflowOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/></svg><strong>گردش کار</strong></button>
+      <button class="dashboard-tile" id="assignedOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 6 5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l3 7v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm0 0h5l2 3h4l2-3h5"/></svg><strong>ارجاع‌های من</strong></button>
+      <button class="dashboard-tile" id="reportsOpen"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><rect x="2" y="10" width="5" height="11" rx="1"/><rect x="9.5" y="4" width="5" height="17" rx="1"/><rect x="17" y="7" width="5" height="14" rx="1"/></svg><strong>گزارش‌ها</strong></button>
     </nav>
   </section>
   <div id="personalWorkspace">
-  <h2>وظایف من</h2>
-  <div class="section-head"><button class="ghost" id="taskSearch">جست‌وجو</button><button class="ghost" id="taskCalendar">تقویم</button></div>
+  <div class="personal-heading"><h2>وظایف من</h2><span class="server-light" id="st" role="status"><span>ارتباط با سرور برقرار نیست</span></span></div>
+  <div class="section-head" hidden><button class="ghost" id="taskSearch">جست‌وجو</button><button class="ghost" id="taskCalendar">تقویم</button></div>
   <section aria-label="فیلتر دسته‌بندی‌ها">
-    <div class="section-head"><strong>دسته‌بندی‌ها</strong></div>
+    <div class="section-head"><strong>دسته‌بندی‌ها</strong><button class="fab" id="fab" aria-label="افزودن وظیفهٔ شخصی" title="افزودن وظیفهٔ شخصی" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
     <div class="chips" id="chips"></div>
   </section>
   <section class="deck" id="personalBoard" aria-label="وضعیت کارها">
@@ -209,7 +351,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <section id="projectWorkspace" hidden></section>
 </main>
-<button class="fab" id="fab" aria-label="کار جدید" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+
 <div class="ov" id="sheet" hidden></div>
 <dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
 <script>
@@ -219,7 +361,7 @@ var DEFAULT_CATEGORIES=['خانه','کار','شخصی'];
 var categoryList=DEFAULT_CATEGORIES.slice();
 var STAT=[{k:'todo',l:'لیست کارها'},{k:'doing',l:'در حال انجام'},{k:'done',l:'انجام شده'}];
 var NEXT={todo:'doing',doing:'done',done:'todo'};
-var PRI=['عادی','مهم','فوری'];
+var PRI=['عادی','مهم','ضروری'];
 var reminderTimers={};var reminderPermissionAsked=false;var pushQueue=Promise.resolve();var reminderPushSession=null;
 function lget(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -252,21 +394,32 @@ var filter='',focus='todo',openId=null,adding=false,newT='',newC='',newPri=0,new
 var assignedFilter=false,assignedCount=0;
 var ERR={bad_login:'نام کاربری یا رمز اشتباه است',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور'};
 function $(id){return document.getElementById(id)}
-function setStatusTxt(t){$('st').textContent=t}
+function setServerOnline(online){
+  var light=$('st'), state=String(online);
+  if(light.dataset.online===state)return;
+  light.dataset.online=state;
+  light.firstElementChild.textContent=online?'ارتباط با سرور برقرار است':'ارتباط با سرور برقرار نیست';
+}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function fa(n){return String(n).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
 
 /* ---------- sync ---------- */
 function api(action,extra){
-  var body=Object.assign({action:action,token:token},extra||{});
+  var session=token,body=Object.assign({action:action,token:session},extra||{});
   return fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-    .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}})});
+    .then(function(r){return r.json().catch(function(){return null}).then(function(j){
+      if(session&&session===token&&!previewMode)setServerOnline(navigator.onLine&&j!==null&&r.status<500);
+      return {ok:r.ok,status:r.status,j:j||{}};
+    })}).catch(function(error){
+      if(session&&session===token&&!previewMode)setServerOnline(false);
+      throw error;
+    });
 }
 function save(flush){
-  if(previewMode){lset(PK,JSON.stringify(packedTasks()));setStatusTxt('پیش‌نمایش — ذخیره روی همین مرورگر ✓');return}
+  if(previewMode){lset(PK,JSON.stringify(packedTasks()));return}
   lset(K,JSON.stringify(packedTasks()));dirty=true;lset(DK,'1');
-  setStatusTxt('در حال ذخیره…');clearTimeout(timer);
+  clearTimeout(timer);
   if(flush===true)push();else timer=setTimeout(push,600);
 }
 function push(){
@@ -278,9 +431,8 @@ function push(){
     return api('save',{data:JSON.parse(snap)}).then(function(r){
       if(token!==session||previewMode)return;
       if(r.status===401){logout(true);return}
-      if(r.ok){if(JSON.stringify(packedTasks())===snap){dirty=false;ldel(DK)}setStatusTxt('ذخیره شد ✓')}
-      else setStatusTxt('خطا در ذخیره')
-    }).catch(function(){setStatusTxt('آفلاین — بعداً ارسال می‌شود')});
+      if(r.ok&&JSON.stringify(packedTasks())===snap){dirty=false;ldel(DK)}
+    }).catch(function(){/* Unsaved changes remain queued locally. */});
   };
   pushQueue=pushQueue.then(operation,operation);
   return pushQueue;
@@ -304,8 +456,7 @@ function pull(){
         tasks=d;lset(K,JSON.stringify(packedTasks()));render();
       }
     }
-    setStatusTxt('همگام ✓');
-  }).catch(function(){setStatusTxt('آفلاین')});
+  }).catch(function(){/* Keep the local copy until the server is available. */});
 }
 
 /* ---------- ui ---------- */
@@ -376,12 +527,13 @@ function autoStatus(t){
   if(d===n)setTaskStatus(t,'done');
   else if(t.status==='done'||d>0&&t.status==='todo')setTaskStatus(t,'doing');
 }
-function seg(items,cur,fn){
+function seg(items,cur,fn,label){
   var s=el('div',{class:'seg'});
+  if(label){s.setAttribute('role','group');s.setAttribute('aria-label',label)}
   items.forEach(function(it){
-    var b=el('button',{type:'button',class:cur===it.k?'on':'',text:it.l,onclick:function(){
-      Array.prototype.forEach.call(s.children,function(x){x.classList.remove('on')});
-      b.classList.add('on');
+    var b=el('button',{type:'button',class:cur===it.k?'on':'','aria-pressed':String(cur===it.k),text:it.l,onclick:function(){
+      Array.prototype.forEach.call(s.children,function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});
+      b.classList.add('on');b.setAttribute('aria-pressed','true');
       fn(it.k);
     }});
     s.appendChild(b);
@@ -452,47 +604,80 @@ function localISO(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(
 function parseLocalDate(s){var a=(s||'').split('-').map(Number);return a.length===3?new Date(a[0],a[1]-1,a[2]):new Date()}
 function jalaliParts(d){var a=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d),o={};a.forEach(function(x){if(x.type==='year'||x.type==='month'||x.type==='day'){var v=x.value.replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)});o[x.type]=parseInt(v.replace(/[^0-9]/g,''),10)}});return o}
 function jalaliMonthStart(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()),p=jalaliParts(x);for(var i=0;i<32;i++){var q=new Date(x.getFullYear(),x.getMonth(),x.getDate()-1),r=jalaliParts(q);if(r.month!==p.month||r.year!==p.year)break;x=q}return x}
-function reminderControl(value,onChange){
+function jalaliCalendar(monthBase,selectedDate,navigate,choose){
+  var first=jalaliMonthStart(monthBase),parts=jalaliParts(first),monthName=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric'}).format(first);
+  var cal=el('div',{class:'calendar'});
+  function monthButton(label,text,offset){
+    return el('button',{type:'button',text:text,'aria-label':label,onclick:function(){
+      navigate(new Date(first.getFullYear(),first.getMonth(),first.getDate()+offset));
+    }});
+  }
+  cal.appendChild(el('div',{class:'cal-head'},[monthButton('ماه قبل','‹',-1),el('strong',{text:monthName}),monthButton('ماه بعد','›',35)]));
+  var grid=el('div',{class:'cal-grid'});['ش','ی','د','س','چ','پ','ج'].forEach(function(x){grid.appendChild(el('span',{text:x}))});
+  var offset=(first.getDay()+1)%7;for(var z=0;z<offset;z++)grid.appendChild(el('span',{text:''}));
+  for(var day=0;day<32;day++){
+    var d=new Date(first.getFullYear(),first.getMonth(),first.getDate()+day),pp=jalaliParts(d);
+    if(pp.month!==parts.month||pp.year!==parts.year)break;
+    var iso=localISO(d),holiday=isIranHoliday(pp),classes=(iso===selectedDate?'selected ':'')+(iso===localISO(new Date())?'today ':'')+(holiday?'holiday ':'')+(d.getDay()===5?'friday':'');
+    var b=el('button',{type:'button',text:fa(pp.day),class:classes,'aria-label':jalaliLabel(iso)+(holiday?'، تعطیل رسمی':d.getDay()===5?'، تعطیل هفتگی':'')});
+    b.dataset.date=iso;
+    b.addEventListener('click',function(){choose(this.dataset.date)});
+    grid.appendChild(b);
+  }
+  cal.appendChild(grid);
+  cal.appendChild(el('div',{class:'cal-legend'},[el('span',{},[el('i',{}),document.createTextNode('تعطیل رسمی / جمعه')])]));
+  return cal;
+}
+function reminderControl(value,onChange,staged){
   var wrap=el('div',{class:'reminder'}),selectedDate=value?value.slice(0,10):'',selectedTime=value?value.slice(11,16):'09:00',opened=false,calendarOpen=false,monthBase=selectedDate?parseLocalDate(selectedDate):new Date();
   var hm=selectedTime.split(':').map(Number),hour=isNaN(hm[0])?9:hm[0],minute=isNaN(hm[1])?0:hm[1];
   var bell=el('button',{type:'button',class:'bell-toggle'+(value?' active':''),'aria-label':'تنظیم یادآوری','aria-expanded':'false'});
+  var caption=el('span',{text:'تاریخ و ساعت یادآوری'});
   bell.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>';
-  var pop=el('div',{class:'reminder-pop'});pop.hidden=true;
+  bell.appendChild(caption);
+  var pop=el('div',{class:staged?'reminder-pop reminder-picker':'reminder-pop'});pop.hidden=true;
   var quick=el('div',{class:'reminder-quick'});
   var dateLabel=el('div',{class:'reminder-status',text:selectedDate?jalaliLabel(selectedDate):'تاریخ انتخاب نشده'});
-  var calendarBtn=el('button',{type:'button',class:'calendar-open',text:'انتخاب تاریخ از تقویم'});
+  var calendarBtn=el('button',{type:'button',class:'calendar-open','aria-expanded':'false',text:'انتخاب تاریخ از تقویم'});
   var calIcon=document.createElement('span');calIcon.textContent='▦';calendarBtn.prepend(calIcon);
-  var clockBox=el('div',{class:'clock-box'}),wheels=el('div',{class:'time-wheels'}),hourWheel=el('div',{class:'wheel-col','aria-label':'انتخاب ساعت',role:'listbox'}),minuteWheel=el('div',{class:'wheel-col','aria-label':'انتخاب دقیقه',role:'listbox'});
-  function makeWheel(node,count,get,set){
-    node.appendChild(el('div',{class:'wheel-spacer'}));
-    for(var i=0;i<count;i++){var item=el('div',{class:'wheel-item',text:fa(String(i).padStart(2,'0')),'data-value':String(i),role:'option','aria-selected':'false'});node.appendChild(item)}
-    node.appendChild(el('div',{class:'wheel-spacer'}));
-    function mark(){var idx=Math.max(0,Math.min(count-1,Math.round(node.scrollTop/40))),val=idx;set(val);Array.prototype.forEach.call(node.querySelectorAll('.wheel-item'),function(x,j){x.classList.toggle('selected',j===idx);x.setAttribute('aria-selected',j===idx?'true':'false')});update();}
-    node.addEventListener('scroll',function(){if(node._wheelFrame)return;node._wheelFrame=requestAnimationFrame(function(){node._wheelFrame=0;mark()})},{passive:true});
-    node._setValue=function(v){node.scrollTop=Math.max(0,Math.min(count-1,v))*40;Array.prototype.forEach.call(node.querySelectorAll('.wheel-item'),function(x,j){x.classList.toggle('selected',j===v);x.setAttribute('aria-selected',j===v?'true':'false')})};
-    node._setValue(get());
+  var clockBox=el('div',{class:'clock-box'});
+  function timeField(label,count,initial,set){
+    var select=el('select',{});
+    for(var i=0;i<count;i++)select.appendChild(el('option',{value:String(i),text:fa(String(i).padStart(2,'0'))}));
+    select.value=String(initial);
+    select.addEventListener('change',function(){set(Number(select.value));update()});
+    return el('label',{},[el('span',{text:label}),select]);
   }
-  function update(){var v=selectedDate?(selectedDate+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')):'';onChange(v);bell.classList.toggle('active',!!v);dateLabel.textContent=selectedDate?jalaliLabel(selectedDate):'تاریخ انتخاب نشده';Array.prototype.forEach.call(quick.children,function(b){b.classList.toggle('on',b.dataset.date===selectedDate)});}
+  clockBox.appendChild(timeField('ساعت',24,hour,function(v){hour=v}));
+  clockBox.appendChild(timeField('دقیقه',60,minute,function(v){minute=v}));
+  function draft(){return selectedDate?selectedDate+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'):''}
+  function update(){
+    var v=draft();
+    if(!staged){value=v;onChange(v)}
+    bell.classList.toggle('active',!!value);
+    dateLabel.textContent=v?jalaliLabel(selectedDate)+'، ساعت '+fa(v.slice(11)):'تاریخ انتخاب نشده';
+    caption.textContent=value?jalaliLabel(value.slice(0,10))+'، ساعت '+fa(value.slice(11,16)):'تاریخ و ساعت یادآوری';
+    Array.prototype.forEach.call(quick.children,function(b){b.classList.toggle('on',b.dataset.date===selectedDate)});
+  }
   function chooseQuick(days){var d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+days);selectedDate=localISO(d);update();}
   [['امروز',0],['فردا',1]].forEach(function(q){var b=el('button',{type:'button',text:q[0]});var qd=new Date();qd.setHours(12,0,0,0);qd.setDate(qd.getDate()+q[1]);b.dataset.date=localISO(qd);b.addEventListener('click',function(){chooseQuick(q[1])});quick.appendChild(b)});
   function renderCalendar(){
+    calendarBtn.classList.toggle('on',calendarOpen);
+    calendarBtn.setAttribute('aria-expanded',String(calendarOpen));
     var old=pop.querySelector('.calendar');if(old)old.remove();if(!calendarOpen)return;
-    var first=jalaliMonthStart(monthBase),parts=jalaliParts(first),monthName=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{month:'long',year:'numeric'}).format(first),cal=el('div',{class:'calendar'});
-    var prev=el('button',{type:'button',text:'‹','aria-label':'ماه قبل'}),next=el('button',{type:'button',text:'›','aria-label':'ماه بعد'});
-    prev.addEventListener('click',function(){monthBase=new Date(first.getFullYear(),first.getMonth(),first.getDate()-1);renderCalendar()});
-    next.addEventListener('click',function(){monthBase=new Date(first.getFullYear(),first.getMonth(),first.getDate()+35);renderCalendar()});
-    cal.appendChild(el('div',{class:'cal-head'},[prev,el('strong',{text:monthName}),next]));
-    var grid=el('div',{class:'cal-grid'});['ش','ی','د','س','چ','پ','ج'].forEach(function(x){grid.appendChild(el('span',{text:x}))});
-    var offset=(first.getDay()+1)%7;for(var z=0;z<offset;z++)grid.appendChild(el('span',{text:''}));
-    for(var day=0;day<32;day++){var d=new Date(first.getFullYear(),first.getMonth(),first.getDate()+day),pp=jalaliParts(d);if(pp.month!==parts.month||pp.year!==parts.year)break;var iso=localISO(d),holiday=isIranHoliday(pp,d),classes=(iso===selectedDate?'selected ':'')+(iso===localISO(new Date())?'today ':'')+(holiday?'holiday ':'')+(d.getDay()===5?'friday':'');var b=el('button',{type:'button',text:fa(pp.day),class:classes,'aria-label':jalaliLabel(iso)+(holiday?'، تعطیل رسمی':'')});b.addEventListener('click',function(v){return function(){selectedDate=v;calendarOpen=false;calendarBtn.classList.remove('on');renderCalendar();update()}}(iso));grid.appendChild(b)}
-    cal.appendChild(grid);cal.appendChild(el('div',{class:'cal-legend'},[el('span',{},[el('i',{}),document.createTextNode('تعطیل رسمی / جمعه')])]));pop.appendChild(cal);
+    var cal=jalaliCalendar(monthBase,selectedDate,function(date){
+      monthBase=date;renderCalendar();
+    },function(iso){
+      selectedDate=iso;calendarOpen=Boolean(staged);renderCalendar();update();
+      if(staged)pop.querySelector('.cal-grid .selected').focus({preventScroll:true});
+    });
+    pop.insertBefore(cal,clockBox);
   }
-  calendarBtn.addEventListener('click',function(){calendarOpen=!calendarOpen;calendarBtn.classList.toggle('on',calendarOpen);if(calendarOpen)monthBase=selectedDate?parseLocalDate(selectedDate):new Date();renderCalendar()});
-  wheels.appendChild(hourWheel);wheels.appendChild(el('span',{class:'wheel-sep',text:':'}));wheels.appendChild(minuteWheel);
-  clockBox.appendChild(el('div',{class:'clock-title',text:'انتخاب ساعت'}));clockBox.appendChild(wheels);clockBox.appendChild(el('div',{class:'wheel-labels'},[el('span',{text:'ساعت'}),el('span',{text:'دقیقه'})]));
-  makeWheel(hourWheel,24,function(){return hour},function(v){hour=v});makeWheel(minuteWheel,60,function(){return minute},function(v){minute=v});
-  var foot=el('div',{class:'reminder-foot'},[dateLabel,el('button',{type:'button',class:'reminder-clear',text:'حذف یادآوری',onclick:function(){selectedDate='';calendarOpen=false;pop.hidden=true;bell.setAttribute('aria-expanded','false');update()}})]);
-  pop.appendChild(quick);pop.appendChild(calendarBtn);pop.appendChild(clockBox);pop.appendChild(foot);
+  calendarBtn.addEventListener('click',function(){calendarOpen=!calendarOpen;if(calendarOpen)monthBase=selectedDate?parseLocalDate(selectedDate):new Date();renderCalendar()});
+  var foot=el('div',{class:'reminder-foot'},[dateLabel,el('button',{type:'button',class:'reminder-clear',text:'حذف یادآوری',onclick:function(){selectedDate='';opened=false;calendarOpen=false;renderCalendar();pop.hidden=true;bell.setAttribute('aria-expanded','false');update()}})]);
+  if(!staged)pop.append(quick,calendarBtn);
+  pop.appendChild(clockBox);
+  if(!staged)pop.appendChild(foot);
   var permission=el('button',{type:'button',class:'reminder-permission',text:'فعال‌سازی اعلان (اختیاری)',onclick:async function(){
     permission.disabled=true;
     try {
@@ -501,11 +686,38 @@ function reminderControl(value,onChange){
       permission.textContent=backgroundRemindersActive()?'اعلان پس‌زمینه فعال شد':ok?'اعلان فقط با برنامهٔ باز':'اعلان در دسترس نیست';
     } finally {permission.disabled=false}
   }});pop.appendChild(permission);
-  bell.addEventListener('click',function(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))document.activeElement.blur();opened=!opened;pop.hidden=!opened;bell.setAttribute('aria-expanded',opened?'true':'false');if(opened)requestAnimationFrame(function(){hourWheel._setValue(hour);minuteWheel._setValue(minute)})});
+  if(staged){
+    var close=el('button',{type:'button',class:'ghost',text:'بستن','data-reminder-close':'',onclick:function(){finish(false)}});
+    var remove=el('button',{type:'button',class:'ghost',text:'حذف یادآوری',onclick:function(){selectedDate='';finish(true)}});
+    pop.appendChild(el('div',{class:'reminder-actions'},[
+      el('button',{type:'button',class:'add',text:'ذخیره',onclick:function(){finish(true)}}),
+      close,remove
+    ]));
+    function finish(keep){
+      if(keep){value=draft();onChange(value)}
+      pop.hidden=true;bell.setAttribute('aria-expanded','false');update();bell.focus({preventScroll:true});
+    }
+    bell.addEventListener('click',function(){
+      selectedDate=value.slice(0,10);
+      var time=(value.slice(11,16)||'09:00').split(':').map(Number);
+      hour=time[0];minute=time[1];
+      var fields=clockBox.querySelectorAll('select');fields[0].value=String(hour);fields[1].value=String(minute);
+      monthBase=selectedDate?parseLocalDate(selectedDate):new Date();
+      remove.hidden=!value;
+      calendarOpen=true;pop.hidden=false;bell.setAttribute('aria-expanded','true');
+      renderCalendar();update();
+      (pop.querySelector('.cal-grid .selected, .cal-grid .today')||close).focus({preventScroll:true});
+    });
+  }else{
+    bell.addEventListener('click',function(){
+      if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))document.activeElement.blur();
+      opened=!opened;pop.hidden=!opened;bell.setAttribute('aria-expanded',opened?'true':'false');
+    });
+  }
   wrap.appendChild(bell);wrap.appendChild(pop);update();return wrap;
 }
 function jalaliLabel(iso){return parseLocalDate(iso).toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long',day:'numeric',month:'long'})}
-function isIranHoliday(p,d){var fixed={1:[1,2,3,4],2:[],3:[12,13,14,15],4:[],5:[],6:[],7:[],8:[],9:[],10:[],11:[22],12:[29]};var year=p.year;var solar=!!(fixed[p.month]&&fixed[p.month].indexOf(p.day)>=0);var lunar1405={'1405-01-01':1,'1405-01-02':1,'1405-03-06':1,'1405-03-14':1,'1405-03-25':1,'1405-04-03':1,'1405-04-04':1,'1405-05-13':1,'1405-05-21':1,'1405-05-22':1,'1405-06-08':1,'1405-08-22':1,'1405-10-02':1,'1405-11-09':1,'1405-11-19':1,'1405-11-20':1,'1405-12-09':1,'1405-12-19':1,'1405-12-20':1};var key=year+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0');return solar||!!lunar1405[key]||d.getDay()===5;}
+function isIranHoliday(p){var fixed={1:[1,2,3,4,12,13],2:[],3:[14,15],4:[],5:[],6:[],7:[],8:[],9:[],10:[],11:[22],12:[29]};var year=p.year;var solar=!!(fixed[p.month]&&fixed[p.month].indexOf(p.day)>=0);var lunar1405={'1405-01-01':1,'1405-01-02':1,'1405-03-06':1,'1405-03-14':1,'1405-01-25':1,'1405-04-03':1,'1405-04-04':1,'1405-05-13':1,'1405-05-21':1,'1405-05-22':1,'1405-05-30':1,'1405-06-08':1,'1405-08-22':1,'1405-10-02':1,'1405-10-16':1,'1405-11-04':1,'1405-12-09':1,'1405-12-19':1,'1405-12-20':1};var key=year+'-'+String(p.month).padStart(2,'0')+'-'+String(p.day).padStart(2,'0');return solar||!!lunar1405[key];}
 
 function panel(t){
   var p=el('div',{class:'panel'});
@@ -513,7 +725,7 @@ function panel(t){
   ti.addEventListener('change',function(){var v=ti.value.trim();if(v){t.title=v;save();render()}else ti.value=t.title});
   p.appendChild(ti);
   p.appendChild(seg(STAT.map(function(s){return {k:s.k,l:s.l}}),t.status,function(k){setStatus(t,k)}));
-  p.appendChild(seg(PRI.map(function(l,i){return {k:i,l:l}}),t.pri,function(k){t.pri=k;save()}));
+  p.appendChild(seg(PRI.map(function(l,i){return {k:i,l:l}}),t.pri,function(k){t.pri=k;save()},'اولویت'));
   p.appendChild(catPicker(t.cat,function(v){t.cat=v;save()}));
   p.appendChild(taskDetails(t.description,t.repeat,function(v){t.description=v;save()},function(v){t.repeat=v;delete t.repeatAnchor;save()}));
   p.appendChild(reminderControl(t.reminderAt||'',function(v){
@@ -542,6 +754,18 @@ function descriptionInput(value,onChange){
   if(onChange)input.addEventListener('input',function(){onChange(input.value)});
   return input;
 }
+function stageEntry(onAdd,maxLength){
+  var input=el('input',{type:'text',placeholder:'مرحله جدید…','aria-label':'مرحله جدید'});
+  if(maxLength)input.maxLength=maxLength;
+  function add(){
+    var title=input.value.trim();
+    if(!title||onAdd(title)===false)return;
+    input.value='';
+    if(!input.closest('[hidden]'))input.focus({preventScroll:true});
+  }
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+  return el('div',{class:'row addstep'},[input,el('button',{type:'button',class:'add',text:'افزودن',onclick:add})]);
+}
 function taskDetails(note,repeat,onNote,onRepeat){
   var options=[['','بدون تکرار'],['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']];
   var control=el('select',{'aria-label':'تکرار وظیفه'},options.map(function(option){
@@ -561,11 +785,11 @@ function newForm(){
   f.appendChild(catPicker(newC,function(v){newC=v}));
   f.appendChild(taskDetails(newNote,newRepeat,function(v){newNote=v},function(v){newRepeat=v}));
 
-  var priorityPicker=seg(PRI.map(function(l,i){return {k:i,l:l}}),newPri,function(k){newPri=k;});
+  var priorityPicker=seg(PRI.map(function(l,i){return {k:i,l:l}}),newPri,function(k){newPri=k;},'اولویت');
   f.appendChild(priorityPicker);
 
   var stepsTitle=el('div',{class:'section-head',style:'margin:2px 0 -6px'},[
-    el('strong',{text:'مراحل کار'}),
+    el('strong',{text:'مراحل انجام کار'}),
     el('span',{text:'اختیاری'})
   ]);
   var stepsList=el('div',{class:'steps'});
@@ -584,27 +808,16 @@ function newForm(){
     });
   }
   drawNewSteps();
-  var stepInput=el('input',{type:'text',placeholder:'مرحله جدید…','aria-label':'مرحله جدید'});
-  function addNewStep(){
-    var value=stepInput.value.trim();
-    if(!value)return;
-    newSteps.push({id:uid(),text:value,done:false});
-    stepInput.value='';
-    drawNewSteps();
-    stepInput.focus({preventScroll:true});
-  }
-  stepInput.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addNewStep()}});
   f.appendChild(stepsTitle);
   f.appendChild(stepsList);
-  f.appendChild(el('div',{class:'row addstep'},[
-    stepInput,
-    el('button',{type:'button',class:'add',text:'افزودن',onclick:addNewStep})
-  ]));
+  f.appendChild(stageEntry(function(value){
+    newSteps.push({id:uid(),text:value,done:false});
+    drawNewSteps();
+  }));
 
-  f.appendChild(reminderControl(newReminderAt,function(v){newReminderAt=v}));
+  f.appendChild(reminderControl(newReminderAt,function(v){newReminderAt=v},true));
   setTimeout(function(){
     ti.focus({preventScroll:true});
-    setTimeout(function(){ti.scrollIntoView({block:'nearest',behavior:'smooth'});},180);
   },80);
   return f;
 }
@@ -649,11 +862,10 @@ function renderSheet(){
     el('button',{type:'button',class:'primary',text:t?'ذخیره':'اضافه کن',onclick:function(){
       if(t){save();clearTimeout(timer);push();openId=null;adding=false;render()}
       else create();
-    }}),
-    el('button',{type:'button',class:'secondary',text:'بستن',onclick:closeSheet})
+    }})
   ]);
   sh.appendChild(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':t?'ویرایش کار':'کار جدید'},[
-    el('button',{type:'button',class:'close',text:t?'بستن':'×','aria-label':'بستن',title:'بستن',onclick:closeSheet}),body,footer
+    el('button',{type:'button',class:'close',text:'×','aria-label':'بستن',title:'بستن',onclick:closeSheet}),body,footer
   ]));
   body.scrollTop=top;
 }
@@ -807,7 +1019,7 @@ function show(app){
   $('app').hidden=!app;$('auth').hidden=app;$('fab').hidden=!app;
   document.dispatchEvent(new Event('viratask-session'));
 }
-function enter(){show(true);$('who').textContent=previewMode?'پیش‌نمایش':(email||'');render();setStatusTxt(previewMode?'پیش‌نمایش — اطلاعات آزمایشی':'');if(!previewMode)pull()}
+function enter(){setServerOnline(false);show(true);$('who').textContent=previewMode?'پیش‌نمایش':(email||'');render();if(!previewMode)pull()}
 function enterPreview(){
   previewMode=true;token=null;email='پیش‌نمایش';dirty=false;
   try{tasks=norm(JSON.parse(lget(PK))||[])}catch(e){tasks=[]}
@@ -821,7 +1033,7 @@ function enterPreview(){
       {id:uid(),title:'مرتب‌سازی فایل‌ها',cat:'شخصی',pri:0,status:'done',steps:[]}
     ];lset(PK,JSON.stringify(packedTasks()));
   }
-  filter='';focus='todo';openId=null;adding=false;show(true);$('who').textContent='پیش‌نمایش';render();setStatusTxt('پیش‌نمایش — تغییرات فقط در همین مرورگر ذخیره می‌شوند');
+  filter='';focus='todo';openId=null;adding=false;setServerOnline(false);show(true);$('who').textContent='پیش‌نمایش';render();
 }
 function msg(t){$('msg').textContent=t}
 function authGo(mode){
@@ -850,10 +1062,19 @@ $('bPreview').addEventListener('click',enterPreview);
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')authGo('login')});
 $('bOut').addEventListener('click',function(){logout(false)});
 $('fab').addEventListener('click',function(){adding=true;openId=null;newSteps=[];newT='';newPri=0;newReminderAt='';newNote='';newRepeat='';if(filter)newC=filter;else newC='';renderSheet()});
-$('sheet').addEventListener('click',function(e){if(e.target===$('sheet'))closeSheet()});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openId||adding))closeSheet()});
+function closeActiveSheet(){
+  var reminder=$('sheet').querySelector('.reminder-picker:not([hidden]) [data-reminder-close]');
+  if(reminder)reminder.click();else closeSheet();
+}
+$('sheet').addEventListener('click',function(e){if(e.target===$('sheet'))closeActiveSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openId||adding))closeActiveSheet()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});
 window.addEventListener('online',pull);
+window.addEventListener('offline',function(){setServerOnline(false)});
+setInterval(function(){
+  if(token&&!previewMode&&!document.hidden&&!$('app').hidden&&!$('personalWorkspace').hidden&&navigator.onLine)
+    api('support_access').catch(function(){/* The request already updated the connection indicator. */});
+},30000);
 
 if(token)enter();else show(false);
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
