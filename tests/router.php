@@ -7,7 +7,7 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
-    if (in_array($path, ['/', '/index.html', '/projects-ui.js', '/sw.js', '/manifest.json',
+    if (in_array($path, ['/', '/index.html', '/projects-ui.js', '/support-ui.js', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
         '/icons/apple-touch-icon.png', '/icons/viratask-logo.png'], true)) {
         return false;
@@ -17,7 +17,7 @@ if ($path !== '/api.php') {
 }
 
 $dsn = getenv('VIRATASK_TEST_DSN');
-if (!is_string($dsn) || !preg_match('/^mysql:host=127\.0\.0\.1;port=(\d+);dbname=(viratest(?:_v1|_dashboard)?);charset=utf8mb4$/D', $dsn, $match)) {
+if (!is_string($dsn) || !preg_match('/^mysql:host=127\.0\.0\.1;port=(\d+);dbname=(viratest(?:_v1|_dashboard|_support)?);charset=utf8mb4$/D', $dsn, $match)) {
     http_response_code(500);
     exit;
 }
@@ -27,4 +27,5 @@ define('DB_NAME', $match[2]);
 define('DB_USER', getenv('VIRATASK_TEST_DB_USER'));
 define('DB_PASS', getenv('VIRATASK_TEST_DB_PASSWORD'));
 define('ALLOW_REGISTER', true);
+define('SUPPORT_ADMIN_USER_ID', 1);
 require __DIR__ . '/../api.php';

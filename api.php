@@ -46,6 +46,8 @@ function auth($db, $in) {
 
 try {
   require_once __DIR__ . '/projects-api.php';
+  require_once __DIR__ . '/support-api.php';
+  supportDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
   if ($act === 'register') {
     if (!ALLOW_REGISTER) out(['error' => 'closed'], 403);
@@ -66,10 +68,13 @@ try {
     $email = $in['email'] ?? '';
     if (!is_string($email)) out(['error' => 'email'], 400);
     $email = strtolower(trim($email));
-    $s = $db->prepare('SELECT id, pass FROM users WHERE email = ?'); $s->execute([$email]);
+    $db->beginTransaction();
+    $s = $db->prepare('SELECT id, pass FROM users WHERE email = ? FOR UPDATE'); $s->execute([$email]);
     $u = $s->fetch(PDO::FETCH_ASSOC);
-    if (!$u || !is_string($in['password'] ?? null) || !password_verify($in['password'], $u['pass'])) { usleep(700000); out(['error' => 'bad_login'], 401); }
-    out(['token' => newToken($db, (int)$u['id'])]);
+    if (!$u || !is_string($in['password'] ?? null) || !password_verify($in['password'], $u['pass'])) { $db->rollBack(); usleep(700000); out(['error' => 'bad_login'], 401); }
+    $session = newToken($db, (int)$u['id']);
+    $db->commit();
+    out(['token' => $session]);
   }
   if ($act === 'load') {
     $uid = auth($db, $in);

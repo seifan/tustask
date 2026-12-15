@@ -33,6 +33,13 @@ body:has(#dashboard:not([hidden])){background:var(--dashboard-bg,var(--bg))}
 .dashboard-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .dashboard-head h1{line-height:1.35;margin:0}
 .brand-logo{display:block;width:clamp(124px,24vw,190px);height:auto}
+.support-dialog{width:min(680px,calc(100% - 24px));max-height:85dvh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;overscroll-behavior:contain}
+.support-dialog::backdrop{background:#0009}
+.support-dialog form,.support-dialog label{display:grid;gap:8px}
+.support-dialog textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.support-dialog section{margin-block:14px}
+.support-dialog article{border-top:1px solid var(--line);padding-block:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.support-link{display:block;text-align:center;padding:10px;color:var(--acc)}
 .dashboard-tools{display:flex;align-items:center;gap:2px}
 .dashboard-tools button{display:grid;place-items:center;width:34px;height:40px;padding:0;background:transparent;color:inherit}
 .dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -154,12 +161,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button class="alt" id="bReg">ساخت حساب جدید</button>
   <button class="previewBtn" id="bPreview">ورود مستقیم به پیش‌نمایش</button>
   <div class="cnt" style="text-align:center;margin-top:4px">بدون حساب کاربری؛ اطلاعات آزمایشی فقط در همین مرورگر ذخیره می‌شود.</div>
+  <a id="supportLink" class="support-link" href="#support">پیام به پشتیبانی</a>
 </main>
 <main id="app" hidden>
   <div class="top" id="workspaceHeader" hidden>
     <div><h1><img class="brand-logo" src="icons/viratask-logo.png" alt="ViraTask" width="2160" height="720"></h1></div>
     <span class="who" id="who"></span>
     <button class="ghost" id="dashboardBack">داشبورد</button>
+    <button class="ghost" id="supportAdmin" hidden>پنل پشتیبانی</button>
     <button class="ghost" id="bOut">خروج</button>
   </div>
   <div class="cnt" id="st" role="status" aria-live="polite" hidden></div>
@@ -167,6 +176,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <header class="dashboard-head">
       <h1 id="dashboardTitle"><img class="brand-logo" src="icons/viratask-logo.png" alt="ViraTask" width="2160" height="720"></h1>
       <div class="dashboard-tools">
+        <button id="supportDashboard" aria-label="پنل پشتیبانی" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H9l-6 4Z"/><path d="M7 9h10M7 13h7"/></svg></button>
         <button id="notificationsOpen" aria-label="اعلان‌ها"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
         <button id="accountOpen" aria-label="حساب کاربری"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3"/><path d="M6 19v-1a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v1"/></svg></button>
       </div>
@@ -200,6 +210,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </main>
 <button class="fab" id="fab" aria-label="کار جدید" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ov" id="sheet" hidden></div>
+<dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -740,5 +751,6 @@ if(token)enter();else show(false);
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 <script src="projects-ui.js"></script>
+<script src="support-ui.js"></script>
 </body>
 </html>

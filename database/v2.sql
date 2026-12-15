@@ -1,4 +1,16 @@
 -- Apply after existing V1 users table exists. Back up database first.
+CREATE TABLE IF NOT EXISTS support_messages (
+ id INT AUTO_INCREMENT PRIMARY KEY, contact VARCHAR(190) NOT NULL, message TEXT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS support_limits (
+ sender_hash CHAR(64) NOT NULL, bucket INT NOT NULL, attempts TINYINT NOT NULL,
+ PRIMARY KEY(sender_hash,bucket), KEY(bucket)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS support_reset_log (
+ id INT AUTO_INCREMENT PRIMARY KEY, admin_id INT NOT NULL, user_id INT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS user_profiles (
  user_id INT PRIMARY KEY, username VARCHAR(64) NOT NULL UNIQUE,
  FOREIGN KEY (user_id) REFERENCES users(id)

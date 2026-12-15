@@ -151,3 +151,24 @@ assert.ok((await project('my_tasks', owner)).tasks.some(task => task.id === shar
 await project('assign', owner, {project_id:team.id, task_id:shared.id, assignee_ids:[2]});
 assert.ok(!(await project('my_tasks', owner)).tasks.some(task => task.id === shared.id));
 console.log('Passed: independent team/workflow spaces, multiple assignees, and scheduling boundaries');
+
+assert.equal((await request('support_list', null)).status, 401);
+assert.equal((await request('support_list', member)).status, 403);
+assert.equal((await request('support_access', member)).data.admin, false);
+assert.equal((await request('support_access', owner)).data.admin, true);
+const sent = await request('support_submit', null, {contact:'fixture-contact',message:'<b>Plain text ticket</b>'});
+assert.equal(sent.status, 201);
+const inbox = (await request('support_list', owner)).data;
+assert.ok(inbox.messages.some(item => item.id === sent.data.id && item.message === '<b>Plain text ticket</b>'));
+assert.ok(inbox.users.every(user => !Object.hasOwn(user,'pass')));
+const reset = {user_id:2,admin_password:'fixture-password',new_password:'fixture-new-pass-2026'};
+assert.equal((await request('support_reset', outsider, reset)).status, 403);
+assert.equal((await request('support_reset', owner, {...reset,admin_password:'wrong'})).status, 403);
+assert.equal((await request('support_reset', owner, reset)).status, 200);
+assert.equal((await request('load', member)).status, 401);
+assert.equal((await request('login', null, {email:member,password:'fixture-password'})).status, 401);
+const newSession = (await request('login', null, {email:member,password:reset.new_password})).data.token;
+assert.ok(newSession);
+assert.deepEqual((await request('load', null, {token:newSession})).data.data, originalMember);
+assert.equal((await request('support_reset', owner, {...reset,new_password:'fixture-password'})).status, 200);
+console.log('Passed: support inbox permissions, password reset, session revocation and data preservation');
