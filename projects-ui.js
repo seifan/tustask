@@ -6,6 +6,7 @@ const launch = $('projectsOpen');
 const personal = $('personalOpen');
 const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
+const workspaceNames = {project: 'پروژه‌ها', team: 'کارهای تیمی', workflow: 'گردش کار'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
 const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست'};
 const url = new URL(location.href);
@@ -39,33 +40,103 @@ async function call(action, data) {
   return result.j;
 }
 let view = 0;
+function workspace(open) {
+  $('dashboard').hidden = open;
+  $('workspaceHeader').hidden = !open;
+  $('st').hidden = !open;
+}
+function restoreAssignments() {
+  $('personalWorkspace').append($('assignedTasks'));
+}
+function showDashboard() {
+  ++view;
+  restoreAssignments();
+  workspace(false);
+  panel.hidden = true;
+  $('personalWorkspace').hidden = true;
+  $('fab').hidden = true;
+}
 function reset(title) {
+  workspace(true);
+  restoreAssignments();
   $('personalWorkspace').hidden = true;
   $('fab').hidden = true;
   panel.hidden = false;
   panel.replaceChildren(node('h2', title));
-  if (title !== 'پروژه‌ها') panel.append(button('بازگشت به پروژه‌ها', home));
   return ++view;
 }
 function showPersonal() {
   ++view;
+  restoreAssignments();
+  workspace(true);
   panel.hidden = true;
   $('personalWorkspace').hidden = false;
   $('fab').hidden = $('app').hidden;
 }
-async function home() {
-  const current = reset('پروژه‌ها');
+function openAssignments() {
+  filter = '';
+  assignedFilter = true;
+  reset('ارجاع‌های من');
+  panel.append($('assignedTasks'));
+  render();
+  return refreshAssigned();
+}
+function openWorkspace(title, action) {
+  return () => {
+    if (token && !previewMode) return action().catch(error => alert(error.message));
+    reset(title);
+    panel.append(node('p', 'برای دسترسی به این بخش وارد حساب کاربری شوید.'), button('ورود', () => logout(false)));
+  };
+}
+async function overview() {
+  const current = reset('گزارش‌ها');
+  const {projects} = await call('projects');
+  if (current !== view) return;
+  const personalDone = tasks.filter(task => task.status === 'done').length;
+  const personalLate = tasks.filter(task => task.status !== 'done' && task.reminderAt && new Date(task.reminderAt) < new Date()).length;
+  const mine = await call('my_tasks');
+  if (current !== view) return;
+  panel.append(node('p', 'وظایف شخصی تکمیل‌شده: ' + fa(personalDone) + ' از ' + fa(tasks.length) + ' · یادآوری‌های گذشته: ' + fa(personalLate)));
+  panel.append(node('p', 'ارجاع‌های تکمیل‌شدهٔ من: ' + fa(mine.tasks.filter(task => task.status === 'done').length) + ' از ' + fa(mine.tasks.length)));
+  const details = await Promise.all(projects.map(project => call('tasks', {project_id: project.id})));
+  if (current !== view) return;
+  projects.forEach((project, index) => {
+    const {tasks, dependencies} = details[index];
+    const card = node('article');
+    card.className = 'card';
+    card.append(node('h3', project.title));
+    const done = tasks.filter(task => task.status === 'done').length;
+    const late = tasks.filter(task => task.status !== 'done' && task.due_at && new Date(task.due_at.replace(' ', 'T')) < new Date()).length;
+    const percent = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+    card.append(el('progress', {value: percent, max: 100, 'aria-label': 'پیشرفت ' + project.title}));
+    card.append(node('p', fa(percent) + '٪ · ' + fa(done) + ' از ' + fa(tasks.length) + ' تکمیل‌شده · ' + fa(late) + ' عقب‌افتاده'));
+    if (project.kind === 'workflow' || dependencies.length) {
+      const completed = new Set(tasks.filter(task => task.status === 'done').map(task => task.id));
+      const waiting = new Set(dependencies.filter(edge => !completed.has(edge.prerequisite_id)).map(edge => edge.task_id));
+      card.append(node('p', 'مراحل در انتظار پیش‌نیاز: ' + fa(waiting.size)));
+    }
+    card.append(button('جزئیات پروژه', () => showProject(project)));
+    panel.append(card);
+  });
+}
+async function home(kind = 'project') {
+  const current = reset(workspaceNames[kind]);
   panel.append(button('دعوت‌نامه‌ها', invites));
   const {projects} = await call('projects');
   if (current !== view) return;
-  panel.append(button('پروژه جدید', async () => {
-    const title = prompt('نام پروژه');
-    if (title?.trim()) { await call('create_project', {title}); await home(); }
+  const newLabel = {project:'پروژهٔ جدید',team:'فضای کار تیمی جدید',workflow:'فرایند جدید'}[kind];
+  panel.append(button(newLabel, async () => {
+    const title = prompt('عنوان');
+    if (!title?.trim()) return;
+    const {id} = await call('create_project', {title, kind});
+    await showProject({id, title, kind, role:'admin'});
   }), button('شناسهٔ کاربری برای دعوت', async () => {
     const username = prompt('شناسهٔ انگلیسی، ۳ تا ۳۲ حرف، عدد یا زیرخط');
     if (username?.trim()) await call('profile', {username});
   }));
-  for (const project of projects) panel.append(node('hr'), button(project.title + ' · ' + roles[project.role], () => showProject(project)));
+  const visible = projects.filter(project => project.kind === kind);
+  if (!visible.length) panel.append(node('p', 'هنوز موردی در این بخش ثبت نشده است.'));
+  for (const project of visible) panel.append(node('hr'), button(project.title + ' · ' + roles[project.role], () => showProject(project)));
 }
 function statusControl(task, refresh) {
   const control = select('وضعیت وظیفه', Object.entries(statusNames));
@@ -92,12 +163,28 @@ async function showProject(project) {
   if (current !== view) return;
   const refresh = () => Promise.all([showProject(project), refreshAssigned()]);
   const name = member => member.username || 'کاربر ' + member.user_id;
-  const assignees = [['0', 'بدون مسئول'], ...members.filter(member => member.role !== 'viewer').map(member => [member.user_id, name(member)])];
+  const assignees = members.filter(member => member.role !== 'viewer');
+  function ownerControl(selected = []) {
+    const control = el('fieldset', {}, [node('legend', 'مسئولان')]);
+    for (const member of assignees) {
+      const input = el('input', {type: 'checkbox', value: member.user_id});
+      input.checked = selected.includes(member.user_id);
+      control.append(el('label', {}, [input, document.createTextNode(name(member))]));
+    }
+    return control;
+  }
+  const selectedIds = control => Array.from(control.querySelectorAll('input:checked'), input => input.value);
+  const dateInput = (label, current) => el('input', {type:'date','aria-label': label,value:current?.slice(0,10) || ''});
+  panel.append(button('بازگشت به ' + workspaceNames[project.kind], () => home(project.kind)));
+  if (project.due_at) panel.append(node('p', 'مهلت: ' + fa(project.due_at.slice(0,10))));
   if (admin) {
-    const owner = select('مسئول وظیفهٔ جدید', assignees);
-    panel.append(button('دعوت و دسترسی اعضا', () => manage(project, members, name)), owner, button('وظیفهٔ جدید', async () => {
+    const due = dateInput('مهلت فضای کاری', project.due_at);
+    panel.append(button('دعوت و دسترسی اعضا', () => manage(project, members, name)), due, button('ثبت مهلت', async () => {
+      await call('schedule', {project_id,due_date:due.value});
+      await showProject({...project,due_at:due.value});
+    }), button(project.kind === 'workflow' ? 'مرحلهٔ جدید' : 'وظیفهٔ جدید', async () => {
       const title = prompt('عنوان وظیفه');
-      if (title?.trim()) { await call('create_task', {project_id, title, assignee_id: owner.value}); await refresh(); }
+      if (title?.trim()) { await call('create_task', {project_id, title}); await refresh(); }
     }));
   }
   const completed = tasks.filter(task => task.status === 'done').length;
@@ -106,14 +193,18 @@ async function showProject(project) {
   for (const task of tasks) {
     const row = node('section');
     const task_id = task.id;
-    const assigned = assignments.find(item => item.task_id === task_id);
-    const member = members.find(item => item.user_id === assigned?.user_id);
-    row.append(node('hr'), node('h3', task.title), node('p', statusNames[task.status] + ' · ' + (member ? name(member) : 'بدون مسئول')));
+    const assigned = assignments.filter(item => item.task_id === task_id).map(item => item.user_id);
+    const owners = members.filter(item => assigned.includes(item.user_id)).map(name);
+    row.append(node('hr'), node('h3', task.title), node('p', statusNames[task.status] + ' · ' + (owners.join('، ') || 'بدون مسئول')));
+    if (task.due_at) row.append(node('p', 'مهلت: ' + fa(task.due_at.slice(0,10))));
     if (admin) {
-      const owner = select('مسئول وظیفه', assignees);
-      owner.value = assigned?.user_id || '0';
-      row.append(owner, button('ثبت مسئول', async () => {
-        await call('assign', {project_id, task_id, assignee_id: owner.value});
+      const owner = ownerControl(assigned);
+      const due = dateInput('مهلت وظیفه', task.due_at);
+      row.append(owner, button('ثبت مسئولان', async () => {
+        await call('assign', {project_id, task_id, assignee_ids: selectedIds(owner)});
+        await refresh();
+      }), due, button('ثبت مهلت وظیفه', async () => {
+        await call('schedule', {project_id, task_id, due_date:due.value});
         await refresh();
       }), statusControl(task, refresh));
     }
@@ -177,19 +268,19 @@ async function manage(project, members, name) {
 async function invites() {
   const current = reset('دعوت‌نامه‌ها');
   if (linkToken()) panel.append(button('پذیرش لینک دعوت', async () => {
-    await call('accept', {invite_token: linkToken()});
+    const {kind} = await call('accept', {invite_token: linkToken()});
     const clean = new URL(location.href);
     clean.hash = '';
     history.replaceState(null, '', clean);
-    await home();
+    await home(kind);
   }));
   const {invitations} = await call('invitations');
   if (current !== view) return;
   if (!invitations.length && !linkToken()) panel.append(node('p', 'دعوت‌نامه‌ای ندارید.'));
   for (const invite of invitations) {
     panel.append(node('p', invite.title + ' · ' + roles[invite.role]), button('پذیرش', async () => {
-      await call('accept', {invitation_id: invite.id});
-      await home();
+      const {kind} = await call('accept', {invitation_id: invite.id});
+      await home(kind);
     }), button('رد دعوت', async () => {
       await call('reject', {invitation_id: invite.id});
       await invites();
@@ -200,7 +291,6 @@ let assignedRequest = 0;
 async function refreshAssigned() {
   const request = ++assignedRequest;
   const eligible = Boolean(token && !previewMode && !$('app').hidden);
-  launch.hidden = personal.hidden = notifications.hidden = !eligible;
   const list = $('assignedList');
   if (!eligible) {
     list.replaceChildren();
@@ -226,9 +316,7 @@ async function refreshAssigned() {
     if (request === assignedRequest) list.replaceChildren(node('p', 'دریافت وظایف ارجاعی ممکن نشد.'), button('تلاش دوباره', refreshAssigned));
   }
 }
-launch.onclick = () => {
-  (linkToken() ? invites() : home()).catch(error => alert(error.message));
-};
+launch.onclick = openWorkspace('پروژه‌ها', () => linkToken() ? invites() : home());
 async function showNotifications() {
   const current = reset('اعلان‌ها');
   const result = await call('notifications');
@@ -246,22 +334,41 @@ async function showNotifications() {
     row.append(button(notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
       if (!notification.read_at) await call('read_notification', {id: notification.id});
       if (notification.kind === 'project_invite') return invites();
-      assignedFilter = true;
-      filter = '';
-      showPersonal();
-      render();
-      return refreshAssigned();
+      return openAssignments();
     }));
     panel.append(row);
   }
 }
 function sessionChanged() {
-  showPersonal();
+  showDashboard();
   refreshAssigned();
   if (linkToken() && token && !previewMode) launch.click();
 }
-personal.onclick = showPersonal;
-notifications.onclick = () => showNotifications().catch(error => alert(error.message));
+personal.onclick = () => {
+  assignedFilter = false;
+  showPersonal();
+  render();
+};
+$('dashboardBack').onclick = showDashboard;
+$('accountOpen').onclick = () => {
+  reset('حساب کاربری');
+  panel.append(node('p', email || 'پیش‌نمایش'));
+  const theme = select('پوسته', [['','پیش‌فرض دستگاه'],['dark','تاریک'],['light','روشن']]);
+  theme.value = document.documentElement.dataset.theme || '';
+  theme.onchange = () => {
+    if (theme.value) document.documentElement.dataset.theme = theme.value;
+    else delete document.documentElement.dataset.theme;
+    lset('viratask-theme', theme.value);
+  };
+  panel.append(theme);
+};
+const savedTheme = lget('viratask-theme');
+if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.dataset.theme = savedTheme;
+$('assignedOpen').onclick = openWorkspace('ارجاع‌های من', openAssignments);
+$('teamOpen').onclick = openWorkspace('کارهای تیمی', () => home('team'));
+$('workflowOpen').onclick = openWorkspace('گردش کار', () => home('workflow'));
+$('reportsOpen').onclick = openWorkspace('گزارش‌ها', overview);
+notifications.onclick = openWorkspace('اعلان‌ها', showNotifications);
 document.addEventListener('viratask-session', sessionChanged);
 window.addEventListener('online', refreshAssigned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });

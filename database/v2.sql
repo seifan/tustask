@@ -11,6 +11,10 @@ CREATE TABLE IF NOT EXISTS project_members (
  project_id INT NOT NULL, user_id INT NOT NULL, role ENUM('admin','member','viewer') NOT NULL DEFAULT 'member',
  PRIMARY KEY(project_id,user_id), FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY(user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS workspace_kinds (
+ project_id INT PRIMARY KEY, kind ENUM('team','workflow') NOT NULL,
+ FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS project_tasks (
  id INT AUTO_INCREMENT PRIMARY KEY, project_id INT NOT NULL, creator_id INT NOT NULL, title VARCHAR(190) NOT NULL, description TEXT, status ENUM('todo','doing','done') DEFAULT 'todo', priority ENUM('normal','important','urgent') DEFAULT 'normal', due_at DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
  UNIQUE KEY(project_id,id), FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY(creator_id) REFERENCES users(id)

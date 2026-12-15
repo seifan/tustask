@@ -128,3 +128,26 @@ assert.deepEqual((await request('load', member)).data.data, originalMember);
 assert.ok(!(await project('tasks', owner, scope)).tasks.some(item => item.title === 'Personal only'));
 assert.equal((await request('save', owner, {data: originalOwner})).status, 200);
 console.log('Passed: legacy data, role boundaries, invitations, sharing, dependencies, and multi-user isolation');
+
+const team = await project('create_project', owner, {title:'Shared work', kind:'team'});
+const flow = await project('create_project', owner, {title:'Workflow', kind:'workflow'});
+const spaces = (await project('projects', owner)).projects;
+assert.equal(spaces.find(item => item.id === team.id).kind, 'team');
+assert.equal(spaces.find(item => item.id === flow.id).kind, 'workflow');
+assert.equal(spaces.find(item => item.id === project_id).kind, 'project');
+const teamInvite = await project('invite', owner, {project_id:team.id, username:member});
+assert.equal((await project('accept', member, {invitation_id:teamInvite.id})).kind, 'team');
+const shared = await project('create_task', owner, {
+  project_id:team.id, title:'Two assignees', assignee_ids:[1,2], due_date:'2026-12-10'
+});
+assert.equal((await project('my_tasks', member)).tasks.find(task => task.id === shared.id).due_at, '2026-12-10 23:59:59');
+assert.ok((await project('my_tasks', owner)).tasks.some(task => task.id === shared.id));
+await project('schedule', member, {project_id:team.id, task_id:shared.id, due_date:'2026-12-20'}, 403);
+await project('schedule', owner, {project_id:team.id, task_id:shared.id, due_date:'2026-02-31'}, 400);
+await project('schedule', owner, {project_id:flow.id, task_id:shared.id, due_date:'2026-12-20'}, 404);
+await project('schedule', owner, {project_id:team.id, task_id:shared.id, due_date:'2026-12-20'});
+await project('assign', owner, {project_id:team.id, task_id:shared.id, assignee_ids:[2,4]}, 400);
+assert.ok((await project('my_tasks', owner)).tasks.some(task => task.id === shared.id));
+await project('assign', owner, {project_id:team.id, task_id:shared.id, assignee_ids:[2]});
+assert.ok(!(await project('my_tasks', owner)).tasks.some(task => task.id === shared.id));
+console.log('Passed: independent team/workflow spaces, multiple assignees, and scheduling boundaries');
