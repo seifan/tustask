@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-support';
+var CACHE = 'my-tasks-v2-task-tools';
 var FILES = ['./', './index.html', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
@@ -25,4 +25,14 @@ self.addEventListener('fetch', function (e) {
   } else {
     e.respondWith(caches.match(url.href).then(function (hit) { return hit || fetch(e.request); }));
   }
+});
+self.addEventListener('push', function (event) {
+  event.waitUntil(self.registration.showNotification('یادآوری ViraTask', {
+    body: 'موعد یکی از وظایف شما رسیده است.',
+    icon: './icons/icon-192.png'
+  }));
+});
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(new URL('./index.html', self.registration.scope).href));
 });

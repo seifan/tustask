@@ -88,36 +88,132 @@ function openWorkspace(title, action) {
     panel.append(node('p', 'برای دسترسی به این بخش وارد حساب کاربری شوید.'), button('ورود', () => logout(false)));
   };
 }
-async function overview() {
-  const current = reset('گزارش‌ها');
+const taskDeadline = task => task.due_at || task.reminderAt || task.occurrenceAt || '';
+const localTime = value => value ? new Date(value.replace(' ', 'T')).getTime() : NaN;
+function dayOffset(date,days) {
+  return new Date(date.getFullYear(),date.getMonth(),date.getDate()+days);
+}
+async function taskIndex(withMembers = false) {
+  const personal = tasks.map(task => ({...task, owners:[], personal:true}));
+  if (!token || previewMode) return {items:personal, projects:[], members:new Map()};
   const {projects} = await call('projects');
-  if (current !== view) return;
-  const personalDone = tasks.filter(task => task.status === 'done').length;
-  const personalLate = tasks.filter(task => task.status !== 'done' && task.reminderAt && new Date(task.reminderAt) < new Date()).length;
-  const mine = await call('my_tasks');
-  if (current !== view) return;
-  panel.append(node('p', 'وظایف شخصی تکمیل‌شده: ' + fa(personalDone) + ' از ' + fa(tasks.length) + ' · یادآوری‌های گذشته: ' + fa(personalLate)));
-  panel.append(node('p', 'ارجاع‌های تکمیل‌شدهٔ من: ' + fa(mine.tasks.filter(task => task.status === 'done').length) + ' از ' + fa(mine.tasks.length)));
-  const details = await Promise.all(projects.map(project => call('tasks', {project_id: project.id})));
-  if (current !== view) return;
-  projects.forEach((project, index) => {
-    const {tasks, dependencies} = details[index];
-    const card = node('article');
-    card.className = 'card';
-    card.append(node('h3', project.title));
-    const done = tasks.filter(task => task.status === 'done').length;
-    const late = tasks.filter(task => task.status !== 'done' && task.due_at && new Date(task.due_at.replace(' ', 'T')) < new Date()).length;
-    const percent = tasks.length ? Math.round(done / tasks.length * 100) : 0;
-    card.append(el('progress', {value: percent, max: 100, 'aria-label': 'پیشرفت ' + project.title}));
-    card.append(node('p', fa(percent) + '٪ · ' + fa(done) + ' از ' + fa(tasks.length) + ' تکمیل‌شده · ' + fa(late) + ' عقب‌افتاده'));
-    if (project.kind === 'workflow' || dependencies.length) {
-      const completed = new Set(tasks.filter(task => task.status === 'done').map(task => task.id));
-      const waiting = new Set(dependencies.filter(edge => !completed.has(edge.prerequisite_id)).map(edge => edge.task_id));
-      card.append(node('p', 'مراحل در انتظار پیش‌نیاز: ' + fa(waiting.size)));
+  const members = new Map();
+  const groups = await Promise.all(projects.map(async project => {
+    const [data, directory] = await Promise.all([
+      call('tasks',{project_id:project.id}),
+      withMembers ? call('members',{project_id:project.id}) : null
+    ]);
+    for (const member of directory?.members || []) members.set(String(member.user_id),member.username || 'کاربر '+fa(member.user_id));
+    const owners = new Map();
+    for (const assignment of data.assignments) {
+      if (!owners.has(assignment.task_id)) owners.set(assignment.task_id,[]);
+      owners.get(assignment.task_id).push(String(assignment.user_id));
     }
-    card.append(button('جزئیات پروژه', () => showProject(project)));
-    panel.append(card);
-  });
+    // Assigned tasks are already part of the readable project task lists.
+    return data.tasks.map(task => ({...task,project,owners:owners.get(task.id)||[]}));
+  }));
+  return {items:personal.concat(groups.flat()),projects,members};
+}
+function taskResults(target,items) {
+  target.replaceChildren();
+  if (!items.length) target.append(node('p','وظیفه‌ای پیدا نشد.'));
+  for (const task of items) {
+    const open = task.personal ? () => {showPersonal();openId=task.id;render()} : () => showProject(task.project);
+    const due = taskDeadline(task);
+    const row = node('article');
+    row.className='card';
+    row.append(button(task.title,open),node('p',[
+      task.project?.title,statusNames[task.status],due&&jalaliLabel(due.slice(0,10))
+    ].filter(Boolean).join(' · ')));
+    if (task.description) row.append(node('p',task.description));
+    target.append(row);
+  }
+}
+async function searchTasks() {
+  const current=reset('جست‌وجوی وظایف');
+  const query=el('input',{type:'search',placeholder:'عنوان یا توضیحات','aria-label':'جست‌وجوی وظایف'});
+  const results=el('div',{'aria-live':'polite'},[node('p','در حال دریافت وظایف…')]);
+  panel.append(query,results);
+  query.focus();
+  const {items,projects,members}=await taskIndex(true);
+  if(current!==view)return;
+  const status=select('وضعیت',[['','همهٔ وضعیت‌ها'],...Object.entries(statusNames)]);
+  const assignee=select('مسئول',[['','همهٔ مسئولان'],['personal','وظایف شخصی'],...members]);
+  const project=select('پروژه',[['','همهٔ فضاها'],...projects.map(item=>[item.id,item.title])]);
+  const due=select('مهلت',[['','همهٔ مهلت‌ها'],['today','امروز'],['overdue','عقب‌افتاده'],['dated','دارای مهلت'],['none','بدون مهلت']]);
+  const controls=[status,assignee,project,due];
+  results.before(el('details',{},[node('summary','فیلترها'),...controls.map(control=>el('label',{},[
+    document.createTextNode(control.getAttribute('aria-label')+' '),control
+  ]))]));
+  function draw(){
+    const term=key(query.value);
+    taskResults(results,items.filter(task=>{
+      const deadline=taskDeadline(task);
+      const matchDate=!due.value||
+        due.value==='today'&&deadline.slice(0,10)===localISO(new Date())||
+        due.value==='overdue'&&task.status!=='done'&&localTime(deadline)<Date.now()||
+        due.value==='dated'&&deadline||due.value==='none'&&!deadline;
+      return (!term||key(task.title||'').includes(term)||key(task.description||'').includes(term))&&
+        (!status.value||task.status===status.value)&&(!project.value||String(task.project?.id)===project.value)&&
+        (!assignee.value||(assignee.value==='personal'?task.personal:task.owners.includes(assignee.value)))&&matchDate;
+    }));
+  }
+  query.addEventListener('input',draw);
+  controls.forEach(control=>control.addEventListener('change',draw));
+  draw();
+}
+async function taskCalendar() {
+  const current=reset('تقویم وظایف');
+  const calendar=el('section',{class:'calendar'},[node('p','در حال دریافت وظایف…')]);
+  const list=el('section',{'aria-live':'polite'});
+  panel.append(calendar,list);
+  const {items}=await taskIndex();
+  if(current!==view)return;
+  let selected=localISO(new Date()),month=jalaliMonthStart(new Date());
+  function draw(){
+    const parts=jalaliParts(month),days=new Map();
+    for(const task of items){
+      const date=taskDeadline(task).slice(0,10);
+      if(!days.has(date))days.set(date,[]);
+      days.get(date).push(task);
+    }
+    const previous=el('button',{text:'‹','aria-label':'ماه قبل',onclick:()=>changeMonth(-1)});
+    const next=el('button',{text:'›','aria-label':'ماه بعد',onclick:()=>changeMonth(35)});
+    const grid=el('div',{class:'cal-grid'},['ش','ی','د','س','چ','پ','ج'].map(day=>node('span',day)));
+    for(let i=0;i<(month.getDay()+1)%7;i++)grid.append(node('span'));
+    for(let offset=0;offset<32;offset++){
+      const date=dayOffset(month,offset),p=jalaliParts(date),iso=localISO(date);
+      if(p.month!==parts.month)break;
+      const label=jalaliLabel(iso)+' · '+fa(days.get(iso)?.length||0)+' وظیفه';
+      grid.append(el('button',{text:fa(p.day),class:iso===selected?'selected':'','aria-pressed':String(iso===selected),
+        'aria-label':label,onclick:()=>{selected=iso;draw();gridFocus(label)}}));
+    }
+    function gridFocus(label){[...calendar.querySelectorAll('button')].find(item=>item.getAttribute('aria-label')===label)?.focus()}
+    function changeMonth(offset){month=jalaliMonthStart(dayOffset(month,offset));selected=localISO(month);draw();gridFocus(offset<0?'ماه قبل':'ماه بعد')}
+    calendar.replaceChildren(el('div',{class:'cal-head'},[previous,node('strong',month.toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long'})),next]),grid);
+    list.replaceChildren(node('h3',jalaliLabel(selected)));
+    const results=node('div');
+    list.append(results);
+    taskResults(results,days.get(selected)||[]);
+  }
+  draw();
+}
+async function overview() {
+  const current=reset('گزارش هفتگی');
+  const {items}=await taskIndex();
+  if(current!==view)return;
+  const now=new Date(),start=dayOffset(now,-((now.getDay()+1)%7)),next=dayOffset(start,7),end=dayOffset(next,7);
+  const completed=items.filter(task=>{
+    const stamp=task.completedAt||(task.completed_at ? task.completed_at.replace(' ','T')+'Z' : '');
+    const timestamp=+new Date(stamp);
+    return task.status==='done'&&timestamp>=+start&&timestamp<+next;
+  }).length;
+  const overdue=items.filter(task=>task.status!=='done'&&localTime(taskDeadline(task))<+now).length;
+  const upcoming=items.filter(task=>{
+    const timestamp=localTime(taskDeadline(task));
+    return task.status!=='done'&&timestamp>=+next&&timestamp<+end;
+  }).length;
+  panel.append(node('p','تکمیل‌شده در این هفته: '+fa(completed)),node('p','عقب‌افتاده: '+fa(overdue)),node('p','موعد هفتهٔ آینده: '+fa(upcoming)));
 }
 async function home(kind = 'project') {
   const current = reset(workspaceNames[kind]);
@@ -182,10 +278,17 @@ async function showProject(project) {
     panel.append(button('دعوت و دسترسی اعضا', () => manage(project, members, name)), due, button('ثبت مهلت', async () => {
       await call('schedule', {project_id,due_date:due.value});
       await showProject({...project,due_at:due.value});
-    }), button(project.kind === 'workflow' ? 'مرحلهٔ جدید' : 'وظیفهٔ جدید', async () => {
-      const title = prompt('عنوان وظیفه');
-      if (title?.trim()) { await call('create_task', {project_id, title}); await refresh(); }
     }));
+    const title=el('input',{placeholder:'عنوان وظیفه','aria-label':'عنوان وظیفه',maxlength:'190'});
+    const note=descriptionInput();
+    panel.append(el('details',{class:'panel'},[
+      node('summary',project.kind==='workflow'?'مرحلهٔ جدید':'وظیفهٔ جدید'),title,note,
+      button('ثبت',async()=>{
+        if(!title.value.trim()){title.focus();return}
+        await call('create_task',{project_id,title:title.value.trim(),description:note.value.trim()});
+        await refresh();
+      })
+    ]));
   }
   const completed = tasks.filter(task => task.status === 'done').length;
   const percentage = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
@@ -197,7 +300,13 @@ async function showProject(project) {
     const owners = members.filter(item => assigned.includes(item.user_id)).map(name);
     row.append(node('hr'), node('h3', task.title), node('p', statusNames[task.status] + ' · ' + (owners.join('، ') || 'بدون مسئول')));
     if (task.due_at) row.append(node('p', 'مهلت: ' + fa(task.due_at.slice(0,10))));
+    if (task.description) row.append(node('p',task.description));
     if (admin) {
+      const note=descriptionInput(task.description);
+      row.append(el('details',{class:'panel'},[node('summary','ویرایش توضیحات'),note,button('ذخیرهٔ توضیحات',async()=>{
+        await call('task_note',{project_id,task_id,description:note.value.trim()});
+        await refresh();
+      })]));
       const owner = ownerControl(assigned);
       const due = dateInput('مهلت وظیفه', task.due_at);
       row.append(owner, button('ثبت مسئولان', async () => {
@@ -367,7 +476,9 @@ if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.da
 $('assignedOpen').onclick = openWorkspace('ارجاع‌های من', openAssignments);
 $('teamOpen').onclick = openWorkspace('کارهای تیمی', () => home('team'));
 $('workflowOpen').onclick = openWorkspace('گردش کار', () => home('workflow'));
-$('reportsOpen').onclick = openWorkspace('گزارش‌ها', overview);
+$('reportsOpen').onclick = () => overview().catch(error=>alert(error.message));
+$('taskSearch').onclick = () => searchTasks().catch(error=>alert(error.message));
+$('taskCalendar').onclick = () => taskCalendar().catch(error=>alert(error.message));
 notifications.onclick = openWorkspace('اعلان‌ها', showNotifications);
 document.addEventListener('viratask-session', sessionChanged);
 window.addEventListener('online', refreshAssigned);

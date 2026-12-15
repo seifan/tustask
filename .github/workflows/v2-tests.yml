@@ -24,6 +24,7 @@ jobs:
       - run: php -l api.php && php -l projects-api.php && php -l support-api.php
       - run: php -l tests/router.php
       - run: node --check projects-ui.js && node --check support-ui.js
+      - run: php -l reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - name: Apply the schema twice and test the multi-user HTTP API
         env:
           MYSQL_PWD: test-only
@@ -40,3 +41,4 @@ jobs:
           trap 'cat /tmp/viratask-php.log' ERR
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8082/ -o /dev/null
           node tests/projects.mjs
+          php tests/reminders.php

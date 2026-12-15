@@ -172,3 +172,15 @@ assert.ok(newSession);
 assert.deepEqual((await request('load', null, {token:newSession})).data.data, originalMember);
 assert.equal((await request('support_reset', owner, {...reset,new_password:'fixture-password'})).status, 200);
 console.log('Passed: support inbox permissions, password reset, session revocation and data preservation');
+
+const noted = await project('create_task', owner, {project_id,title:'Notes test',description:'First\nSecond'});
+assert.equal((await project('tasks', owner, scope)).tasks.find(task=>task.id===noted.id).description,'First\nSecond');
+await project('task_note', outsider, {...scope,task_id:noted.id,description:'Forbidden'},403);
+await project('task_note', owner, {...scope,task_id:noted.id,description:''});
+await project('status', owner, {task_id:noted.id,status:'done'});
+const completed = (await project('tasks', owner, scope)).tasks.find(task=>task.id===noted.id);
+assert.equal(completed.description,'');
+assert.ok(completed.completed_at);
+await project('status', owner, {task_id:noted.id,status:'todo'});
+assert.equal((await project('tasks', owner, scope)).tasks.find(task=>task.id===noted.id).completed_at,null);
+console.log('Passed: multiline notes, note authorization and completion dates');

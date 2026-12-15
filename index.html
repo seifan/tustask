@@ -36,7 +36,7 @@ body:has(#dashboard:not([hidden])){background:var(--dashboard-bg,var(--bg))}
 .support-dialog{width:min(680px,calc(100% - 24px));max-height:85dvh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px;overscroll-behavior:contain}
 .support-dialog::backdrop{background:#0009}
 .support-dialog form,.support-dialog label{display:grid;gap:8px}
-.support-dialog textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+.support-dialog textarea,.panel textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
 .support-dialog section{margin-block:14px}
 .support-dialog article{border-top:1px solid var(--line);padding-block:10px;overflow-wrap:anywhere;white-space:pre-wrap}
 .support-link{display:block;text-align:center;padding:10px;color:var(--acc)}
@@ -192,6 +192,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </section>
   <div id="personalWorkspace">
   <h2>وظایف من</h2>
+  <div class="section-head"><button class="ghost" id="taskSearch">جست‌وجو</button><button class="ghost" id="taskCalendar">تقویم</button></div>
   <section aria-label="فیلتر دسته‌بندی‌ها">
     <div class="section-head"><strong>دسته‌بندی‌ها</strong></div>
     <div class="chips" id="chips"></div>
@@ -219,7 +220,7 @@ var categoryList=DEFAULT_CATEGORIES.slice();
 var STAT=[{k:'todo',l:'لیست کارها'},{k:'doing',l:'در حال انجام'},{k:'done',l:'انجام شده'}];
 var NEXT={todo:'doing',doing:'done',done:'todo'};
 var PRI=['عادی','مهم','فوری'];
-var reminderTimers={};var reminderPermissionAsked=false;var pushQueue=Promise.resolve();
+var reminderTimers={};var reminderPermissionAsked=false;var pushQueue=Promise.resolve();var reminderPushSession=null;
 function lget(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function ldel(k){try{localStorage.removeItem(k)}catch(e){}}
@@ -239,12 +240,15 @@ function norm(a){
   return a;
 }
 function packedTasks(){
+  tasks.forEach(function(t){
+    if(t.reminderAt&&!t.reminderUtc){var parsed=new Date(t.reminderAt);if(Number.isFinite(+parsed))t.reminderUtc=parsed.toISOString()}
+  });
   tasks.forEach(function(t){if(t.cat&&!categoryList.some(function(n){return key(n)===key(t.cat)}))categoryList.push(t.cat)});
   return tasks.concat([{_viratasksMeta:true,categories:categoryList.slice()}]);
 }
 var tasks=[];try{tasks=norm(JSON.parse(lget(K))||[])}catch(e){tasks=[]}
 var token=lget(TK),email=lget(EK),dirty=lget(DK)==='1',timer=null,previewMode=false;
-var filter='',focus='todo',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[];
+var filter='',focus='todo',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
 var ERR={bad_login:'نام کاربری یا رمز اشتباه است',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور'};
 function $(id){return document.getElementById(id)}
@@ -259,10 +263,11 @@ function api(action,extra){
   return fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){return r.json().catch(function(){return {}}).then(function(j){return {ok:r.ok,status:r.status,j:j}})});
 }
-function save(){
+function save(flush){
   if(previewMode){lset(PK,JSON.stringify(packedTasks()));setStatusTxt('پیش‌نمایش — ذخیره روی همین مرورگر ✓');return}
   lset(K,JSON.stringify(packedTasks()));dirty=true;lset(DK,'1');
-  setStatusTxt('در حال ذخیره…');clearTimeout(timer);timer=setTimeout(push,600);
+  setStatusTxt('در حال ذخیره…');clearTimeout(timer);
+  if(flush===true)push();else timer=setTimeout(push,600);
 }
 function push(){
   if(previewMode||!token)return Promise.resolve();
@@ -331,13 +336,45 @@ function addCategory(name){
   if(!categoryList.some(function(n){return key(n)===key(v)})){categoryList.push(v);save();}
   return categoryList.filter(function(n){return key(n)===key(v)})[0]||v;
 }
-function setStatus(t,s){t.status=s;save();render()}
+function nextOccurrence(date,repeat,anchor){
+  var d=new Date(date);
+  if(repeat==='monthly'){
+    var month=jalaliMonthStart(d);
+    month.setDate(month.getDate()+35);
+    var start=jalaliMonthStart(month);
+    var result=new Date(start);result.setDate(result.getDate()+anchor-1);
+    if(jalaliParts(result).month!==jalaliParts(start).month)result.setDate(result.getDate()-jalaliParts(result).day);
+    result.setHours(d.getHours(),d.getMinutes(),0,0);
+    return result;
+  }else d.setDate(d.getDate()+(repeat==='weekly'?7:1));
+  return d;
+}
+function setTaskStatus(t,s){
+  if(t.status===s)return;
+  t.status=s;
+  if(s!=='done'){delete t.completedAt;return}
+  t.completedAt=new Date().toISOString();
+  if(!['daily','weekly','monthly'].includes(t.repeat))return;
+  var series=t.repeatSeries||t.id,number=(t.repeatNumber||0)+1;
+  var id='repeat:'+series+':'+number;
+  if(t.nextCreated||tasks.some(function(other){return other.id===id}))return;
+  var origin=new Date(t.reminderAt||t.occurrenceAt||Date.now());
+  if(!Number.isFinite(origin.getTime()))origin=new Date();
+  var anchor=t.repeatAnchor||jalaliParts(origin).day;
+  var next=nextOccurrence(origin,t.repeat,anchor);
+  var slot=localISO(next)+'T'+String(next.getHours()).padStart(2,'0')+':'+String(next.getMinutes()).padStart(2,'0');
+  var child={...t,id:id,status:'todo',occurrenceAt:slot,repeatAnchor:anchor,repeatSeries:series,repeatNumber:number,
+    reminderAt:t.reminderAt?slot:'',steps:t.steps.map(function(step){return {...step,done:false}})};
+  delete child.completedAt;delete child.nextCreated;delete child.remindedAt;delete child.reminderUtc;
+  t.nextCreated=true;
+  tasks.unshift(child);
+}
+function setStatus(t,s){setTaskStatus(t,s);save(Boolean(t.reminderAt));render()}
 function autoStatus(t){
   var n=t.steps.length,d=t.steps.filter(function(x){return x.done}).length;
   if(!n)return;
-  if(d===n)t.status='done';
-  else if(t.status==='done')t.status='doing';
-  else if(d>0&&t.status==='todo')t.status='doing';
+  if(d===n)setTaskStatus(t,'done');
+  else if(t.status==='done'||d>0&&t.status==='todo')setTaskStatus(t,'doing');
 }
 function seg(items,cur,fn){
   var s=el('div',{class:'seg'});
@@ -353,11 +390,11 @@ function seg(items,cur,fn){
 }
 function stepRow(t,s,del){
   var id='c'+(del?'s':'f')+s.id;
-  var cb=el('input',{type:'checkbox',id:id,onchange:function(){s.done=cb.checked;autoStatus(t);save();render()}});
+  var cb=el('input',{type:'checkbox',id:id,onchange:function(){s.done=cb.checked;autoStatus(t);save(Boolean(t.reminderAt));render()}});
   cb.checked=s.done;
   var kids=[cb,el('label',{for:id,text:s.text})];
   if(del)kids.push(el('button',{class:'del',title:'حذف مرحله','aria-label':'حذف مرحله',text:'✕',onclick:function(){
-    t.steps=t.steps.filter(function(x){return x.id!==s.id});autoStatus(t);save();render()
+    t.steps=t.steps.filter(function(x){return x.id!==s.id});autoStatus(t);save(Boolean(t.reminderAt));render()
   }}));
   return el('div',{class:'step'+(s.done?' done':'')},kids);
 }
@@ -456,7 +493,14 @@ function reminderControl(value,onChange){
   makeWheel(hourWheel,24,function(){return hour},function(v){hour=v});makeWheel(minuteWheel,60,function(){return minute},function(v){minute=v});
   var foot=el('div',{class:'reminder-foot'},[dateLabel,el('button',{type:'button',class:'reminder-clear',text:'حذف یادآوری',onclick:function(){selectedDate='';calendarOpen=false;pop.hidden=true;bell.setAttribute('aria-expanded','false');update()}})]);
   pop.appendChild(quick);pop.appendChild(calendarBtn);pop.appendChild(clockBox);pop.appendChild(foot);
-  var permission=el('button',{type:'button',class:'reminder-permission',text:'فعال‌سازی اعلان گوشی (اختیاری)',onclick:function(){enableNotifications().then(function(ok){permission.textContent=ok?'اعلان گوشی فعال شد':'اعلان گوشی در دسترس نیست'})}});pop.appendChild(permission);
+  var permission=el('button',{type:'button',class:'reminder-permission',text:'فعال‌سازی اعلان (اختیاری)',onclick:async function(){
+    permission.disabled=true;
+    try {
+      var ok=await enableNotifications();
+      if(ok)await connectBackgroundReminders();
+      permission.textContent=backgroundRemindersActive()?'اعلان پس‌زمینه فعال شد':ok?'اعلان فقط با برنامهٔ باز':'اعلان در دسترس نیست';
+    } finally {permission.disabled=false}
+  }});pop.appendChild(permission);
   bell.addEventListener('click',function(){if(document.activeElement&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))document.activeElement.blur();opened=!opened;pop.hidden=!opened;bell.setAttribute('aria-expanded',opened?'true':'false');if(opened)requestAnimationFrame(function(){hourWheel._setValue(hour);minuteWheel._setValue(minute)})});
   wrap.appendChild(bell);wrap.appendChild(pop);update();return wrap;
 }
@@ -468,16 +512,19 @@ function panel(t){
   var ti=el('input',{type:'text',class:'task-title-input','aria-label':'عنوان',placeholder:'عنوان کار را وارد کنید',value:t.title});
   ti.addEventListener('change',function(){var v=ti.value.trim();if(v){t.title=v;save();render()}else ti.value=t.title});
   p.appendChild(ti);
-  p.appendChild(seg(STAT.map(function(s){return {k:s.k,l:s.l}}),t.status,function(k){t.status=k;save()}));
+  p.appendChild(seg(STAT.map(function(s){return {k:s.k,l:s.l}}),t.status,function(k){setStatus(t,k)}));
   p.appendChild(seg(PRI.map(function(l,i){return {k:i,l:l}}),t.pri,function(k){t.pri=k;save()}));
   p.appendChild(catPicker(t.cat,function(v){t.cat=v;save()}));
-  p.appendChild(reminderControl(t.reminderAt||'',function(v){t.reminderAt=v;save();scheduleReminder(t)}));
+  p.appendChild(taskDetails(t.description,t.repeat,function(v){t.description=v;save()},function(v){t.repeat=v;delete t.repeatAnchor;save()}));
+  p.appendChild(reminderControl(t.reminderAt||'',function(v){
+    if(t.reminderAt!==v){t.reminderAt=v;delete t.remindedAt;delete t.reminderUtc;delete t.repeatAnchor;save(true);scheduleReminder(t)}
+  }));
   t.steps.forEach(function(s){p.appendChild(stepRow(t,s,true))});
   var inp=el('input',{type:'text',placeholder:'مرحله جدید…','aria-label':'مرحله جدید'});
   function addStep(){
     var v=inp.value.trim();if(!v)return;
     t.steps.push({id:uid(),text:v,done:false});
-    if(t.status==='done')t.status='doing';
+    if(t.status==='done')setTaskStatus(t,'doing');
     save();render();
     var a=document.querySelector('.addstep input');if(a)a.focus();
   }
@@ -489,6 +536,21 @@ function panel(t){
   }}));
   return p;
 }
+function descriptionInput(value,onChange){
+  var input=el('textarea',{rows:'3',maxlength:'2000','aria-label':'توضیحات',placeholder:'توضیحات (اختیاری)'});
+  input.value=value||'';
+  if(onChange)input.addEventListener('input',function(){onChange(input.value)});
+  return input;
+}
+function taskDetails(note,repeat,onNote,onRepeat){
+  var options=[['','بدون تکرار'],['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']];
+  var control=el('select',{'aria-label':'تکرار وظیفه'},options.map(function(option){
+    return el('option',{value:option[0],text:option[1]});
+  }));
+  control.value=repeat||'';
+  control.addEventListener('change',function(){onRepeat(control.value)});
+  return el('details',{},[el('summary',{text:'توضیحات و تکرار'}),descriptionInput(note,onNote),control]);
+}
 function newForm(){
   var f=el('div',{class:'panel'});
   var ti=el('input',{type:'text',class:'task-title-input',placeholder:'کار جدید…','aria-label':'عنوان کار',value:newT});
@@ -497,6 +559,7 @@ function newForm(){
   f.appendChild(ti);
 
   f.appendChild(catPicker(newC,function(v){newC=v}));
+  f.appendChild(taskDetails(newNote,newRepeat,function(v){newNote=v},function(v){newRepeat=v}));
 
   var priorityPicker=seg(PRI.map(function(l,i){return {k:i,l:l}}),newPri,function(k){newPri=k;});
   f.appendChild(priorityPicker);
@@ -549,15 +612,15 @@ function create(){
   var v=newT.trim();if(!v)return;
   var c=newC.trim();
   if(c)c=addCategory(c);
-  var t={id:uid(),title:v,cat:c,pri:newPri,status:'todo',steps:newSteps.map(function(s){return {id:s.id||uid(),text:s.text,done:!!s.done}}),reminderAt:newReminderAt||''};
+  var t={id:uid(),title:v,cat:c,pri:newPri,status:'todo',steps:newSteps.map(function(s){return {id:s.id||uid(),text:s.text,done:!!s.done}}),reminderAt:newReminderAt||'',description:newNote.trim(),repeat:newRepeat};
   tasks.unshift(t);
-  newT='';newPri=0;newReminderAt='';newSteps=[];adding=false;openId=null;
+  newT='';newPri=0;newReminderAt='';newSteps=[];newNote='';newRepeat='';adding=false;openId=null;
   if(t.reminderAt)scheduleReminder(t);
   if(filter&&c!==filter)filter='';
   if(focus&&focus!=='todo')focus='';
-  save();render();
+  save(Boolean(t.reminderAt));render();
 }
-function closeSheet(){openId=null;adding=false;newT='';newC='';newPri=0;newReminderAt='';newSteps=[];render()}
+function closeSheet(){openId=null;adding=false;newT='';newC='';newPri=0;newReminderAt='';newSteps=[];newNote='';newRepeat='';render()}
 function syncSheetViewport(){
   var vv=window.visualViewport;
   var h=vv?vv.height:window.innerHeight;
@@ -630,21 +693,66 @@ function enableNotifications(){
   if(Notification.permission==='denied')return Promise.resolve(false);
   return Notification.requestPermission().then(function(p){return p==='granted'}).catch(function(){return false});
 }
+function backgroundRemindersActive(){
+  return Boolean(token&&reminderPushSession===token&&!previewMode&&'Notification' in window&&Notification.permission==='granted');
+}
+async function connectBackgroundReminders(){
+  if(!token||previewMode||!('PushManager' in window)||!navigator.serviceWorker)return;
+  var session=token;
+  try{
+    var config=await api('reminder_config');
+    if(!config.ok||!config.j.public_key||token!==session)return;
+    var reg=await navigator.serviceWorker.getRegistration();
+    if(!reg||!reg.active||token!==session)return;
+    var sub=await reg.pushManager.getSubscription();
+    var base64=config.j.public_key.replace(/-/g,'+').replace(/_/g,'/');
+    var key=Uint8Array.from(atob(base64),function(c){return c.charCodeAt(0)});
+    if(sub&&sub.options.applicationServerKey&&new Uint8Array(sub.options.applicationServerKey).some(function(byte,i){return byte!==key[i]})){
+      await sub.unsubscribe();sub=null;
+    }
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    if(token!==session)return;
+    var result=await api('reminder_subscribe',{endpoint:sub.endpoint,time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+    if(result.ok&&token===session){
+      reminderPushSession=session;
+      tasks.forEach(scheduleReminder);
+      if(!$('app').hidden&&!previewMode&&dirty)await push();
+    }
+  }catch(e){ /* The foreground reminder still runs. */ }
+}
+async function restoreBackgroundReminders(){
+  var session=token;
+  reminderPushSession=null;
+  if(!session||previewMode||!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  try{
+    var reg=await navigator.serviceWorker.getRegistration();
+    if(!reg||!reg.pushManager)return;
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub||session!==token)return;
+    var result=await api('reminder_subscription',{endpoint:sub.endpoint});
+    if(result.ok&&result.j.active&&session===token){
+      reminderPushSession=session;
+      tasks.forEach(scheduleReminder);
+    }
+  }catch(e){ /* Leave the foreground reminder enabled. */ }
+}
+document.addEventListener('viratask-session',restoreBackgroundReminders);
 function scheduleReminder(t){
   clearReminder(t.id);
-  if(!t.reminderAt||t.status==='done')return;
+  if(!t.reminderAt||t.status==='done'||t.remindedAt===t.reminderAt||backgroundRemindersActive())return;
   var when=new Date(t.reminderAt).getTime(),delay=when-Date.now();
   if(!isFinite(when)||delay<=0)return;
+  var session=token,preview=previewMode;
   reminderTimers[t.id]=setTimeout(function(){
     delete reminderTimers[t.id];
-    if(!t.reminderAt||t.status==='done')return;
+    if(session!==token||preview!==previewMode||!tasks.includes(t)||!t.reminderAt||t.status==='done'||backgroundRemindersActive())return;
     if(new Date(t.reminderAt).getTime()>Date.now()+1000){scheduleReminder(t);return;}
     var title='یادآوری کار';var body=t.title;
     if('Notification' in window&&Notification.permission==='granted'){
       if(navigator.serviceWorker&&navigator.serviceWorker.controller){navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:'icons/icon-192.png',tag:'task-'+t.id,renotify:false})}).catch(function(){try{new Notification(title,{body:body})}catch(e){}})}
       else{try{new Notification(title,{body:body})}catch(e){}}
     }
-    t.reminderAt='';save();render();
+    t.remindedAt=t.reminderAt;save();
   },Math.min(delay,2147480000));
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){});}
@@ -741,7 +849,7 @@ $('bReg').addEventListener('click',function(){authGo('register')});
 $('bPreview').addEventListener('click',enterPreview);
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')authGo('login')});
 $('bOut').addEventListener('click',function(){logout(false)});
-$('fab').addEventListener('click',function(){adding=true;openId=null;newSteps=[];newT='';newPri=0;newReminderAt='';if(filter)newC=filter;else newC='';renderSheet()});
+$('fab').addEventListener('click',function(){adding=true;openId=null;newSteps=[];newT='';newPri=0;newReminderAt='';newNote='';newRepeat='';if(filter)newC=filter;else newC='';renderSheet()});
 $('sheet').addEventListener('click',function(e){if(e.target===$('sheet'))closeSheet()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&(openId||adding))closeSheet()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)pull()});

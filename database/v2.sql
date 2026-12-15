@@ -1,4 +1,19 @@
 -- Apply after existing V1 users table exists. Back up database first.
+CREATE TABLE IF NOT EXISTS reminder_subscriptions (
+ endpoint_hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, session_hash CHAR(64) NOT NULL,
+ endpoint VARCHAR(2048) NOT NULL, KEY(user_id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS reminder_jobs (
+ user_id INT NOT NULL, task_key CHAR(64) NOT NULL, due_at DATETIME NOT NULL,
+ PRIMARY KEY(user_id,task_key,due_at), KEY(due_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS reminder_deliveries (
+ user_id INT NOT NULL, task_key CHAR(64) NOT NULL, due_at DATETIME NOT NULL,
+ endpoint_hash CHAR(64) NOT NULL, retry_at DATETIME NULL,
+ PRIMARY KEY(user_id,task_key,due_at,endpoint_hash),
+ FOREIGN KEY(user_id,task_key,due_at) REFERENCES reminder_jobs(user_id,task_key,due_at) ON DELETE CASCADE,
+ FOREIGN KEY(endpoint_hash) REFERENCES reminder_subscriptions(endpoint_hash) ON DELETE CASCADE
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS support_messages (
  id INT AUTO_INCREMENT PRIMARY KEY, contact VARCHAR(190) NOT NULL, message TEXT NOT NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -34,6 +49,10 @@ CREATE TABLE IF NOT EXISTS project_tasks (
 CREATE TABLE IF NOT EXISTS task_assignees (
  task_id INT NOT NULL, user_id INT NOT NULL, PRIMARY KEY(task_id,user_id), KEY(user_id), FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE, FOREIGN KEY(user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS task_completions (
+ task_id INT PRIMARY KEY, completed_at DATETIME NOT NULL,
+ FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS task_dependencies (
  project_id INT NOT NULL, task_id INT NOT NULL, prerequisite_id INT NOT NULL, PRIMARY KEY(task_id,prerequisite_id),
  FOREIGN KEY(project_id,task_id) REFERENCES project_tasks(project_id,id) ON DELETE CASCADE,

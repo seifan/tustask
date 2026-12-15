@@ -17,7 +17,7 @@ if ($path !== '/api.php') {
 }
 
 $dsn = getenv('VIRATASK_TEST_DSN');
-if (!is_string($dsn) || !preg_match('/^mysql:host=127\.0\.0\.1;port=(\d+);dbname=(viratest(?:_v1|_dashboard|_support)?);charset=utf8mb4$/D', $dsn, $match)) {
+if (!is_string($dsn) || !preg_match('/^mysql:host=127\.0\.0\.1;port=(\d+);dbname=(viratest(?:_v1|_dashboard|_support|_tools)?);charset=utf8mb4$/D', $dsn, $match)) {
     http_response_code(500);
     exit;
 }

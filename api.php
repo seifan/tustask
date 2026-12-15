@@ -47,7 +47,9 @@ function auth($db, $in) {
 try {
   require_once __DIR__ . '/projects-api.php';
   require_once __DIR__ . '/support-api.php';
+  require_once __DIR__ . '/reminders.php';
   supportDispatch($db, $in, $act);
+  reminderDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
   if ($act === 'register') {
     if (!ALLOW_REGISTER) out(['error' => 'closed'], 403);
@@ -87,7 +89,10 @@ try {
     if (!isset($in['data']) || !is_array($in['data'])) out(['error' => 'bad_request'], 400);
     $body = json_encode($in['data'], JSON_UNESCAPED_UNICODE);
     if (strlen($body) > 2000000) out(['error' => 'too_big'], 413);
+    $db->beginTransaction();
     $db->prepare('INSERT INTO userdata(user_id, body, rev) VALUES(?, ?, 1) ON DUPLICATE KEY UPDATE body = VALUES(body), rev = rev + 1')->execute([$uid, $body]);
+    if (reminderPushKey()) reminderSync($db, $uid, $in['data']);
+    $db->commit();
     out(['ok' => true]);
   }
   if ($act === 'logout') {
