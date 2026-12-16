@@ -6,7 +6,14 @@ const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const inline = source.match(/<script>([\s\S]*?)<\/script>/)[1];
 new Function(inline);
 const context = createContext({
-  window:{addEventListener(){}}, document:{addEventListener(){},documentElement:{style:{setProperty(){}},classList:{toggle(){}}}}, navigator:{}
+  window:{addEventListener(){}},
+  document:{
+    addEventListener(){},
+    querySelectorAll(){return [];},
+    getElementById(id){return id==='syncRetry'?{addEventListener(){}}:null;},
+    documentElement:{style:{setProperty(){}},classList:{toggle(){}}}
+  },
+  navigator:{}
 });
 runInContext(inline.slice(0,inline.indexOf("$('bLogin').addEventListener")),context);
 for (const [repeat, day] of [['daily', '2026-12-16'], ['weekly', '2026-12-22']]) {

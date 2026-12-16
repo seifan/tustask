@@ -15,12 +15,21 @@
     const node=make('button',cls,text);
     node.type='button'; node.addEventListener('click',action); return node;
   };
-  const icon = () => {
-    const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    node.setAttribute('viewBox','0 0 24 24'); node.setAttribute('aria-hidden','true');
-    node.innerHTML='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>';
-    return node;
-  };
+  function pomodoroLogo() {
+    const logo=make('img','focus-logo');
+    logo.src='icons/pomodoro-icon-192.png';
+    logo.alt='';
+    logo.width=24;
+    logo.height=24;
+    return logo;
+  }
+  function pomodoroAction(control,label) {
+    control.classList.add('focus-logo-action');
+    control.setAttribute('aria-label',label);
+    control.title=label;
+    control.prepend(pomodoroLogo());
+    return control;
+  }
   const dialog=make('dialog','focus-dialog');
   dialog.setAttribute('aria-labelledby','focus-dialog-title');
   const mini=button('',()=>open(undefined,mini),'focus-mini');
@@ -28,9 +37,8 @@
   const miniClock=make('span','focus-mini-clock');
   miniClock.setAttribute('aria-hidden','true');
   mini.dataset.focusReturn='mini';
-  mini.append(icon(),miniClock,make('span','focus-mini-label','تایمر تمرکز'));
-  mini.setAttribute('aria-label','باز کردن تایمر تمرکز');
-  mini.title='باز کردن تایمر تمرکز';
+  mini.append(miniClock,make('span','focus-mini-label','تایمر تمرکز'));
+  pomodoroAction(mini,'باز کردن تایمر پومودورو');
   document.body.append(dialog,mini);
   dialog.addEventListener('close',()=>{
     if(dialog.open || !returnFocus)return;
@@ -212,8 +220,7 @@
     },'focus-start');
     const label='شروع تمرکز روی '+(context.title||'وظیفه');
     control.dataset.focusReturn=[context.kind,context.projectId||'',context.id].join(':');
-    control.setAttribute('aria-label',label);control.title=label;control.append(icon());
-    return control;
+    return pomodoroAction(control,label);
   }
   function renderHistory() {
     const target=dialog.querySelector('.focus-history-list');
@@ -242,7 +249,7 @@
     if(!data)return;
     const state=data.state, active=['running','paused'].includes(state.status);
     const header=make('header','focus-dialog-header');
-    const heading=make('h2','','حالت تمرکز');heading.id='focus-dialog-title';
+    const heading=make('h2','','حالت تمرکز');heading.id='focus-dialog-title';heading.prepend(pomodoroLogo());
     const close=button('بستن',()=>dialog.close(),'focus-close');
     header.append(heading,close);
     const body=make('div','focus-dialog-body');
@@ -291,7 +298,7 @@
     body.append(phases,display,controls);
     const status=make('p','focus-status',message);
     status.setAttribute('role','status');body.append(status);
-    const settings=make('details','focus-settings');settings.append(make('summary','','تنظیم مدت جلسات'));
+    const settings=make('details','focus-settings');const settingsTitle=make('summary','','تنظیم مدت جلسات');settingsTitle.prepend(pomodoroLogo());settings.append(settingsTitle);
     const fields=make('div','focus-settings-fields'), inputs={};
     for(const phase of core.phases) {
       const label=make('label','focus-field',labels[phase]+' (دقیقه)');
@@ -315,16 +322,18 @@
     }
     if(!storageOK)body.append(make('p','focus-error','ذخیره محلی در دسترس نیست.'));
     const history=make('section','focus-history');
-    history.append(make('h3','','جلسات اخیر'),make('div','focus-history-list'));
+    const historyTitle=make('h3','','جلسات اخیر');historyTitle.prepend(pomodoroLogo());
+    history.append(historyTitle,make('div','focus-history-list'));
     body.append(history);
     dialog.replaceChildren(header,body);renderHistory();paint();
   }
   function dashboardCard() {
     const card=make('section','vt-panel focus-dash');
-    const heading=make('h2');heading.append(icon(),document.createTextNode('حالت تمرکز'));
+    const heading=make('h2');heading.append(pomodoroLogo(),document.createTextNode('حالت تمرکز'));
     const state=data?.state;
     const line=make('div','focus-dash-line');
-    const opener=button(state && state.status!=='idle'?'مشاهده تایمر':'باز کردن تایمر',()=>open(undefined,opener),'focus-primary');
+    const opener=pomodoroAction(button('',()=>open(undefined,opener),'focus-start'),
+      state && state.status!=='idle'?'مشاهده تایمر پومودورو':'باز کردن تایمر پومودورو');
     opener.dataset.focusReturn='dashboard';
     line.append(make('strong','focus-clock',clock(state?core.remaining(state,Date.now()):1500000)),opener);
     card.append(heading,line,make('p','focus-muted',state&&state.status!=='idle'?labels[state.phase]:'جلسه تمرکز و استراحت'));

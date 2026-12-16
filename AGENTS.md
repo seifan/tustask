@@ -5,6 +5,8 @@
 - After completing UI research and before implementing its findings, delegate a read-only review to an independent UI agent. Have it check the proposed changes against the requested scope and flag shared components, CSS selectors, or cache behavior that could affect other screens.
 - Before delivery, have the UI agent review the implementation and browser results against the baseline. Verify the changed flow and at least one adjacent screen on mobile and desktop. Fix regressions within scope and report any checks that could not be completed.
 - Keep project UI work on `v2-development`. Changes to `main` or the production host require explicit user approval.
+- Before any UI modification, visually inspect the applicable approved images in `vira-design/design-references/` and consult `DESIGN-SYSTEM.md` and `DESIGN-AUDIT.md`. Record the references and relevant deviations. Where no specific image exists, record the gap and use the approved shared shell. Seek owner approval for a new visual direction.
+- Record functional tests, visual verification and release readiness separately. Code presence alone does not complete a phase. Keep `MASTER_ROADMAP.md` authoritative for phase order and `PROGRESS.md` current for verified results.
 
 # Token-Efficient Development
 
@@ -48,3 +50,9 @@
 
 - فقط در شاخهٔ v2-development تغییر بده. شاخهٔ main و هاست اصلی را تغییر نده.
 - داده‌های کاربران، امنیت، پایداری و معماری و طراحی مورد توافق ViraTask را حفظ کن.
+
+## جزئیات پروژه و پومودورو
+
+- مرجع دسکتاپ `vira-design/design-references/Teal Persian Project Dashboard-1.png` و مرجع موبایل `vira-design/design-references/ViraTask Project Details Dashboard-2.png` است.
+- از `icons/pomodoro-icon-192.png` و کنترل‌های مشترک `focus-ui.js` استفاده کنید.
+- All Pomodoro-specific launch actions must use the approved Pomodoro logo. Generic timer icons must not replace the official Pomodoro visual identifier.

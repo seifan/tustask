@@ -16,7 +16,7 @@ const assets = new Map([
   ['/focus-ui.js', ['focus-ui.js', 'text/javascript']],
   ['/projects-ui.js', ['projects-ui.js', 'text/javascript']], ['/support-ui.js', ['support-ui.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']], ['/manifest.json', ['manifest.json', 'application/json']],
-  ...['viratask-logo.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']
+  ...['viratask-logo.png','pomodoro-icon-192.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']
     .map(name => ['/icons/'+name, ['icons/'+name, 'image/png']])
 ]);
 // Read-only synthetic responses for checking workspace layouts without a database.
@@ -34,7 +34,12 @@ const fixtures={
   v2_members:{members:[fixtureMember]},
   v2_project_access:{permissions:1023,archived:false},
   v2_project_invitations:{invitations:[]},
-  v2_team_detail:{team:{id:2,manager_id:1,archived:0},members:[fixtureMember],projects:[project],roles:[],activity:[],permissions:0,current_user_id:1}
+  v2_team_detail:{
+    team:{team_id:team.id,title:team.title,manager_id:1,archived:0},
+    members:[{...fixtureMember,role_name:'Team Manager'}],
+    projects:[{...project,total:1,completed:0,archived:0}],
+    roles:[],activity:[],permissions:0,current_user_id:1
+  }
 };
 const server = createServer(async (req, res) => {
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -90,7 +95,13 @@ try {
   let sequence=0;
   const pending=new Map();
   ws.onmessage = event => {
-    const message=JSON.parse(event.data), item=pending.get(message.id);
+    const message=JSON.parse(event.data);
+    if(message.method==='Page.javascriptDialogOpening') {
+      browserError=Error('Unexpected browser dialog: '+message.params.message);
+      void command('Page.handleJavaScriptDialog',{accept:false},message.sessionId).catch(()=>{});
+      return;
+    }
+    const item=pending.get(message.id);
     if (!item) return;
     pending.delete(message.id); clearTimeout(item.timer);
     if (message.error) item.fail(Error(message.error.message)); else item.ok(message.result);
@@ -149,6 +160,7 @@ try {
     if(width===1440||width===390) {
       await evaluate("document.querySelector('.focus-dash button').click()");
       await until(()=>evaluate("!!document.querySelector('.focus-dialog[open]')"),'focus dialog');
+      await until(()=>evaluate("document.querySelector('.focus-dialog h2 .focus-logo')?.naturalWidth > 0"),'Pomodoro logo loads');
       await screenshot('focus-dialog');
       await evaluate(`(()=>{const settings=document.querySelector('.focus-settings');settings.open=true;
         settings.querySelector('input').value='1';settings.querySelector('button').click()})()`);
@@ -156,7 +168,7 @@ try {
       assert.equal(await evaluate("document.querySelector('.focus-mini').dataset.status"),'paused');
       await evaluate("document.querySelector('.focus-dialog .focus-close').click()");
       await until(()=>evaluate("document.activeElement?.dataset.focusReturn==='dashboard'"),'focus returns to dashboard');
-      assert.equal(await evaluate("document.querySelector('.focus-mini').getAttribute('aria-label')"),'باز کردن تایمر تمرکز');
+      assert.equal(await evaluate("document.querySelector('.focus-mini').getAttribute('aria-label')"),'باز کردن تایمر پومودورو');
       await call('Page.reload');
       await until(()=>evaluate("!!document.querySelector('#bPreview')&&!document.querySelector('#auth').hidden"),'preview reload');
       await evaluate("document.querySelector('#bPreview').click()");
@@ -217,7 +229,7 @@ try {
     await delay(250);
     await screenshot('projects');
     await evaluate("document.querySelector('#projectWorkspace .project-card').click()");
-    await until(() => evaluate("!!document.querySelector('#projectWorkspace .project-progress')"), 'project detail');
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace[data-project-view=detail] .project-detail-stats')"), 'project detail');
     await delay(250);
     await screenshot('project-detail');
     if(width===1440||width===390) {
@@ -231,14 +243,15 @@ try {
       assert.equal([...savedFocus.values()][0].context_kind,'project');
       await evaluate("document.querySelector('.focus-dialog .focus-close').click()");
     }
-    await evaluate("[...document.querySelectorAll('#projectWorkspace button')].find(b=>b.textContent==='اعضا و دسترسی').click()");
+    await evaluate("document.querySelector('#projectWorkspace .project-detail-header .project-detail-menu > summary').click()");
+    await evaluate("[...document.querySelectorAll('#projectWorkspace .project-detail-actions button')].find(b=>b.textContent==='اعضا و دسترسی').click()");
     await until(() => evaluate("document.querySelector('#projectWorkspace h2')?.textContent==='دعوت و دسترسی اعضا'"), 'project members');
     await evaluate("document.querySelector('#teamOpen').click()");
-    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-list button')"), 'team list');
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace[data-team-view=main] .team-card-open')"), 'team list');
     await delay(250);
     await screenshot('teams');
-    await evaluate("document.querySelector('#projectWorkspace .workspace-list button').click()");
-    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-stats')"), 'team overview');
+    await evaluate("document.querySelector('#projectWorkspace[data-team-view=main] .team-card-open').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace[data-team-view=detail] .team-overview-section')"), 'team overview');
     await delay(250);
     await screenshot('team-detail');
     const workspace=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth})");
