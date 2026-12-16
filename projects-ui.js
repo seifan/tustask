@@ -307,8 +307,11 @@ async function drawDashboard(){
     week.append(chart);
   }
   week.append(dashboardLink('مشاهده گزارش ←',()=>$('reportsOpen').click()));
-  grid.append(todayPanel,progress,projectPanel,activity,week);
+  const focusPanel=window.ViraFocus?.dashboardCard();
+  grid.append(todayPanel,progress,...(focusPanel?[focusPanel]:[]),projectPanel,activity,week);
+  const focusedKey=target.contains(document.activeElement)?document.activeElement?.dataset.focusReturn:null;
   target.replaceChildren(title,stats,...(!remoteOK?[el('p',{class:'vt-error',role:'status',text:'برخی اطلاعات دریافت نشد. دوباره تلاش کنید.'}),dashboardLink('تلاش دوباره',scheduleDashboard)]:[]),grid);
+  if(focusedKey)Array.from(target.querySelectorAll('[data-focus-return]')).find(el=>el.dataset.focusReturn===focusedKey)?.focus({preventScroll:true});
 }
 function workspace(open) {
   $('dashboard').hidden = open;
@@ -1219,6 +1222,8 @@ async function showProject(project) {
     if(!isProject&&task.due_at)identity.append(node('p','مهلت: '+fa(task.due_at.slice(0,10))));
     const actions=el('div',{class:'project-actions'});
     if (isProject) {
+      if(task.status!=='done'&&window.ViraFocus)
+        actions.append(window.ViraFocus.taskButton({kind:'project',id:task.id,projectId:project_id,title:task.title}));
       const priority=task.priority||'normal';
       const statuses=el('div',{class:'project-stage-statuses'});
       const pending=pending_assignments.filter(item=>item.task_id===task_id);

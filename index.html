@@ -492,6 +492,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 }
 </style>
 <link rel="stylesheet" href="ui-v2.css">
+<link rel="stylesheet" href="focus-ui.css">
 </head>
 <body>
 <main id="auth" class="auth" hidden>
@@ -1095,6 +1096,7 @@ function card(t){
   check.onchange=function(){setStatus(t,check.checked?'done':'todo')};
   top.appendChild(el('label',{class:'task-check'},[check]));
   top.appendChild(el('button',{type:'button',class:'ttl',text:hasTitle?t.title:'کار بدون عنوان',title:'باز کردن و ویرایش کار',onclick:function(){openId=t.id;render()}}));
+  if(t.status!=='done'&&window.ViraFocus)top.appendChild(window.ViraFocus.taskButton({kind:'personal',id:t.id,title:t.title}));
   if(!hasTitle){
     top.appendChild(el('button',{type:'button',class:'del',text:'×','aria-label':'حذف کار بدون عنوان',title:'حذف این کار',onclick:function(e){
       if(e){e.preventDefault();e.stopPropagation()}
@@ -1308,5 +1310,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 </script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>
+<script src="focus-core.js"></script>
+<script src="focus-ui.js"></script>
 </body>
 </html>

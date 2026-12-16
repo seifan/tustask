@@ -48,9 +48,11 @@ try {
   require_once __DIR__ . '/projects-api.php';
   require_once __DIR__ . '/support-api.php';
   require_once __DIR__ . '/reminders.php';
+  require_once __DIR__ . '/focus-api.php';
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
+  focusDispatch($db, $in, $act);
   if ($act === 'register') {
     if (!ALLOW_REGISTER) out(['error' => 'closed'], 403);
     setup($db);
