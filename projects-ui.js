@@ -41,6 +41,275 @@ async function call(action, data) {
   return result.j;
 }
 let view = 0;
+let dashboardRequest=0, dashboardTimer=0;
+const shellIcons={
+  home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',
+  tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',
+  projects:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3z"/>',
+  team:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+  reports:'<path d="M4 20v-7h4v7m3 0V4h4v16m3 0v-11h4v11"/>',
+  settings:'<circle cx="12" cy="12" r="4"/><path d="m9 3 1 3h4l1-3 3 2-1 3 2 3 3 1-1 4-3 1-2 2-1 3h-5l-1-3-3-2-3-1-1-4 3-1 2-3-1-3z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/>',
+  search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  activity:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+function shellIcon(name){
+  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+  icon.innerHTML=shellIcons[name]||'';return icon;
+}
+function shellButton(label,icon,action,cls=''){
+  const b=el('button',{type:'button',class:cls,'aria-label':label,title:label});
+  b.append(shellIcon(icon),el('span',{class:'vt-label',text:label}));
+  b.onclick=action;return b;
+}
+let shellNav, currentShellRoute='dashboard';
+function activateShell(route){
+  if(route)currentShellRoute=route;
+  for(const item of shellNav?.querySelectorAll('[data-vt-route]')||[]){
+    if(item.dataset.vtRoute===currentShellRoute)item.setAttribute('aria-current','page');
+    else item.removeAttribute('aria-current');
+  }
+}
+function initShell(){
+  const app=$('app');
+  const side=el('aside',{class:'vt-sidebar','aria-label':'ناوبری اصلی'});
+  const brand=el('div',{class:'vt-brand'},[
+    el('img',{class:'vt-brand-full',src:'icons/viratask-logo.png',alt:'ViraTask'}),
+    el('img',{class:'vt-brand-mark',src:'icons/icon-192.png',alt:'ViraTask'})
+  ]);
+  shellNav=el('nav',{class:'vt-nav','aria-label':'بخش‌های اصلی'});
+  const extras=el('nav',{class:'vt-extra','aria-label':'ابزارهای دیگر'});
+  const routes=[
+    ['dashboard','داشبورد','home','dashboardBack'],['tasks','وظایف من','tasks','personalOpen'],
+    ['projects','پروژه‌ها','projects','projectsOpen'],['teams','مدیریت تیم','team','teamOpen'],
+    ['reports','گزارشات','reports','reportsOpen'],['settings','تنظیمات','settings','accountOpen']
+  ];
+  for(const [route,label,icon,target] of routes){
+    const b=shellButton(label,icon,()=>$(target).click());
+    b.dataset.vtRoute=route;shellNav.append(b);
+  }
+  const extraRoutes=[['تقویم','calendar','taskCalendar'],['گردش کار','activity','workflowOpen'],['ارجاع‌های من','tasks','assignedOpen']];
+  for(const [label,icon,target] of extraRoutes)extras.append(shellButton(label,icon,()=>$(target).click()));
+  const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
+  quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
+  const collapse=shellButton('جمع‌کردن نوار','more',()=>{
+    const collapsed=document.body.classList.toggle('vt-collapsed');
+    collapse.setAttribute('aria-expanded',String(!collapsed));
+    collapse.querySelector('.vt-label').textContent=collapsed?'بازکردن نوار':'جمع‌کردن نوار';
+  },'vt-collapse');
+  collapse.setAttribute('aria-expanded','true');
+  side.append(brand,shellNav,extras,quick,collapse);
+  const header=el('header',{class:'vt-header'});
+  const search=shellButton('جست‌وجوی وظایف…','search',()=>$('taskSearch').click(),'vt-search');
+  const mobileBrand=el('div',{class:'vt-mobile-brand'},[el('img',{src:'icons/viratask-logo.png',alt:'ViraTask'})]);
+  const actions=el('div',{class:'vt-header-actions'});
+  const more=el('details',{class:'vt-more'});
+  const summary=el('summary',{'aria-label':'ابزارهای بیشتر'},[shellIcon('more')]);
+  const menu=el('div',{class:'vt-more-menu'});
+  menu.append(shellButton('جست‌وجوی وظایف','search',()=>{$('taskSearch').click();more.open=false}));
+  for(const [label,icon,target] of extraRoutes)menu.append(shellButton(label,icon,()=>{$(target).click();more.open=false}));
+  $('bOut').append(el('span',{text:'خروج'}));
+  menu.append($('bOut'));more.append(summary,menu);
+  actions.append($('supportDashboard'),$('notificationsOpen'),more);
+  const account=$('accountOpen');account.append($('who'));
+  header.append(search,mobileBrand,actions,account);
+  app.prepend(side,header);
+  const dashboard=$('dashboard');
+  const oldNav=dashboard.querySelector('.dashboard-grid');
+  oldNav.hidden=true;app.append(oldNav);
+  dashboard.classList.add('vt-dash');
+  dashboard.replaceChildren();
+  activateShell('dashboard');
+}
+function routeForTitle(title){
+  return ({'مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
+    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar'})[title];
+}
+function scheduleDashboard(){
+  if(!$('dashboard')||$('dashboard').hidden||$('app').hidden)return;
+  clearTimeout(dashboardTimer);
+  dashboardTimer=setTimeout(()=>void drawDashboard(),100);
+}
+window.ViraDashboardRefresh=scheduleDashboard;
+function dashboardPanel(title,icon,cls){
+  const p=el('section',{class:'vt-panel '+cls});
+  p.append(el('h2',{},[shellIcon(icon),document.createTextNode(title)]));return p;
+}
+function dashboardLink(label,action){
+  return el('button',{type:'button',class:'vt-link',text:label,onclick:action});
+}
+function dashboardEmpty(p,message='موردی برای نمایش وجود ندارد.'){
+  p.append(el('p',{class:'vt-empty',text:message}));
+}
+function updateNotificationBadge(items){
+  const control=$('notificationsOpen');
+  control.querySelector('.vt-notification-count')?.remove();
+  const count=items.filter(n=>!n.read_at).length;
+  control.setAttribute('aria-label',count?'اعلان‌ها، '+fa(count)+' خوانده‌نشده':'اعلان‌ها');
+  if(count)control.append(el('span',{class:'vt-notification-count','aria-hidden':'true',text:fa(Math.min(count,99))+(count>99?'+':'')}));
+}
+function stampDate(value){
+  if(!value)return null;
+  const s=String(value),d=new Date(s.includes('T')?s:s.replace(' ','T')+(s.length>10?'Z':''));
+  return Number.isFinite(+d)?d:null;
+}
+async function dashboardProjects(projects,request){
+  const result=new Array(projects.length);
+  let next=0;
+  async function worker(){
+    while(next<projects.length&&request===dashboardRequest&&!$('dashboard').hidden){
+      const i=next++,p=projects[i];
+      try{
+        const [data,access]=await Promise.all([call('tasks',{project_id:p.id}),call('project_access',{project_id:p.id})]);
+        result[i]={...p,archived:access.archived,items:data.tasks};
+      }catch{result[i]={...p,unknown:true,items:[]}}
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4,projects.length)},worker));
+  return result.filter(Boolean);
+}
+async function drawDashboard(){
+  const target=$('dashboard'),request=++dashboardRequest;
+  const now=new Date(),today=localISO(now),personal=tasks.map(t=>({...t,personal:true}));
+  const title=el('div',{class:'vt-dash-heading'},[
+    el('div',{},[el('h1',{id:'dashboardTitle',text:'داشبورد'}),el('p',{text:'نمای کلی از فعالیت‌ها، پروژه‌ها و تیم‌های شما'})]),
+    el('div',{class:'vt-date'},[shellIcon('calendar'),document.createTextNode(now.toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric'}))])
+  ]);
+  if(!target.children.length)target.append(title,el('p',{class:'vt-muted',text:'در حال دریافت اطلاعات…'}));
+  let projects=[],assigned=[],notifications=[],remoteOK=!token||previewMode,projectDetails=[];
+  if(token&&!previewMode){
+    const results=await Promise.allSettled([call('projects'),call('my_tasks'),call('notifications')]);
+    if(request!==dashboardRequest||target.hidden)return;
+    remoteOK=results[0].status==='fulfilled'&&results[1].status==='fulfilled';
+    if(results[0].status==='fulfilled')projects=results[0].value.projects;
+    if(results[1].status==='fulfilled')assigned=results[1].value.tasks;
+    if(results[2].status==='fulfilled')notifications=results[2].value.notifications;
+    projectDetails=await dashboardProjects(projects.filter(p=>p.kind==='project'),request);
+  }
+  if(request!==dashboardRequest||target.hidden||$('app').hidden)return;
+  updateNotificationBadge(notifications);
+  const taskDetails=new Map(projectDetails.flatMap(p=>p.items||[]).map(t=>[String(t.id),t]));
+  assigned=assigned.map(t=>({...t,completed_at:taskDetails.get(String(t.id))?.completed_at}));
+  const all=personal.concat(assigned);
+  const deadline=t=>taskDeadline(t);
+  const dueToday=all.filter(t=>String(deadline(t)||'').slice(0,10)===today);
+  const soonEnd=localISO(new Date(now.getFullYear(),now.getMonth(),now.getDate()+7));
+  const soon=all.filter(t=>t.status!=='done'&&t.due_at&&t.due_at.slice(0,10)>=today&&t.due_at.slice(0,10)<=soonEnd);
+  const unknown=projectDetails.some(p=>p.unknown);
+  const active=projectDetails.filter(p=>!p.unknown&&!p.archived);
+  const teamCount=projects.filter(p=>p.kind==='team'&&!Number(p.team_archived)).length;
+  const stats=el('div',{class:'vt-stats'});
+  for(const [label,value,icon,tone,action] of [
+    ['وظایف امروز',remoteOK?dueToday.length:null,'tasks','teal',()=>$('personalOpen').click()],
+    ['پروژه‌های فعال',remoteOK&&!unknown?active.length:null,'projects','green',()=>$('projectsOpen').click()],
+    ['تیم‌های فعال',remoteOK?teamCount:null,'team','blue',()=>$('teamOpen').click()],
+    ['مهلت نزدیک',remoteOK?soon.length:null,'calendar','purple',()=>$('taskCalendar').click()]
+  ]){
+    const b=el('button',{type:'button',class:'vt-stat','data-tone':tone,onclick:action},[
+      el('div',{},[el('strong',{text:value===null?'—':fa(value)}),el('span',{text:label})]),
+      el('span',{class:'vt-stat-icon'},[shellIcon(icon)])
+    ]);
+    stats.append(b);
+  }
+  const grid=el('div',{class:'vt-dash-grid'});
+  const todayPanel=dashboardPanel('وظایف امروز','tasks','vt-today');
+  todayPanel.querySelector('h2').append(el('span',{class:'vt-muted',text:'('+fa(dueToday.length)+' مورد)'}));
+  const todayList=dueToday.slice().sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')).slice(0,3);
+  if(!todayList.length)dashboardEmpty(todayPanel,remoteOK?'برای امروز وظیفه‌ای ثبت نشده است.':'دریافت همه اطلاعات ممکن نشد.');
+  for(const t of todayList){
+    const check=el('input',{type:'checkbox','aria-label':'تکمیل '+t.title});check.checked=t.status==='done';
+    check.onchange=async()=>{
+      check.disabled=true;
+      try{
+        if(t.personal){const original=tasks.find(x=>x.id===t.id);if(original)setStatus(original,check.checked?'done':'todo')}
+        else await call('status',{task_id:t.id,status:check.checked?'done':'todo'});
+        scheduleDashboard();refreshAssigned();
+      }catch(error){check.checked=!check.checked;alert(error.message)}
+      finally{check.disabled=false}
+    };
+    const open=()=>{
+      if(t.personal){showPersonal();openId=t.id;render();return}
+      const p=projects.find(x=>x.id==t.project_id);
+      if(p)void showProject(p).catch(error=>alert(error.message));
+    };
+    const priority=t.priority||(Number(t.pri)===2?'urgent':Number(t.pri)===1?'important':'normal');
+    const row=el('div',{class:'vt-row'},[check,
+      el('div',{class:'vt-row-title'},[el('button',{type:'button',text:t.title,onclick:open})]),
+      el('span',{class:'vt-pill',text:t.personal?(t.cat||'شخصی'):(t.project_title||'پروژه')}),
+      el('span',{class:'vt-pill','data-priority':priority,text:({urgent:'بالا',important:'متوسط',normal:'عادی'})[priority]||'عادی'})
+    ]);
+    todayPanel.append(row);
+  }
+  todayPanel.append(el('div',{class:'vt-panel-actions'},[
+    shellButton('ایجاد وظیفه','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-primary'),
+    dashboardLink('مشاهده همه وظایف ←',()=>$('personalOpen').click())
+  ]));
+  const progress=dashboardPanel('پیشرفت وظایف','reports','vt-progress');
+  const counts=['done','doing','todo'].map(s=>all.filter(t=>t.status===s).length);
+  const pct=all.length?Math.round(counts[0]/all.length*100):0;
+  const ring=el('div',{class:'vt-ring',role:'img','aria-label':'پیشرفت '+fa(pct)+' درصد'},[
+    el('div',{class:'vt-ring-inner'},[el('strong',{text:remoteOK?fa(pct)+'٪':'—'}),el('span',{class:'vt-muted',text:'پیشرفت کلی'})])
+  ]);
+  ring.style.setProperty('--pct',pct+'%');
+  ring.style.setProperty('--end',(all.length?Math.round((counts[0]+counts[1])/all.length*100):0)+'%');
+  const legend=el('div',{class:'vt-legend'});
+  ['تکمیل شده','در حال انجام','در انتظار'].forEach((label,i)=>{
+    const dot=el('span',{class:'vt-dot'});dot.style.setProperty('--dot',['var(--vt-success)','var(--vt-info)','var(--vt-warning)'][i]);
+    legend.append(el('div',{},[dot,document.createTextNode(label),el('b',{text:remoteOK?fa(counts[i]):'—'})]));
+  });
+  progress.append(el('div',{class:'vt-progress-body'},[ring,legend]));
+  const projectPanel=dashboardPanel('پروژه‌های فعال','projects','vt-projects');
+  if(!active.length)dashboardEmpty(projectPanel,unknown||!remoteOK?'اطلاعات پروژه‌ها در دسترس نیست.':'پروژه فعالی وجود ندارد.');
+  for(const p of active.slice(0,4)){
+    const done=p.items.filter(t=>t.status==='done').length,percent=p.items.length?Math.round(done/p.items.length*100):0;
+    const bar=el('span',{class:'vt-bar'},[el('i')]);bar.style.setProperty('--pct',percent+'%');
+    projectPanel.append(el('div',{class:'vt-row'},[
+      el('div',{class:'vt-row-title'},[el('button',{type:'button',text:p.title,onclick:()=>void showProject(p).catch(error=>alert(error.message))})]),
+      bar,el('span',{class:'vt-muted',text:fa(percent)+'٪'})
+    ]));
+  }
+  projectPanel.append(dashboardLink('مشاهده همه پروژه‌ها ←',()=>$('projectsOpen').click()));
+  const activity=dashboardPanel('فعالیت‌های اخیر','activity','vt-activity');
+  const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه'};
+  const events=notifications.map(n=>{
+    let payload={};try{payload=JSON.parse(n.payload)||{}}catch{}
+    const task=assigned.find(t=>String(t.id)===String(payload.task_id));
+    return {label:task&&n.kind==='task_assigned'?'ارجاع «'+task.title+'»':labels[n.kind]||'اعلان پروژه',date:stampDate(n.created_at)};
+  });
+  for(const t of personal)if(t.completedAt)events.push({label:'تکمیل '+t.title,date:stampDate(t.completedAt)});
+  for(const t of assigned)if(t.completed_at)events.push({label:'تکمیل '+t.title,date:stampDate(t.completed_at)});
+  events.sort((a,b)=>(+b.date||0)-(+a.date||0));
+  if(!events.length)dashboardEmpty(activity,'فعالیت ثبت‌شده‌ای برای نمایش نیست.');
+  for(const event of events.slice(0,4))activity.append(el('div',{class:'vt-row'},[
+    el('span',{class:'vt-row-title',text:event.label}),el('span',{class:'vt-muted',text:event.date?event.date.toLocaleDateString('fa-IR-u-ca-persian',{month:'short',day:'numeric'}):''})
+  ]));
+  activity.append(dashboardLink('مشاهده اعلان‌ها ←',()=>$('notificationsOpen').click()));
+  const week=dashboardPanel('عملکرد هفتگی','reports','vt-week');
+  const start=dayOffset(now,-((now.getDay()+1)%7));
+  const completed=all.map(t=>stampDate(t.completedAt||t.completed_at)).filter(Boolean);
+  const days=Array.from({length:7},(_,i)=>{
+    const day=dayOffset(start,i),key=localISO(day);
+    return {day,count:completed.filter(d=>localISO(d)===key).length};
+  });
+  const max=Math.max(...days.map(d=>d.count));
+  if(!max)dashboardEmpty(week,'هنوز تکمیلی در این هفته ثبت نشده است.');
+  else{
+    const chart=el('div',{class:'vt-week-chart',role:'list','aria-label':'تعداد وظایف تکمیل‌شده در روزهای هفته'});
+    for(const d of days){
+      const bar=el('i');bar.style.setProperty('--pct',Math.max(2,d.count/max*90)+'%');
+      chart.append(el('div',{class:'vt-week-day',role:'listitem','aria-label':d.day.toLocaleDateString('fa-IR',{weekday:'long'})+'، '+fa(d.count)},[
+        bar,el('span',{text:d.day.toLocaleDateString('fa-IR',{weekday:'short'})})
+      ]));
+    }
+    week.append(chart);
+  }
+  week.append(dashboardLink('مشاهده گزارش ←',()=>$('reportsOpen').click()));
+  grid.append(todayPanel,progress,projectPanel,activity,week);
+  target.replaceChildren(title,stats,...(!remoteOK?[el('p',{class:'vt-error',role:'status',text:'برخی اطلاعات دریافت نشد. دوباره تلاش کنید.'}),dashboardLink('تلاش دوباره',scheduleDashboard)]:[]),grid);
+}
 function workspace(open) {
   $('dashboard').hidden = open;
   $('workspaceHeader').hidden = !open;
@@ -55,6 +324,8 @@ function showDashboard() {
   panel.hidden = true;
   $('personalWorkspace').hidden = true;
   $('fab').hidden = true;
+  activateShell('dashboard');
+  scheduleDashboard();
 }
 function reset(title) {
   workspace(true);
@@ -62,8 +333,10 @@ function reset(title) {
   $('personalWorkspace').hidden = true;
   $('fab').hidden = true;
   panel.hidden = false;
+  panel.classList.add('vt-workspace');
   delete panel.dataset.projectView;
   panel.replaceChildren(node('h2', title));
+  const route=routeForTitle(title);if(route)activateShell(route);
   return ++view;
 }
 function showPersonal() {
@@ -73,6 +346,7 @@ function showPersonal() {
   panel.hidden = true;
   $('personalWorkspace').hidden = false;
   $('fab').hidden = $('app').hidden;
+  activateShell('tasks');
 }
 function openAssignments() {
   filter = '';
@@ -99,11 +373,16 @@ async function taskIndex(withMembers = false) {
   if (!token || previewMode) return {items:personal, projects:[], members:new Map()};
   const {projects} = await call('projects');
   const members = new Map();
-  const groups = await Promise.all(projects.map(async project => {
-    const [data, directory] = await Promise.all([
+  const unavailable=[];
+  const readable=projects.filter(project=>project.kind!=='team'&&['admin','member','viewer'].includes(project.role));
+  const groups = await Promise.all(readable.map(async project => {
+    const [tasksResult, membersResult] = await Promise.allSettled([
       call('tasks',{project_id:project.id}),
-      withMembers ? call('members',{project_id:project.id}) : null
+      withMembers ? call('members',{project_id:project.id}) : Promise.resolve(null)
     ]);
+    if(tasksResult.status!=='fulfilled'){unavailable.push(project.title);return []}
+    if(membersResult.status!=='fulfilled')unavailable.push(project.title);
+    const data=tasksResult.value, directory=membersResult.status==='fulfilled'?membersResult.value:null;
     for (const member of directory?.members || []) members.set(String(member.user_id),member.username || 'کاربر '+fa(member.user_id));
     const owners = new Map();
     for (const assignment of data.assignments) {
@@ -113,18 +392,22 @@ async function taskIndex(withMembers = false) {
     // Assigned tasks are already part of the readable project task lists.
     return data.tasks.map(task => ({...task,project,owners:owners.get(task.id)||[]}));
   }));
-  return {items:personal.concat(groups.flat()),projects,members};
+  return {items:personal.concat(groups.flat()),projects:readable,members,unavailable};
+}
+function indexWarning(unavailable){
+  return unavailable?.length?el('p',{class:'vt-error',role:'status',text:'دریافت اطلاعات برخی پروژه‌ها ممکن نشد. نتایج ممکن است ناقص باشند.'}):null;
 }
 function taskResults(target,items) {
   target.replaceChildren();
   if (!items.length) target.append(node('p','وظیفه‌ای پیدا نشد.'));
   for (const task of items) {
     const open = task.personal ? () => {showPersonal();openId=task.id;render()} : () => showProject(task.project);
-    const due = taskDeadline(task);
+    const due = task.due_at||'';
+    const reminder = task.reminderAt||'';
     const row = node('article');
-    row.className='card';
+    row.className='card workspace-result';
     row.append(button(task.title,open),node('p',[
-      task.project?.title,statusNames[task.status],due&&jalaliLabel(due.slice(0,10))
+      task.project?.title,statusNames[task.status],due?'مهلت · '+jalaliLabel(due.slice(0,10)):reminder?'یادآوری · '+jalaliLabel(reminder.slice(0,10)):''
     ].filter(Boolean).join(' · ')));
     if (task.description) row.append(node('p',task.description));
     target.append(row);
@@ -136,8 +419,9 @@ async function searchTasks() {
   const results=el('div',{'aria-live':'polite'},[node('p','در حال دریافت وظایف…')]);
   panel.append(query,results);
   query.focus();
-  const {items,projects,members}=await taskIndex(true);
+  const {items,projects,members,unavailable}=await taskIndex(true);
   if(current!==view)return;
+  const warning=indexWarning(unavailable);if(warning)results.before(warning);
   const status=select('وضعیت',[['','همهٔ وضعیت‌ها'],...Object.entries(statusNames)]);
   const assignee=select('مسئول',[['','همهٔ مسئولان'],['personal','وظایف شخصی'],...members]);
   const project=select('پروژه',[['','همهٔ فضاها'],...projects.map(item=>[item.id,item.title])]);
@@ -149,7 +433,7 @@ async function searchTasks() {
   function draw(){
     const term=key(query.value);
     taskResults(results,items.filter(task=>{
-      const deadline=taskDeadline(task);
+      const deadline=task.due_at||'';
       const matchDate=!due.value||
         due.value==='today'&&deadline.slice(0,10)===localISO(new Date())||
         due.value==='overdue'&&task.status!=='done'&&localTime(deadline)<Date.now()||
@@ -168,8 +452,9 @@ async function taskCalendar() {
   const calendar=el('section',{class:'calendar'},[node('p','در حال دریافت وظایف…')]);
   const list=el('section',{'aria-live':'polite'});
   panel.append(calendar,list);
-  const {items}=await taskIndex();
+  const {items,unavailable}=await taskIndex();
   if(current!==view)return;
+  const warning=indexWarning(unavailable);if(warning)calendar.before(warning);
   let selected=localISO(new Date()),month=jalaliMonthStart(new Date());
   function draw(){
     const parts=jalaliParts(month),days=new Map();
@@ -200,21 +485,46 @@ async function taskCalendar() {
   draw();
 }
 async function overview() {
-  const current=reset('گزارش هفتگی');
-  const {items}=await taskIndex();
+  const current=reset('گزارش‌ها');
+  const {items,unavailable}=await taskIndex();
   if(current!==view)return;
+  const warning=indexWarning(unavailable);if(warning)panel.append(warning);
   const now=new Date(),start=dayOffset(now,-((now.getDay()+1)%7)),next=dayOffset(start,7),end=dayOffset(next,7);
   const completed=items.filter(task=>{
     const stamp=task.completedAt||(task.completed_at ? task.completed_at.replace(' ','T')+'Z' : '');
     const timestamp=+new Date(stamp);
     return task.status==='done'&&timestamp>=+start&&timestamp<+next;
   }).length;
-  const overdue=items.filter(task=>task.status!=='done'&&localTime(taskDeadline(task))<+now).length;
+  const overdue=items.filter(task=>task.status!=='done'&&localTime(task.due_at)<+now).length;
   const upcoming=items.filter(task=>{
-    const timestamp=localTime(taskDeadline(task));
+    const timestamp=localTime(task.due_at);
     return task.status!=='done'&&timestamp>=+next&&timestamp<+end;
   }).length;
-  panel.append(node('p','تکمیل‌شده در این هفته: '+fa(completed)),node('p','عقب‌افتاده: '+fa(overdue)),node('p','موعد هفتهٔ آینده: '+fa(upcoming)));
+  panel.append(node('p','نمای کلی عملکرد وظایف در هفتهٔ جاری'));
+  panel.append(workspaceStats([['تکمیل‌شده این هفته',completed],['عقب‌افتاده',overdue],['موعد هفتهٔ آینده',upcoming]]));
+  const days=Array.from({length:7},(_,i)=>{
+    const day=dayOffset(start,i), key=localISO(day);
+    const count=items.filter(task=>{
+      if(task.status!=='done')return false;
+      const stamp=stampDate(task.completedAt||(task.completed_at?task.completed_at.replace(' ','T')+'Z':''));
+      return stamp&&localISO(stamp)===key;
+    }).length;
+    return {day,count};
+  });
+  const max=Math.max(1,...days.map(d=>d.count));
+  const chart=el('div',{class:'vt-week-chart',role:'list','aria-label':'تکمیل وظایف در روزهای هفته'});
+  for(const d of days){
+    const bar=el('i');bar.style.setProperty('--pct',Math.max(2,d.count/max*90)+'%');
+    chart.append(el('div',{class:'vt-week-day',role:'listitem','aria-label':d.day.toLocaleDateString('fa-IR',{weekday:'long'})+'، '+fa(d.count)},[
+      bar,el('span',{text:d.day.toLocaleDateString('fa-IR',{weekday:'short'})})
+    ]));
+  }
+  panel.append(el('section',{class:'workspace-section'},[node('h3','عملکرد هفتگی'),chart]));
+}
+function workspaceStats(values){
+  return el('div',{class:'workspace-stats'},values.map(([label,value])=>
+    el('div',{class:'workspace-stat'},[node('strong',fa(value)),node('span',label)])
+  ));
 }
 const teamPermissions = ['مدیریت اعضا','تغییر نقش','ایجاد پروژه','ویرایش پروژه','بایگانی پروژه','ارجاع وظایف','ویرایش وظایف دیگران','تکمیل وظایف','ثبت نظر','افزودن پیوست','مشاهده'];
 async function teamManagement() {
@@ -222,7 +532,8 @@ async function teamManagement() {
   const {projects}=await call('projects');
   if(current!==view)return;
   const teams=projects.filter(p=>p.kind==='team');
-  panel.append(button('ایجاد تیم',async()=>{
+  const actions=el('div',{class:'project-actions'});
+  actions.append(button('ایجاد تیم',async()=>{
     const title=prompt('نام تیم');
     if(!title?.trim())return;
     const {id}=await call('create_project',{title,kind:'team'});
@@ -243,14 +554,17 @@ async function teamManagement() {
     }
     if(activity.length){panel.append(node('h3','تاریخچه فضای کاری'));for(const a of activity)panel.append(node('p',a.created_at+' · '+a.actor_id+' · '+a.action+' · '+a.entity_id));}
   }),button('نقش‌ها و دسترسی‌ها',()=>teamRolesHome(teams)),button('تاریخچه فعالیت‌ها',()=>teamRolesHome(teams,true)));
+  panel.append(actions);
   panel.append(node('h3','تیم‌ها'));
   if(!teams.length)panel.append(node('p','تیمی ثبت نشده است.'));
+  const list=el('div',{class:'workspace-list'});
   for(const team of teams){
     const item=button(team.title+(Number(team.team_archived)?' · بایگانی‌شده':''),()=>teamPage(team,'overview'));
     item.prepend(projectIcon(['people','code','design','briefcase','star'].includes(team.team_icon)?team.team_icon:'people'));
     if(/^#[0-9a-f]{6}$/i.test(team.team_color||''))item.style.borderColor=team.team_color;
-    panel.append(item);
+    list.append(item);
   }
+  panel.append(list);
 }
 async function teamRolesHome(teams,log=false) {
   reset(log?'تاریخچه فعالیت‌ها':'نقش‌ها و دسترسی‌ها');
@@ -262,10 +576,23 @@ async function teamPage(team,section) {
   const data=await call('team_detail',{team_id:team.id});
   if(current!==view)return;
   const id=team.id, go=s=>teamPage(team,s);
-  panel.append(button('بازگشت به مدیریت تیم',teamManagement));
-  for(const [key,label] of [['overview','نمای کلی'],['members','اعضا'],['projects','پروژه‌ها'],['settings','تنظیمات'],['roles','نقش‌ها'],['activity','تاریخچه']])
-    panel.append(button(label,()=>go(key)));
-  if(section==='overview')panel.append(node('h3',team.title),node('p','مدیر: '+data.team.manager_id),node('p','اعضا: '+fa(data.members.length)+' · پروژه‌ها: '+fa(data.projects.length)),node('p',Number(data.team.archived)?'بایگانی‌شده':'فعال'));
+  const navigation=el('div',{class:'project-actions workspace-tabs'});
+  navigation.append(button('بازگشت به مدیریت تیم',teamManagement));
+  for(const [key,label] of [['overview','نمای کلی'],['members','اعضا'],['projects','پروژه‌ها'],['settings','تنظیمات'],['roles','نقش‌ها'],['activity','تاریخچه']]){
+    const tab=button(label,()=>go(key));
+    tab.setAttribute('aria-current',key===section?'page':'false');
+    navigation.append(tab);
+  }
+  panel.append(navigation);
+  if(section==='overview'){
+    const manager=data.members.find(member=>String(member.user_id)===String(data.team.manager_id));
+    panel.append(
+      workspaceStats([['اعضا',data.members.length],['پروژه‌ها',data.projects.length]]),
+      el('section',{class:'workspace-section'},[node('h3','نمای کلی تیم'),
+        node('p','مدیر: '+(manager?.username||fa(data.team.manager_id))),
+        node('p',Number(data.team.archived)?'بایگانی‌شده':'فعال')])
+    );
+  }
   if(section==='members'){
     const role=select('نقش',data.roles.filter(r=>r.role_name!=='Team Manager').map(r=>[r.role_name,r.role_name]));
     if(Number(data.permissions)&1)panel.append(role,button('افزودن عضو',async()=>{
@@ -704,8 +1031,10 @@ async function projectHome() {
       card.dataset.priority=priority;
       card.title='اولویت '+projectPriorities[priority];
       card.setAttribute('aria-label',[project.title,date,card.title].filter(Boolean).join('، '));
-      card.append(node('strong',project.title));
-      if(date)card.append(node('span',date));
+      const details=el('span',{class:'workspace-card-details'},[node('strong',project.title)]);
+      const meta=[project.category,date].filter(Boolean).join(' · ');
+      if(meta)details.append(node('small',meta));
+      card.append(el('span',{class:'workspace-icon','aria-hidden':'true'},[shellIcon('projects')]),details,priorityDot(priority));
       return card;
     });
     list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
@@ -730,6 +1059,7 @@ function statusControl(task, refresh) {
   return row;
 }
 async function showProject(project) {
+  if(project.kind==='project')activateShell('projects');
   const current = reset(project.title);
   const isProject = project.kind === 'project';
   if (isProject) panel.dataset.projectView = 'detail';
@@ -764,6 +1094,7 @@ async function showProject(project) {
   if (isProject) panel.append(navigation);
   const actionButton = isProject ? projectButton : button;
   navigation.append(actionButton('بازگشت به ' + workspaceNames[project.kind], () => home(project.kind)));
+  if(isProject&&admin)navigation.append(projectButton('اعضا و دسترسی',()=>manage(project,members,name)));
   if(!isProject&&project.due_at)panel.append(node('p','مهلت: '+fa(project.due_at.slice(0,10))));
   if(isProject&&project.attachment_name)panel.append(projectButton('دریافت پیوست · '+project.attachment_name,()=>downloadProjectFile(project_id)));
   if(isProject&&access.archived)panel.append(node('p','پروژه بایگانی شده است.'));
@@ -782,12 +1113,18 @@ async function showProject(project) {
   }
   if(isProject&&!access.archived&&!project.attachment_name&&(Number(access.permissions)&512)){
     const file=el('input',{type:'file','aria-label':'پیوست پروژه'});
-    panel.append(file,projectButton('افزودن پیوست',async()=>{
+    file.hidden=true;
+    const filename=el('span',{class:'vt-muted','aria-live':'polite',text:'فایلی انتخاب نشده است'});
+    const choose=projectButton('انتخاب پیوست',()=>file.click());
+    const upload=projectButton('افزودن پیوست',async()=>{
       if(!file.files[0])return;
       const attachment=await encodeProjectFile(file.files[0]);
       await call('project_upload',{project_id,attachment});
       await showProject({...project,attachment_name:attachment.name});
-    }));
+    });
+    upload.disabled=true;
+    file.onchange=()=>{filename.textContent=file.files[0]?.name||'فایلی انتخاب نشده است';upload.disabled=!file.files[0]};
+    panel.append(el('div',{class:'project-actions'},[file,choose,filename,upload]));
   }
   if(canEdit&&!admin)navigation.append(projectButton('مرحلهٔ جدید',()=>{
     const title=el('input',{type:'text','aria-label':'عنوان مرحله',maxlength:'190'});
@@ -856,7 +1193,14 @@ async function showProject(project) {
   const stageList=el('section',{class:'project-stage-table','aria-label':'مراحل پروژه'});
   if (isProject) {
     const meter = el('progress',{value:percentage,max:100,'aria-label':'پیشرفت پروژه'});
-    panel.querySelector('h2').after(el('div',{class:'project-progress'},[progress,meter]));
+    const ring=el('div',{class:'project-overview-ring','aria-hidden':'true'},[node('strong',fa(percentage)+'٪')]);
+    ring.style.setProperty('--pct',percentage+'%');
+    const details=el('div',{class:'project-overview-details'},[
+      node('h3','نمای کلی پروژه'),node('p',access.archived?'بایگانی‌شده':'فعال'),
+      ...(project.category?[node('p','دسته‌بندی · '+project.category)]:[]),
+      ...(project.due_at?[node('p','مهلت · '+projectDateLabel(project.due_at))]:[])
+    ]);
+    panel.querySelector('h2').after(el('div',{class:'project-progress project-overview'},[ring,details,progress,meter]));
     stageList.append(node('h3','مراحل پروژه'));
     if(!tasks.length)stageList.append(node('p','هنوز مرحله‌ای برای این پروژه ثبت نشده است.'));
     else stageList.append(el('div',{class:'project-stage-columns project-stage-head'},['عنوان مرحله','مسئول','اولویت','پذیرش و زمان','ویرایش و کامنت'].map(text=>node('strong',text))));
@@ -1061,6 +1405,7 @@ async function showNotifications() {
   const current = reset('اعلان‌ها');
   const result = await call('notifications');
   if (current !== view) return;
+  updateNotificationBadge(result.notifications);
   const labels = {
     project_invite: 'دعوت‌نامهٔ جدید پروژه',
     task_assigned: 'وظیفهٔ جدید به شما ارجاع شد',
@@ -1080,6 +1425,9 @@ async function showNotifications() {
   }
 }
 function sessionChanged() {
+  ++dashboardRequest;
+  $('dashboard').replaceChildren();
+  updateNotificationBadge([]);
   showDashboard();
   refreshAssigned();
   if (linkToken() && token && !previewMode) launch.click();
@@ -1091,8 +1439,11 @@ personal.onclick = () => {
 };
 $('dashboardBack').onclick = showDashboard;
 $('accountOpen').onclick = () => {
-  reset('حساب کاربری');
-  panel.append(node('p', email || 'پیش‌نمایش'));
+  reset('تنظیمات');
+  panel.append(node('p','مدیریت حساب کاربری و ظاهر برنامه'));
+  const profile=el('section',{class:'workspace-section'},[
+    node('h3','حساب کاربری'),node('p',email||'پیش‌نمایش')
+  ]);
   const theme = select('پوسته', [['','پیش‌فرض دستگاه'],['dark','تاریک'],['light','روشن']]);
   theme.value = document.documentElement.dataset.theme || '';
   theme.onchange = () => {
@@ -1100,7 +1451,13 @@ $('accountOpen').onclick = () => {
     else delete document.documentElement.dataset.theme;
     lset('viratask-theme', theme.value);
   };
-  panel.append(theme);
+  const appearance=el('section',{class:'workspace-section'},[
+    node('h3','ظاهر و نمایش'),el('label',{},[node('span','پوسته'),theme])
+  ]);
+  const session=el('section',{class:'workspace-section'},[
+    node('h3','نشست کاربری'),button('خروج از حساب',()=>$('bOut').click())
+  ]);
+  panel.append(profile,appearance,session);
 };
 const savedTheme = lget('viratask-theme');
 if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.dataset.theme = savedTheme;
@@ -1114,5 +1471,6 @@ notifications.onclick = openWorkspace('اعلان‌ها', showNotifications);
 document.addEventListener('viratask-session', sessionChanged);
 window.addEventListener('online', refreshAssigned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });
+initShell();
 sessionChanged();
 })();

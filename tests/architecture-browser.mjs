@@ -1,5 +1,5 @@
 import {createServer} from 'node:http';
-import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {readFile, mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -10,19 +10,50 @@ import assert from 'node:assert/strict';
 const root = resolve(import.meta.dirname, '..');
 const assets = new Map([
   ['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']],
+  ['/ui-v2.css', ['ui-v2.css', 'text/css']],
   ['/projects-ui.js', ['projects-ui.js', 'text/javascript']], ['/support-ui.js', ['support-ui.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']], ['/manifest.json', ['manifest.json', 'application/json']],
   ...['viratask-logo.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']
     .map(name => ['/icons/'+name, ['icons/'+name, 'image/png']])
 ]);
+// Read-only synthetic responses for checking workspace layouts without a database.
+const project={id:1,title:'پروژه آزمایشی',kind:'project',role:'admin',priority:'normal',category:'طراحی'};
+const team={id:2,title:'تیم آزمایشی',kind:'team',role:'viewer',team_icon:'people'};
+const fixtureTask={id:10,title:'مرحله آزمایشی',status:'todo',priority:'normal',due_at:'2030-01-01 23:59:59'};
+const fixtureMember={user_id:1,username:'مدیر آزمایشی',role:'admin',active:1};
+let failProjectTasks=false;
+const fixtures={
+  v2_projects:{projects:[project,team]},
+  v2_tasks:{tasks:[fixtureTask],dependencies:[],assignments:[],pending_assignments:[],declined_assignments:[]},
+  v2_members:{members:[fixtureMember]},
+  v2_project_access:{permissions:1023,archived:false},
+  v2_project_invitations:{invitations:[]},
+  v2_team_detail:{team:{id:2,manager_id:1,archived:0},members:[fixtureMember],projects:[project],roles:[],activity:[],permissions:0,current_user_id:1}
+};
 const server = createServer(async (req, res) => {
-  const asset = assets.get(new URL(req.url, 'http://localhost').pathname);
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/api.php'&&req.method==='POST'){
+    try {
+      let body='';
+      for await(const chunk of req){body+=chunk;if(body.length>65536)throw Error('Request too large');}
+      const {action,project_id}=JSON.parse(body);
+      if((action==='v2_tasks'&&failProjectTasks)||(['v2_tasks','v2_members'].includes(action)&&project_id===2)){
+        res.writeHead(403).end('{}');return;
+      }
+      if(!Object.hasOwn(fixtures,action)){res.writeHead(404).end('{}');return;}
+      res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(fixtures[action]));
+    } catch {res.writeHead(400).end('{}');}
+    return;
+  }
+  const asset = assets.get(pathname);
   if (!asset || req.method !== 'GET') { res.writeHead(404).end(); return; }
-  try { res.writeHead(200, {'Content-Type':asset[1]}); res.end(await readFile(join(root, asset[0]))); }
+  try { const body=await readFile(join(root, asset[0])); res.writeHead(200, {'Content-Type':asset[1]}); res.end(body); }
   catch { res.writeHead(404).end(); }
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
 const url = `http://127.0.0.1:${server.address().port}/`;
+const reviewOutput=process.env.UI_REVIEW_OUTPUT;
+if(reviewOutput)await mkdir(reviewOutput,{recursive:true});
 const profile = await mkdtemp(join(tmpdir(), 'viratask-review-'));
 const browser = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
   '--headless=new','--disable-gpu','--no-first-run','--disable-background-networking',
@@ -31,7 +62,7 @@ const browser = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome
 let ws, browserError;
 browser.on('error', error => { browserError = error; });
 async function until(fn, label) {
-  for (let i=0; i<100; i++) {
+  for (let i=0; i<150; i++) {
     if (browserError) throw browserError;
     try { const result=await fn(); if (result) return result; } catch {}
     await delay(100);
@@ -58,7 +89,7 @@ try {
       pending.set(id,{ok,fail,timer}); ws.send(JSON.stringify({id,method,params,sessionId}));
     });
   }
-  for (const [width,height,mobile] of [[1440,900,false],[390,844,true]]) {
+  for (const [width,height,mobile] of [[1440,900,false],[1024,768,false],[768,1024,true],[390,844,true],[360,800,true]]) {
     const {targetId}=await command('Target.createTarget',{url:'about:blank'});
     const {sessionId}=await command('Target.attachToTarget',{targetId,flatten:true});
     const call=(method,params) => command(method,params,sessionId);
@@ -67,7 +98,14 @@ try {
       if (result.exceptionDetails) throw Error(result.exceptionDetails.text);
       return result.result.value;
     };
+    const screenshot=async name=>{
+      if(!reviewOutput||![1440,390].includes(width))return;
+      const {data}=await call('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+      await writeFile(join(reviewOutput,`${name}-${width}.png`),Buffer.from(data,'base64'));
+    };
     await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable');
+    await call('Storage.clearDataForOrigin',{origin:new URL(url).origin,storageTypes:'all'});
+    await call('Network.setBlockedURLs',{urls:['https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']});
     await call('Network.setCacheDisabled',{cacheDisabled:true});
     await call('Network.setBypassServiceWorker',{bypass:true});
     await call('Emulation.setDeviceMetricsOverride',{width,height,mobile,deviceScaleFactor:1});
@@ -77,7 +115,12 @@ try {
       new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)reviewMetrics.cls+=e.value}).observe({type:'layout-shift',buffered:true});
     `});
     await call('Page.navigate',{url});
-    await until(() => evaluate("document.readyState==='complete' && !!document.querySelector('#bPreview')"), 'page load');
+    const loaded=()=>evaluate("document.readyState==='complete' && !!document.querySelector('#bPreview')");
+    try { await until(loaded,'page load'); }
+    catch {
+      await call('Page.navigate',{url:url+'?retry='+width});
+      await until(loaded,'page load after retry');
+    }
     await delay(300);
     const initial=await evaluate(`({lcp:Math.round(reviewMetrics.lcp),cls:+reviewMetrics.cls.toFixed(3),
       load:Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd),
@@ -87,7 +130,70 @@ try {
     await delay(350);
     const layout=await evaluate(`({width:innerWidth,scroll:document.documentElement.scrollWidth,dir:document.documentElement.dir})`);
     assert.equal(layout.dir,'rtl'); assert.ok(layout.scroll<=layout.width,JSON.stringify(layout));
-    console.log(JSON.stringify({viewport:width, ...initial, ...layout}));
+    await screenshot('dashboard');
+    await evaluate("document.querySelector('#personalOpen').click()");
+    await until(() => evaluate("!document.querySelector('#personalWorkspace').hidden"), 'personal tasks');
+    await delay(250);
+    const tasks=await evaluate(`({tabs:document.querySelectorAll('#personalWorkspace .tab').length,
+      groups:document.querySelectorAll('#personalWorkspace .task-group').length,
+      checks:document.querySelectorAll('#personalWorkspace .task-check input').length,
+      width:innerWidth,scroll:document.documentElement.scrollWidth})`);
+    assert.equal(tasks.tabs,4); assert.equal(tasks.groups,3); assert.ok(tasks.checks>=6,JSON.stringify(tasks));
+    assert.ok(tasks.scroll<=tasks.width,JSON.stringify(tasks));
+    await screenshot('tasks');
+    await evaluate("document.querySelector('#personalWorkspace .task-check input').click()");
+    await evaluate("document.querySelector('#fab').click()");
+    await until(() => evaluate("!document.querySelector('#sheet').hidden"), 'create task sheet');
+    await evaluate("document.querySelector('#sheet .task-title-input').focus()");
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#sheet .task-title-input')).outlineStyle"),'solid');
+    await screenshot('task-sheet');
+    await evaluate(`(()=>{const input=document.querySelector('#sheet .task-title-input');
+      input.value='وظیفه آزمایشی';input.dispatchEvent(new Event('input',{bubbles:true}));
+      document.querySelector('#sheet .sheet-actions .primary').click()})()`);
+    await until(() => evaluate("document.querySelector('#personalWorkspace .board').textContent.includes('وظیفه آزمایشی')"), 'created task');
+    await evaluate("document.querySelector('#accountOpen').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-section')"), 'settings');
+    await delay(250);
+    const settings=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth})");
+    assert.ok(settings.scroll<=settings.width,JSON.stringify(settings));
+    await evaluate("(()=>{const s=document.querySelector('#projectWorkspace select');s.value='light';s.dispatchEvent(new Event('change'))})()");
+    assert.equal(await evaluate("document.documentElement.dataset.theme"),'light');
+    await evaluate("(()=>{const s=document.querySelector('#projectWorkspace select');s.value='';s.dispatchEvent(new Event('change'))})()");
+    await screenshot('settings');
+    await evaluate("document.querySelector('#reportsOpen').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-stats')"), 'reports');
+    await delay(250);
+    await screenshot('reports');
+    await evaluate("previewMode=false; token='synthetic-ui-fixture'; document.querySelector('#projectsOpen').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .project-card')"), 'project list');
+    await delay(250);
+    await screenshot('projects');
+    await evaluate("document.querySelector('#projectWorkspace .project-card').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .project-progress')"), 'project detail');
+    await delay(250);
+    await screenshot('project-detail');
+    await evaluate("[...document.querySelectorAll('#projectWorkspace button')].find(b=>b.textContent==='اعضا و دسترسی').click()");
+    await until(() => evaluate("document.querySelector('#projectWorkspace h2')?.textContent==='دعوت و دسترسی اعضا'"), 'project members');
+    await evaluate("document.querySelector('#teamOpen').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-list button')"), 'team list');
+    await delay(250);
+    await screenshot('teams');
+    await evaluate("document.querySelector('#projectWorkspace .workspace-list button').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-stats')"), 'team overview');
+    await delay(250);
+    await screenshot('team-detail');
+    const workspace=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth})");
+    assert.ok(workspace.scroll<=workspace.width,JSON.stringify(workspace));
+    await evaluate("document.querySelector('#taskSearch').click()");
+    await until(() => evaluate("document.querySelector('#projectWorkspace').textContent.includes('مرحله آزمایشی')"), 'task search');
+    assert.equal(await evaluate("!!document.querySelector('#projectWorkspace [role=status].vt-error')"),false);
+    await evaluate("document.querySelector('#taskCalendar').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace .cal-grid')"), 'calendar');
+    failProjectTasks=true;
+    await evaluate("document.querySelector('#reportsOpen').click()");
+    await until(() => evaluate("!!document.querySelector('#projectWorkspace [role=status].vt-error')"), 'partial results warning');
+    failProjectTasks=false;
+    console.log(JSON.stringify({viewport:width, ...initial, ...layout, tasks, settings}));
     await command('Target.closeTarget',{targetId});
   }
 } finally {
