@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-auth-version';
+var CACHE = 'my-tasks-v2-team-management';
 var FILES = ['./', './index.html', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
