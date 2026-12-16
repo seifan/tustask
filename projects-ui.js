@@ -222,9 +222,9 @@ async function drawDashboard(){
   const grid=el('div',{class:'vt-dash-grid'});
   const todayPanel=dashboardPanel('وظایف امروز','tasks','vt-today');
   todayPanel.querySelector('h2').append(el('span',{class:'vt-muted',text:'('+fa(dueToday.length)+' مورد)'}));
-  const todayList=dueToday.slice().sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')).slice(0,3);
+  const todayList=dueToday.slice().sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')).slice(0,5);
   if(!todayList.length)dashboardEmpty(todayPanel,remoteOK?'برای امروز وظیفه‌ای ثبت نشده است.':'دریافت همه اطلاعات ممکن نشد.');
-  for(const t of todayList){
+  for(const [index,t] of todayList.entries()){
     const check=el('input',{type:'checkbox','aria-label':'تکمیل '+t.title});check.checked=t.status==='done';
     check.onchange=async()=>{
       check.disabled=true;
@@ -241,7 +241,7 @@ async function drawDashboard(){
       if(p)void showProject(p).catch(error=>alert(error.message));
     };
     const priority=t.priority||(Number(t.pri)===2?'urgent':Number(t.pri)===1?'important':'normal');
-    const row=el('div',{class:'vt-row'},[check,
+    const row=el('div',{class:index<3?'vt-row':'vt-row vt-today-desktop-only'},[check,
       el('div',{class:'vt-row-title'},[el('button',{type:'button',text:t.title,onclick:open})]),
       el('span',{class:'vt-pill',text:t.personal?(t.cat||'شخصی'):(t.project_title||'پروژه')}),
       el('span',{class:'vt-pill','data-priority':priority,text:({urgent:'بالا',important:'متوسط',normal:'عادی'})[priority]||'عادی'})
