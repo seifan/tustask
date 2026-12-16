@@ -89,13 +89,23 @@ try {
   if ($act === 'save') {
     $uid = auth($db, $in);
     if (!isset($in['data']) || !is_array($in['data'])) out(['error' => 'bad_request'], 400);
+    if (!isset($in['rev']) || !is_int($in['rev']) || $in['rev'] < 0) out(['error' => 'revision_required'], 400);
     $body = json_encode($in['data'], JSON_UNESCAPED_UNICODE);
     if (strlen($body) > 2000000) out(['error' => 'too_big'], 413);
     $db->beginTransaction();
-    $db->prepare('INSERT INTO userdata(user_id, body, rev) VALUES(?, ?, 1) ON DUPLICATE KEY UPDATE body = VALUES(body), rev = rev + 1')->execute([$uid, $body]);
+    // Lock the user row so the first save is serialized too, even without userdata.
+    $s = $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE'); $s->execute([$uid]);
+    if (!$s->fetchColumn()) out(['error' => 'auth'], 401);
+    $s = $db->prepare('SELECT body, rev FROM userdata WHERE user_id = ? FOR UPDATE'); $s->execute([$uid]);
+    $current = $s->fetch(PDO::FETCH_ASSOC);
+    $rev = $current ? (int)$current['rev'] : 0;
+    if ($in['rev'] !== $rev) out(['error' => 'conflict', 'rev' => $rev,
+      'data' => $current ? json_decode($current['body'], true) : null], 409);
+    if ($current) $db->prepare('UPDATE userdata SET body = ?, rev = ? WHERE user_id = ?')->execute([$body, $rev + 1, $uid]);
+    else $db->prepare('INSERT INTO userdata(user_id, body, rev) VALUES(?, ?, 1)')->execute([$uid, $body]);
     if (reminderPushKey()) reminderSync($db, $uid, $in['data']);
     $db->commit();
-    out(['ok' => true]);
+    out(['ok' => true, 'rev' => $rev + 1]);
   }
   if ($act === 'logout') {
     auth($db, $in);

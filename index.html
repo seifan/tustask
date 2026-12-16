@@ -535,7 +535,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
   </section>
   <div id="personalWorkspace">
   <div class="personal-heading">
-    <div><h2>وظایف من</h2><p>برنامه‌ریزی و پیگیری وظایف شخصی و ارجاعی شما</p><span class="server-light" id="st" role="status"><span>ارتباط با سرور برقرار نیست</span></span></div>
+<div><h2>وظایف من</h2><p>برنامه‌ریزی و پیگیری وظایف شخصی و ارجاعی شما</p><span class="server-light" id="st" role="status"><span>ارتباط با سرور برقرار نیست</span></span><button type="button" id="syncRetry" class="sync-retry" hidden>بررسی تعارض همگام‌سازی</button></div>
     <div class="personal-actions">
       <button type="button" class="personal-search" aria-label="جست‌وجوی وظایف" title="جست‌وجوی وظایف" onclick="$('taskSearch').click()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
       <button class="fab" id="fab" aria-label="افزودن وظیفهٔ شخصی" title="افزودن وظیفهٔ شخصی" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>ایجاد وظیفه</span></button>
@@ -560,7 +560,23 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 </main>
 
 <div class="ov" id="sheet" hidden></div>
+<style>
+.sync-retry{margin:6px;padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+.sync-dialog{direction:rtl;width:min(680px,calc(100% - 24px));max-height:85dvh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px}
+.sync-dialog::backdrop{background:#0008}.sync-dialog h2,.sync-dialog h3{margin:0 0 8px}
+.sync-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 18px}
+.sync-side{border:1px solid var(--line);border-radius:8px;padding:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.sync-actions{display:flex;flex-wrap:wrap;gap:8px}.sync-actions button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+@media(max-width:480px){.sync-pair{grid-template-columns:1fr}.sync-actions button{flex:1 1 100%}}
+</style>
+<dialog id="syncDialog" class="sync-dialog" aria-labelledby="syncTitle" aria-describedby="syncHelp">
+  <h2 id="syncTitle">تعارض همگام‌سازی</h2>
+  <p id="syncHelp">این موارد در دو دستگاه تغییر کرده‌اند. نسخهٔ مورد نظر را برای همهٔ موارد متعارض انتخاب کن. سایر تغییرات ادغام می‌شوند.</p>
+  <div id="syncDifferences"></div>
+  <div class="sync-actions"><button type="button" data-sync-choice="local">نسخهٔ محلی</button><button type="button" data-sync-choice="remote">نسخهٔ سرور</button><button type="button" data-sync-choice="later">بعداً</button></div>
+</dialog>
 <dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
+<script src="personal-sync.js"></script>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -597,6 +613,15 @@ function packedTasks(){
 }
 var tasks=[];try{tasks=norm(JSON.parse(lget(K))||[])}catch(e){tasks=[]}
 var token=lget(TK),email=lget(EK),dirty=lget(DK)==='1',timer=null,previewMode=false;
+var BK='my-tasks-sync-state:',syncBase=null,editSeq=0,conflictBlocked=false,retryWhenVisible=false;
+function syncKey(){return BK+encodeURIComponent(email||'')}
+function restoreSync(){try{
+  var storedState=JSON.parse(lget(syncKey()));
+  if(storedState&&storedState.owner===email&&Array.isArray(storedState.local)){
+    tasks=norm(storedState.local);dirty=storedState.dirty===true;syncBase=storedState.base||null;
+  }
+}catch(e){}}
+if(token)restoreSync();
   var filter='',focus='all',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
 var ERR={bad_login:'نام کاربری یا رمز اشتباه است',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور'};
@@ -625,43 +650,145 @@ function api(action,extra){
 }
 function save(flush){
   if(previewMode){lset(PK,JSON.stringify(packedTasks()));return}
-  lset(K,JSON.stringify(packedTasks()));dirty=true;lset(DK,'1');
+  editSeq++;
+  dirty=true;persistSync();
   clearTimeout(timer);
   if(flush===true)push();else timer=setTimeout(push,600);
 }
+function persistSync(){
+  var local=packedTasks();
+  // Keep the baseline and its matching local document together across reloads.
+  ldel(K);
+  try{
+    localStorage.setItem(syncKey(),JSON.stringify({owner:email,base:syncBase,local:local,dirty:dirty}));
+    ldel(DK);
+  }catch(e){
+    // Keep the local copy even if there is no room for the baseline.
+    try{
+      localStorage.setItem(syncKey(),JSON.stringify({owner:email,base:null,local:local,dirty:dirty}));
+      ldel(DK);return;
+    }catch(ignore){}
+    ldel(syncKey());lset(K,JSON.stringify(local));
+    if(dirty)lset(DK,'1');else ldel(DK);
+  }
+}
+function normalizedSnapshot(data){
+  var previous=categoryList;
+  var copy=JSON.parse(JSON.stringify(Array.isArray(data)?data:[]));
+  var items=norm(copy), result=items.concat([{_viratasksMeta:true,categories:categoryList.slice()}]);
+  categoryList=previous;return result;
+}
+function rememberBase(rev,data){
+  syncBase={rev:rev,data:normalizedSnapshot(data)};
+}
+function setSyncBlocked(blocked){
+  conflictBlocked=blocked;$('syncRetry').hidden=!blocked;
+}
+function reviewSync(differences,whole){
+  var dialog=$('syncDialog'),list=$('syncDifferences');
+  list.replaceChildren();
+  $('syncHelp').textContent=whole?'نسخهٔ پایه در دسترس نیست. یکی از دو فهرست را انتخاب کن.':'نسخهٔ مورد نظر را برای همهٔ موارد متعارض انتخاب کن. سایر تغییرات ادغام می‌شوند.';
+  function describe(value){
+    if(value===undefined||value===null)return 'حذف شده';
+    if(Array.isArray(value))return value.map(describe).join('\n\n')||'فهرست خالی';
+    if(value._viratasksMeta)return 'دسته‌ها: '+(value.categories||[]).join('، ');
+    var labels={title:'عنوان',cat:'دسته',status:'وضعیت',pri:'اولویت',description:'توضیحات',reminderAt:'یادآوری',repeat:'تکرار'};
+    var status={todo:'در انتظار',doing:'در حال انجام',done:'انجام شده'};
+    var lines=Object.keys(labels).filter(function(k){return value[k]!==undefined&&value[k]!==''}).map(function(k){
+      var v=k==='status'?(status[value[k]]||value[k]):k==='pri'?(PRI[value[k]]||value[k]):value[k];
+      return labels[k]+': '+v;
+    });
+    if(Array.isArray(value.steps)&&value.steps.length)lines.push('مراحل: '+value.steps.map(function(s){return (s.done?'✓ ':'○ ')+s.text}).join('، '));
+    return lines.join('\n')||'بدون عنوان';
+  }
+  differences.forEach(function(pair,i){
+    var section=el('section',{},[el('h3',{text:'مورد '+fa(i+1)})]),row=el('div',{class:'sync-pair'});
+    [['نسخهٔ محلی',pair.local],['نسخهٔ سرور',pair.remote]].forEach(function(side){
+      row.appendChild(el('div',{class:'sync-side'},[el('strong',{text:side[0]}),el('div',{text:describe(side[1])})]));
+    });section.appendChild(row);list.appendChild(section);
+  });
+  return new Promise(function(resolve){
+    dialog.returnValue='later';
+    dialog.addEventListener('close',function(){resolve(dialog.returnValue)},{once:true});
+    try{dialog.showModal()}catch(e){resolve('later')}
+  });
+}
+document.querySelectorAll('[data-sync-choice]').forEach(function(button){
+  button.addEventListener('click',function(){$('syncDialog').close(button.dataset.syncChoice)});
+});
+$('syncRetry').addEventListener('click',function(){setSyncBlocked(false);push()});
+async function reconcile(rev,data,session){
+  var remote=normalizedSnapshot(data),local=packedTasks(),merged;
+  if(ViraPersonalSync.equal(local,remote)){
+    rememberBase(rev,remote);dirty=false;persistSync();return false;
+  }
+  if(!syncBase&&rev===0){rememberBase(rev,remote);persistSync();return true}
+  merged=syncBase?ViraPersonalSync.merge(syncBase.data,local,remote):{conflicts:1};
+  if(merged.conflicts){
+    if(document.hidden){retryWhenVisible=true;setSyncBlocked(true);return false}
+    var choice=await reviewSync(merged.differences||[{local:local,remote:remote}],!syncBase||merged.whole);
+    if(token!==session||previewMode)return false;
+    if(!ViraPersonalSync.equal(local,packedTasks())){setTimeout(push,0);return false}
+    if(choice!=='local'&&choice!=='remote'){setSyncBlocked(true);return false}
+    var prefer=choice;
+    merged=syncBase?ViraPersonalSync.merge(syncBase.data,local,remote,prefer):{data:prefer==='remote'?remote:local};
+  }
+  rememberBase(rev,remote);
+  tasks=norm(JSON.parse(JSON.stringify(merged.data)));
+  dirty=true;persistSync();render();
+  return true;
+}
 function push(){
-  if(previewMode||!token)return Promise.resolve();
+  if(previewMode||!token||conflictBlocked)return Promise.resolve();
   var session=token;
-  var snap=JSON.stringify(packedTasks());
-  var operation=function(){
-    if(token!==session||previewMode)return;
-    return api('save',{data:JSON.parse(snap)}).then(function(r){
+  var operation=async function(){
+    if(token!==session||previewMode||!dirty||conflictBlocked)return;
+    try{
+      if(!syncBase){
+        var initial=await api('load');
+        if(token!==session||previewMode)return;
+        if(initial.status===401){logout(true);return}
+        if(!initial.ok||!Number.isInteger(initial.j.rev))return;
+        if(!await reconcile(initial.j.rev,initial.j.data,session))return;
+      }
+      var snap=JSON.stringify(packedTasks()),rev=syncBase.rev;
+      var r=await api('save',{data:JSON.parse(snap),rev:rev});
       if(token!==session||previewMode)return;
       if(r.status===401){logout(true);return}
-      if(r.ok&&JSON.stringify(packedTasks())===snap){dirty=false;ldel(DK)}
-    }).catch(function(){/* Unsaved changes remain queued locally. */});
+      if(r.status===409&&r.j.error==='conflict'&&Number.isInteger(r.j.rev)){
+        if(await reconcile(r.j.rev,r.j.data,session))setTimeout(push,0);
+      }else if(r.ok&&Number.isInteger(r.j.rev)){
+        rememberBase(r.j.rev,JSON.parse(snap));
+        if(JSON.stringify(packedTasks())===snap)dirty=false;
+        else setTimeout(push,0);
+        persistSync();
+      }
+    }catch(e){/* Unsaved changes remain queued locally. */}
   };
   pushQueue=pushQueue.then(operation,operation);
   return pushQueue;
 }
 function pull(){
   if(previewMode||!token)return;
+  if(retryWhenVisible&&!document.hidden){retryWhenVisible=false;setSyncBlocked(false)}
   if(dirty){push();return}
-  var session=token;
+  var session=token,seq=editSeq;
   api('load').then(function(r){
-    if(token!==session||previewMode||dirty)return;
+    if(token!==session||previewMode||dirty||seq!==editSeq)return;
     if(r.status===401){logout(true);return}
-    if(!r.ok)return;
-    var d=r.j.data;
-    if(Array.isArray(d)){
+    if(!r.ok||!Number.isInteger(r.j.rev)||(syncBase&&r.j.rev<syncBase.rev))return;
+    var active=document.activeElement;
+    if(active&&active.tagName==='INPUT'&&active.value)return;
+    var d=Array.isArray(r.j.data)?r.j.data:[];
+    {
+      rememberBase(r.j.rev,d);
       var beforeCats=JSON.stringify(categoryList);
       d=norm(d);
       var changed=JSON.stringify(d)!==JSON.stringify(tasks)||JSON.stringify(categoryList)!==beforeCats;
       if(!dirty&&changed){
-        var a=document.activeElement;
-        if(a&&a.tagName==='INPUT'&&a.value)return;
-        tasks=d;lset(K,JSON.stringify(packedTasks()));render();
+        tasks=d;render();
       }
+      persistSync();
     }
   }).catch(function(){/* Keep the local copy until the server is available. */});
 }
@@ -1271,16 +1398,20 @@ function authGo(mode){
   msg('…');token=null;
   api(mode,{email:e,password:p}).then(function(r){
     if(r.ok&&r.j.token){
-      token=r.j.token;email=e.toLowerCase();lset(TK,token);lset(EK,email);$('pw').value='';msg('');enter();
+      token=r.j.token;email=e.toLowerCase();lset(TK,token);lset(EK,email);
+      tasks=norm([]);dirty=false;syncBase=null;restoreSync();$('pw').value='';msg('');enter();
     }else msg(ERR[r.j.error]||'خطا، دوباره امتحان کن');
   }).catch(function(){msg('اتصال به سرور برقرار نشد')});
 }
 function logout(forced){
  if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').hidden=true;document.body.style.overflow='';show(false);msg('');return}
   if(!forced&&dirty&&!confirm('تغییرات ارسال‌نشده‌ای هست و با خروج از بین می‌رود. خارج شوم؟'))return;
+  var keepDraft=forced&&dirty;
+  if(keepDraft)persistSync();else ldel(syncKey());
   if(token&&!forced)api('logout').catch(function(){});
  token=null;email=null;tasks=[];dirty=false;openId=null;adding=false;filter='';focus='all';
-  ldel(TK);ldel(EK);ldel(DK);ldel(K);
+  ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);retryWhenVisible=false;editSeq++;
+  if($('syncDialog').open)$('syncDialog').close('later');
   $('sheet').hidden=true;document.body.style.overflow='';
   show(false);
 }

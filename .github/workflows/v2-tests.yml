@@ -26,6 +26,7 @@ jobs:
       - run: node --check projects-ui.js && node --check support-ui.js
       - run: php -l reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - run: php -l focus-api.php && node --check focus-ui.js && node --test tests/focus-core.mjs
+      - run: node --check personal-sync.js && node --test tests/personal-sync.mjs
       - name: Apply the schema twice and test the multi-user HTTP API
         env:
           MYSQL_PWD: test-only
@@ -47,4 +48,5 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8082/ -o /dev/null
           node tests/projects.mjs
           node tests/focus-api.mjs
+          node tests/personal-sync-api.mjs
           php tests/reminders.php

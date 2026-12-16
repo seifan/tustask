@@ -123,10 +123,11 @@ assert.deepEqual(edgeResults.map(result => result.status).sort(), [200, 409]);
 assert.deepEqual((await request('load', owner)).data.data, originalOwner);
 assert.deepEqual((await request('load', member)).data.data, originalMember);
 const modified = originalOwner.concat({id: 'isolated-personal', title: 'Personal only'});
-assert.equal((await request('save', owner, {data: modified})).status, 200);
+const ownerRev = (await request('load', owner)).data.rev;
+assert.equal((await request('save', owner, {data: modified, rev: ownerRev})).status, 200);
 assert.deepEqual((await request('load', member)).data.data, originalMember);
 assert.ok(!(await project('tasks', owner, scope)).tasks.some(item => item.title === 'Personal only'));
-assert.equal((await request('save', owner, {data: originalOwner})).status, 200);
+assert.equal((await request('save', owner, {data: originalOwner, rev: ownerRev + 1})).status, 200);
 console.log('Passed: legacy data, role boundaries, invitations, sharing, dependencies, and multi-user isolation');
 
 const team = await project('create_project', owner, {title:'Shared work', kind:'team'});
