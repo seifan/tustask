@@ -625,7 +625,7 @@ function restoreSync(){try{
 if(token)restoreSync();
   var filter='',focus='all',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
-var ERR={bad_login:'نام کاربری یا رمز اشتباه است',rate_limit:'تلاش‌های ناموفق زیاد بود. حدود یک ساعت دیگر دوباره امتحان کن.',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور',schema_required:'ساختار دیتابیس به‌روز نیست؛ اسکریپت‌های نصب را بررسی کنید.',config_required:'فایل تنظیمات اتصال به دیتابیس وجود ندارد.',php_version:'نسخه PHP هاست باید ۸ یا بالاتر باشد.'};
+var ERR={bad_login:'نام کاربری یا رمز اشتباه است',rate_limit:'تلاش‌های ناموفق زیاد بود. حدود یک ساعت دیگر دوباره امتحان کن.',password_long:'رمز حداکثر ۷۲ بایت است (۷۲ حرف انگلیسی یا حدود ۳۶ حرف فارسی).',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور',schema_required:'ساختار دیتابیس به‌روز نیست؛ اسکریپت‌های نصب را بررسی کنید.',config_required:'فایل تنظیمات اتصال به دیتابیس وجود ندارد.',php_version:'نسخه PHP هاست باید ۸ یا بالاتر باشد.'};
 function $(id){return document.getElementById(id)}
 function setServerOnline(online){
   var light=$('st'), state=previewMode?'preview':String(online);
