@@ -42,6 +42,11 @@ assert.equal((await req('v2_tasks',{project_id:project},a)).tasks[0].status,'don
 assert.ok(Array.isArray((await req('v2_notifications',{},b)).notifications));
 const team=Number((await req('v2_create_project',{kind:'team',title:'تیم آزمایشی',members:[{user_id:memberId,role:'Member'}]},a)).id);
 assert.ok(team);
+// Team membership needs the person's consent: they are invited and join on acceptance.
+await req('v2_team_detail',{team_id:team},b,403);
+const teamInvite=(await req('v2_invitations',{},b)).invitations.find(i=>i.kind==='team');
+assert.ok(teamInvite);
+await req('v2_accept',{invitation_id:Number(teamInvite.id)},b);
 const teamInfo=await req('v2_team_detail',{team_id:team},b);
 assert.ok(teamInfo.members.some(m=>Number(m.user_id)===memberId));
 const ended=Date.now()-1000;
