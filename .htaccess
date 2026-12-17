@@ -2,3 +2,5 @@ Options -Indexes
 <FilesMatch "^(config(\.example)?\.php|reset\.php|.*\.(sql|zip|log|bak))$">
   Require all denied
 </FilesMatch>
+# Hide repository metadata if the site is deployed with git clone/pull.
+RedirectMatch 404 (^|/)\.git(/|$)
