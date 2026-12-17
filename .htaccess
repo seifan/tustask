@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(config(\.example)?\.php|reset\.php|.*\.(sql|zip|log|bak))$">
+  Require all denied
+</FilesMatch>

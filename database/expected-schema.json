@@ -1,0 +1,222 @@
+{
+  "users": [
+    "id",
+    "email",
+    "pass",
+    "created"
+  ],
+  "tokens": [
+    "hash",
+    "user_id",
+    "created"
+  ],
+  "userdata": [
+    "user_id",
+    "body",
+    "rev",
+    "updated"
+  ],
+  "reminder_subscriptions": [
+    "endpoint_hash",
+    "user_id",
+    "session_hash",
+    "endpoint"
+  ],
+  "reminder_jobs": [
+    "user_id",
+    "task_key",
+    "due_at"
+  ],
+  "reminder_deliveries": [
+    "user_id",
+    "task_key",
+    "due_at",
+    "endpoint_hash",
+    "retry_at"
+  ],
+  "support_messages": [
+    "id",
+    "contact",
+    "message",
+    "created_at"
+  ],
+  "support_limits": [
+    "sender_hash",
+    "bucket",
+    "attempts"
+  ],
+  "support_reset_log": [
+    "id",
+    "admin_id",
+    "user_id",
+    "created_at"
+  ],
+  "user_profiles": [
+    "user_id",
+    "username"
+  ],
+  "projects": [
+    "id",
+    "owner_id",
+    "title",
+    "description",
+    "due_at",
+    "created_at"
+  ],
+  "project_members": [
+    "project_id",
+    "user_id",
+    "role"
+  ],
+  "workspace_kinds": [
+    "project_id",
+    "kind"
+  ],
+  "project_tasks": [
+    "id",
+    "project_id",
+    "creator_id",
+    "title",
+    "description",
+    "status",
+    "priority",
+    "due_at",
+    "created_at"
+  ],
+  "task_assignees": [
+    "task_id",
+    "user_id"
+  ],
+  "task_completions": [
+    "task_id",
+    "completed_at"
+  ],
+  "task_dependencies": [
+    "project_id",
+    "task_id",
+    "prerequisite_id"
+  ],
+  "invitations": [
+    "id",
+    "project_id",
+    "inviter_id",
+    "recipient_id",
+    "token_hash",
+    "role",
+    "status",
+    "expires_at"
+  ],
+  "notifications": [
+    "id",
+    "user_id",
+    "kind",
+    "payload",
+    "read_at",
+    "created_at"
+  ],
+  "activity_logs": [
+    "id",
+    "project_id",
+    "actor_id",
+    "event",
+    "payload",
+    "created_at"
+  ],
+  "project_options": [
+    "project_id",
+    "category",
+    "priority"
+  ],
+  "project_task_categories": [
+    "task_id",
+    "category"
+  ],
+  "project_invitation_tasks": [
+    "invitation_id",
+    "task_id"
+  ],
+  "project_attachments": [
+    "project_id",
+    "filename",
+    "content"
+  ],
+  "project_assignment_times": [
+    "task_id",
+    "user_id",
+    "accepted_at"
+  ],
+  "project_stage_comments": [
+    "id",
+    "task_id",
+    "user_id",
+    "body",
+    "created_at"
+  ],
+  "team_settings": [
+    "team_id",
+    "manager_id",
+    "color",
+    "icon",
+    "archived"
+  ],
+  "team_roles": [
+    "team_id",
+    "role_name",
+    "permissions"
+  ],
+  "team_members": [
+    "team_id",
+    "user_id",
+    "role_name",
+    "active"
+  ],
+  "team_projects": [
+    "team_id",
+    "project_id"
+  ],
+  "team_invitation_origins": [
+    "invitation_id",
+    "team_id"
+  ],
+  "team_project_recipients": [
+    "team_id",
+    "project_id",
+    "user_id"
+  ],
+  "team_activity": [
+    "id",
+    "team_id",
+    "actor_id",
+    "action",
+    "entity_id",
+    "created_at"
+  ],
+  "workspace_roles": [
+    "user_id",
+    "role_name"
+  ],
+  "workspace_activity": [
+    "id",
+    "actor_id",
+    "entity_id",
+    "action",
+    "created_at"
+  ],
+  "project_archives": [
+    "project_id",
+    "actor_id",
+    "archived_at"
+  ],
+  "focus_sessions": [
+    "user_id",
+    "session_id",
+    "phase",
+    "started_at",
+    "ended_at",
+    "duration_seconds",
+    "context_kind",
+    "personal_task_id",
+    "project_id",
+    "task_id"
+  ]
+}
