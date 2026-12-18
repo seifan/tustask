@@ -8,7 +8,7 @@ const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
 const workspaceNames = {project: 'پروژه‌ها', team: 'مدیریت تیم', workflow: 'گردش کار'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
-const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.'};
+const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.',already_invited:'برای این کاربر دعوت‌نامهٔ فعالی وجود دارد.',invite_role:'دعوت فقط با نقش سرپرست، عضو یا مشاهده‌گر ممکن است؛ پس از پیوستن می‌توانید نقش را تغییر دهید.',manager_invite:'مدیر تیم جدید باید خودتان باشید؛ پس از پیوستن اعضا می‌توانید مدیریت را منتقل کنید.'};
 const url = new URL(location.href);
 if (url.searchParams.has('invite')) {
   url.hash = new URLSearchParams({invite: url.searchParams.get('invite')});
@@ -537,9 +537,10 @@ function workspaceStats(values){
 }
 const teamPermissions = ['مدیریت اعضا','تغییر نقش','ایجاد پروژه','ویرایش پروژه','بایگانی پروژه','ارجاع وظایف','ویرایش وظایف دیگران','تکمیل وظایف','ثبت نظر','افزودن پیوست','مشاهده'];
 const teamRoles=['Supervisor','Member','Viewer'];
+const teamInviteRoles={admin:'Supervisor',member:'Member',viewer:'Viewer'};
 const teamRoleLabels={ 'Team Manager':'مدیر تیم',Supervisor:'سرپرست',Member:'عضو',Viewer:'مشاهده‌گر',Owner:'مالک',Admin:'مدیر',User:'کاربر' };
 const teamIcons={people:'گروه',code:'فنی',design:'طراحی',briefcase:'کیف',star:'ستاره'};
-const teamActions={create:'ایجاد تیم',update:'ویرایش تیم',archive:'تغییر وضعیت تیم',add_member:'افزودن عضو',remove_member:'حذف عضو',change_member:'تغییر عضویت',change_permission:'تغییر دسترسی',change_role:'تغییر نقش کاربر',transfer:'انتقال مدیریت',link_project:'اتصال پروژه',unlink_project:'قطع ارتباط پروژه',create_project:'ایجاد پروژه'};
+const teamActions={create:'ایجاد تیم',invite_member:'دعوت عضو',update:'ویرایش تیم',archive:'تغییر وضعیت تیم',add_member:'افزودن عضو',remove_member:'حذف عضو',change_member:'تغییر عضویت',change_permission:'تغییر دسترسی',change_role:'تغییر نقش کاربر',transfer:'انتقال مدیریت',link_project:'اتصال پروژه',unlink_project:'قطع ارتباط پروژه',create_project:'ایجاد پروژه'};
 Object.assign(messages,{
   invalid_title:'نام تیم را وارد کنید.',invalid_members:'کاربران و نقش‌های انتخاب‌شده را بررسی کنید.',
   invalid_team:'اطلاعات تیم معتبر نیست.',archived:'تیم یا پروژه بایگانی شده است.',username:'شناسه کاربر معتبر نیست.'
@@ -658,7 +659,8 @@ async function teamEditor(team=null) {
     control.onclick=()=>{icon=key;for(const child of icons.children)child.setAttribute('aria-pressed',String(child===control));};
     icons.append(control);
   }
-  const picker=directory?teamPicker(directory,{manager:true}):null;
+  // The creator is the manager; selected people receive invitations and join when they accept.
+  const picker=directory?teamPicker(directory,{excluded:[directory.current_user_id]}):null;
   teamModal(team?'ویرایش تیم':'ایجاد تیم',team?'ذخیره تغییرات':'ایجاد تیم',[
     projectField('نام تیم',name),projectField('آیکون تیم',icons),projectField('رنگ تیم',color),
     projectField('توضیحات (اختیاری)',description),...(picker?[picker.element]:[])
@@ -671,8 +673,9 @@ async function teamEditor(team=null) {
       teamNotice='تغییرات تیم ذخیره شد.';
       teamRefresh(()=>teamPage({id:team.team_id},'settings'));
     } else {
-      await teamRequest('create_project',{...values,kind:'team',manager_id:picker.manager(),members:picker.members()});
-      teamNotice='تیم با موفقیت ایجاد شد.';
+      const members=picker.members();
+      await teamRequest('create_project',{...values,kind:'team',members});
+      teamNotice=members.length?'تیم ایجاد شد و برای اعضای انتخاب‌شده دعوت‌نامه ارسال شد؛ پس از پذیرش به تیم می‌پیوندند.':'تیم با موفقیت ایجاد شد.';
       teamRefresh(()=>teamManagement());
     }
   });
@@ -835,12 +838,14 @@ async function teamPage(team,section='overview') {
     panel.append(teamSection('پروژه‌های مرتبط',data.projects.length?data.projects.slice(0,4).map(teamProjectRow):[node('p','پروژه‌ای متصل نیست.')],projectButton('مشاهده همه',()=>go('projects'))));
   }
   if(section==='members') {
-    const add=mask&1?projectButton('افزودن عضو',async()=>{
+    const invitations=data.invitations||[];
+    const invitableRoles=grantableRoles.filter(r=>teamRoles.includes(r));
+    const add=(mask&1)&&invitableRoles.length?projectButton('دعوت عضو',async()=>{
       const directory=await teamRequest('team_directory');
-      const picker=teamPicker(directory,{excluded:data.members.map(m=>m.user_id),single:true,roles:grantableRoles});
-      teamModal('افزودن عضو','افزودن عضو',[picker.element],async()=>{
+      const picker=teamPicker(directory,{excluded:[...data.members.map(m=>m.user_id),...invitations.map(i=>i.user_id).filter(Boolean)],single:true,roles:invitableRoles});
+      teamModal('دعوت عضو','ارسال دعوت',[picker.element],async()=>{
         const member=picker.members()[0];if(!member)throw Error('یک کاربر انتخاب کنید.');
-        await teamRequest('team_member',{team_id:id,...member});teamNotice='عضو اضافه شد.';teamRefresh(()=>go('members'));
+        await teamRequest('team_member',{team_id:id,...member});teamNotice='دعوت‌نامه ارسال شد؛ کاربر پس از پذیرش به تیم می‌پیوندد.';teamRefresh(()=>go('members'));
       });
     },true):null;
     panel.append(teamSection('اعضای تیم',data.members.map(m=>{
@@ -870,6 +875,14 @@ async function teamPage(team,section='overview') {
         node('strong',teamName(m)),node('small',teamRoleName(m.role_name)+(Number(m.active)?'':' · تعلیق'))
       ]),el('div',{class:'team-row-actions'},actions)]);
     }),add));
+    if(invitations.length)panel.append(teamSection('دعوت‌های در انتظار',invitations.map(i=>{
+      const who={user_id:i.user_id,username:i.username||(i.user_id?null:'لینک دعوت')};
+      return el('article',{class:'team-row'},[teamAvatar(who),el('div',{class:'team-row-copy'},[
+        node('strong',teamName(who)),node('small',teamRoleName(teamInviteRoles[i.role]||'Member')+' · در انتظار پذیرش')
+      ]),el('div',{class:'team-row-actions'},[projectButton('لغو دعوت',()=>teamConfirm('لغو دعوت','این دعوت‌نامه لغو شود؟','لغو دعوت',async()=>{
+        await teamRequest('revoke',{project_id:id,invitation_id:Number(i.id)});teamNotice='دعوت‌نامه لغو شد.';teamRefresh(()=>go('members'));
+      }))])]);
+    })));
   }
   if(section==='projects') {
     const assign=mask&4?projectButton('افزودن پروژه',async()=>{
@@ -1797,7 +1810,10 @@ async function invites() {
   if (current !== view) return;
   if (!invitations.length && !linkToken()) panel.append(node('p', 'دعوت‌نامه‌ای ندارید.'));
   for (const invite of invitations) {
-    panel.append(node('p', invite.title + ' · ' + roles[invite.role]), button('پذیرش', async () => {
+    const label = invite.kind === 'team'
+      ? 'تیم ' + invite.title + ' · ' + teamRoleName(teamInviteRoles[invite.role] || 'Member')
+      : invite.title + ' · ' + roles[invite.role];
+    panel.append(node('p', label), button('پذیرش', async () => {
       const {kind} = await call('accept', {invitation_id: invite.id});
       await home(kind);
     }), button('رد دعوت', async () => {
