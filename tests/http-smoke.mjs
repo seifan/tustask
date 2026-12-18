@@ -50,7 +50,15 @@ await req('focus_record',session,a);
 await req('focus_record',session,a); // idempotency
 assert.equal((await req('focus_list',{},a)).sessions.filter(s=>s.session_id===session.session_id).length,1);
 assert.equal((await req('focus_list',{},b)).sessions.length,0);
+// Failed logins are limited per account per hour (LOGIN_MAX_FAILURES_PER_ACCOUNT, default 10).
+// A successful login gives its attempt back; once over the limit even the right password is refused.
+const limit=Number(process.env.VIRATASK_TEST_LOGIN_LIMIT||10);
+for(let i=1;i<limit;i++)await req('login',{email:owner,password:'wrong-'+pass},undefined,401);
+assert.ok((await req('login',{email:owner,password:pass})).token);
+await req('login',{email:owner,password:'wrong-'+pass},undefined,401);
+await req('login',{email:owner,password:pass},undefined,429);
+await req('load',{},a); // existing sessions are unaffected by login throttling
 await req('logout',{},a);
 await req('load',{},a,401);
-console.log('HTTP smoke checks passed: authentication, sync conflict, project, invite, task assignment, access, team, notices and focus.');
+console.log('HTTP smoke checks passed: authentication, login throttling, sync conflict, project, invite, task assignment, access, team, notices and focus.');
 console.log('Test accounts and records remain in the disposable database. Do not reuse it for production.');

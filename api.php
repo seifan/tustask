@@ -9,6 +9,7 @@ if (PHP_VERSION_ID < 80000) {
 }
 require_once __DIR__ . '/lib/database.php';
 require_once __DIR__ . '/lib/personal-repository.php';
+require_once __DIR__ . '/lib/session.php';
 $requestId = bin2hex(random_bytes(8));
 
 function out($a, $c = 200) {
@@ -44,11 +45,9 @@ function newToken($db, $uid) {
 function auth($db, $in) {
   $t = $in['token'] ?? '';
   if (!is_string($t) || strlen($t) !== 64) out(['error' => 'auth'], 401);
-  $s = $db->prepare('SELECT user_id FROM tokens WHERE hash = ?');
-  $s->execute([hash('sha256', $t)]);
-  $u = $s->fetchColumn();
-  if (!$u) out(['error' => 'auth'], 401);
-  return (int)$u;
+  $u = viraSessionUser($db, $t);
+  if ($u === null) out(['error' => 'auth'], 401);
+  return $u;
 }
 
 try {
@@ -82,12 +81,17 @@ try {
     $email = $in['email'] ?? '';
     if (!is_string($email)) out(['error' => 'email'], 400);
     $email = strtolower(trim($email));
+    $bucket = intdiv(time(), 3600);
+    $limits = viraLoginKeys($email);
+    if (viraLoginReserve($db, $limits, $bucket)) { usleep(700000); out(['error' => 'rate_limit'], 429); }
     $db->beginTransaction();
     $s = $db->prepare('SELECT id, pass FROM users WHERE email = ? FOR UPDATE'); $s->execute([$email]);
     $u = $s->fetch(PDO::FETCH_ASSOC);
     if (!$u || !is_string($in['password'] ?? null) || !password_verify($in['password'], $u['pass'])) { $db->rollBack(); usleep(700000); out(['error' => 'bad_login'], 401); }
     $session = newToken($db, (int)$u['id']);
     $db->commit();
+    viraLoginRefund($db, $limits, $bucket);
+    viraPruneAuthState($db);
     out(['token' => $session]);
   }
   if ($act === 'load') {
