@@ -10,6 +10,7 @@ if (PHP_VERSION_ID < 80000) {
 require_once __DIR__ . '/lib/database.php';
 require_once __DIR__ . '/lib/personal-repository.php';
 require_once __DIR__ . '/lib/session.php';
+require_once __DIR__ . '/lib/retention.php';
 $requestId = bin2hex(random_bytes(8));
 
 function out($a, $c = 200) {
@@ -94,6 +95,10 @@ try {
     $db->commit();
     viraLoginRefund($db, $limits, $bucket);
     viraPruneAuthState($db);
+    // Hourly cleanup also runs here, for installs without the reminder cron. A small batch
+    // keeps login fast, and a failure must not block the login.
+    try { if (viraPruneDue($db)) viraPruneStaleData($db, 1); }
+    catch (Throwable $e) { viraLogFailure($e, 'prune', $requestId); }
     out(['token' => $session]);
   }
   if ($act === 'load') {
