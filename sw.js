@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-db-14';
+var CACHE = 'my-tasks-v2-db-15';
 var FILES = ['./', './index.html', './ui-v2.css', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './personal-backup.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
