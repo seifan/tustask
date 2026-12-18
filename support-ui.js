@@ -6,7 +6,7 @@ const errors = {
   rate_limit: 'تعداد پیام‌ها زیاد است. ساعتی دیگر دوباره تلاش کنید.',
   support_unavailable: 'پشتیبانی هنوز فعال نشده است.',
   bad_login: 'رمز فعلی مدیر صحیح نیست.',
-  invalid_reset: 'رمز جدید باید ۱۲ تا ۷۲ بایت باشد و برای حساب دیگری ثبت شود.',
+  invalid_reset: 'رمز جدید باید ۸ تا ۷۲ بایت باشد و برای حساب دیگری ثبت شود.',
   forbidden: 'دسترسی به پنل پشتیبانی ندارید.',
   auth: 'برای ادامه دوباره وارد شوید.'
 };
@@ -101,7 +101,7 @@ function resetPassword(user) {
   start('بازنشانی رمز '+user.username);
   dialog.append(button('بازگشت به کاربران',() => openAdmin()));
   const current = el('input',{type:'password',required:'',autocomplete:'current-password'});
-  const password = el('input',{type:'password',required:'',minlength:'12',maxlength:'72',autocomplete:'new-password'});
+  const password = el('input',{type:'password',required:'',minlength:'8',maxlength:'72',autocomplete:'new-password'});
   const confirm = el('input',{type:'password',required:'',autocomplete:'new-password'});
   form([field('رمز فعلی حساب مدیر',current),field('رمز جدید کاربر',password),field('تکرار رمز جدید',confirm)],'ثبت رمز و پایان نشست‌های قبلی',async status => {
     if (password.value !== confirm.value) throw new Error('تکرار رمز با رمز جدید یکسان نیست.');

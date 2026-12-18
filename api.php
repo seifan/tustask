@@ -60,13 +60,15 @@ try {
   v2dispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
   if ($act === 'register') {
-    if (!ALLOW_REGISTER) out(['error' => 'closed'], 403);
+    if (!defined('ALLOW_REGISTER') || !ALLOW_REGISTER) out(['error' => 'closed'], 403);
     $email = $in['email'] ?? '';
     if (!is_string($email)) out(['error' => 'email'], 400);
     $email = strtolower(trim($email));
     $pass = $in['password'] ?? '';
     if (!preg_match('/^[A-Za-z0-9_.@+-]{3,64}$/', $email)) out(['error' => 'email'], 400);
     if (!is_string($pass) || strlen($pass) < 8) out(['error' => 'short'], 400);
+    // bcrypt ignores everything after 72 bytes, so longer passwords would be silently truncated.
+    if (strlen($pass) > 72 || str_contains($pass, "\0")) out(['error' => 'password_long'], 400);
     $s = $db->prepare('SELECT id FROM users WHERE email = ?'); $s->execute([$email]);
     if ($s->fetchColumn()) out(['error' => 'exists'], 409);
     try {
