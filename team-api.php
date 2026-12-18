@@ -61,10 +61,18 @@ function teamCreateMembers($db,$team,$creator,$options) {
 function teamLog($db,$team,$user,$action,$entity) {
  v2query($db,'INSERT INTO team_activity(team_id,actor_id,action,entity_id) VALUES(?,?,?,?)',[$team,$user,$action,$entity]);
 }
+// The user's permission mask in each team (team_id => mask), in one query for any number of teams.
+// Workspace Owners and Admins can view every team.
+function teamMasks($db,$teams,$user) {
+ $teams=v2ids($teams);
+ if(!$teams)return [];
+ $masks=array_fill_keys($teams,in_array(teamWorkspaceRole($db,$user),['Owner','Admin'],true)?1024:0);
+ foreach(v2query($db,'SELECT m.team_id,r.permissions FROM team_members m JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE m.user_id=? AND m.active=1 AND m.team_id IN ('.v2placeholders($teams).')',array_merge([$user],$teams))->fetchAll(PDO::FETCH_NUM) as [$team,$value])
+  $masks[(int)$team]|=(int)$value;
+ return $masks;
+}
 function teamMask($db,$team,$user) {
- $v=v2query($db,'SELECT r.permissions FROM team_members m JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE m.team_id=? AND m.user_id=? AND m.active=1',[$team,$user])->fetchColumn();
- $workspace=teamWorkspaceRole($db,$user);
- return ($v===false?0:(int)$v)|(in_array($workspace,['Owner','Admin'],true)?1024:0);
+ return teamMasks($db,[$team],$user)[(int)$team];
 }
 function teamRequire($db,$team,$user,$permission) {
  $mask=teamMask($db,$team,$user);
@@ -72,19 +80,35 @@ function teamRequire($db,$team,$user,$permission) {
  return $mask;
 }
 function teamWorkspaceRole($db,$user) {
- return v2query($db,'SELECT role_name FROM workspace_roles WHERE user_id=?',[$user])->fetchColumn()?:'User';
+ // Cached for the request: permission checks ask for it many times and only the
+ // workspace Owner can change it, never for their own account.
+ static $roles=[];
+ return $roles[(int)$user]??=v2query($db,'SELECT role_name FROM workspace_roles WHERE user_id=?',[$user])->fetchColumn()?:'User';
 }
-function teamSummary($db,$id,$user) {
- $settings=v2query($db,'SELECT s.manager_id,f.username FROM team_settings s LEFT JOIN user_profiles f ON f.user_id=s.manager_id WHERE s.team_id=?',[$id])->fetch(PDO::FETCH_ASSOC);
- if(!$settings||!(teamMask($db,$id,$user)&1024))return null;
- $count=v2query($db,'SELECT COUNT(*) FROM team_members WHERE team_id=? AND active=1',[$id])->fetchColumn();
- $members=v2query($db,'SELECT m.user_id,f.username,m.role_name FROM team_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE m.team_id=? AND m.active=1 ORDER BY (m.user_id=?) DESC,m.user_id LIMIT 4',[$id,$settings['manager_id']])->fetchAll(PDO::FETCH_ASSOC);
- $projects=[];
- foreach(v2query($db,'SELECT p.id,p.title FROM projects p WHERE p.id IN (
-  SELECT project_id FROM team_projects WHERE team_id=? UNION SELECT project_id FROM team_project_recipients WHERE team_id=?)',[$id,$id])->fetchAll(PDO::FETCH_ASSOC) as $p)
-  if(v2role($db,$p['id'],$user))$projects[]=$p;
- return ['manager_id'=>$settings['manager_id'],'manager_name'=>$settings['username'],'member_count'=>(int)$count,
-  'members'=>$members,'projects'=>$projects];
+// Card data for the teams list (team_id => summary), only for teams the user can view.
+// The query count is fixed no matter how many teams are passed.
+function teamSummaries($db,$ids,$user) {
+ $ids=v2ids($ids);
+ if(!$ids)return [];
+ $settings=v2query($db,'SELECT s.team_id,s.manager_id,f.username FROM team_settings s LEFT JOIN user_profiles f ON f.user_id=s.manager_id WHERE s.team_id IN ('.v2placeholders($ids).')',$ids)->fetchAll(PDO::FETCH_ASSOC);
+ $masks=teamMasks($db,array_column($settings,'team_id'),$user);
+ $summaries=[];
+ foreach($settings as $s)if($masks[(int)$s['team_id']] & 1024)
+  $summaries[(int)$s['team_id']]=['manager_id'=>$s['manager_id'],'manager_name'=>$s['username'],'member_count'=>0,'members'=>[],'projects'=>[]];
+ if(!$summaries)return [];
+ $teams=array_keys($summaries);$in=v2placeholders($teams);
+ // Manager first, then by user id; the card shows the first four.
+ foreach(v2query($db,"SELECT m.team_id,m.user_id,f.username,m.role_name FROM team_members m JOIN team_settings s ON s.team_id=m.team_id LEFT JOIN user_profiles f ON f.user_id=m.user_id
+  WHERE m.team_id IN ($in) AND m.active=1 ORDER BY m.team_id,(m.user_id=s.manager_id) DESC,m.user_id",$teams)->fetchAll(PDO::FETCH_ASSOC) as $member){
+  $team=(int)$member['team_id'];unset($member['team_id']);
+  if($summaries[$team]['member_count']++<4)$summaries[$team]['members'][]=$member;
+ }
+ $links=v2query($db,"SELECT l.team_id,p.id,p.title FROM (SELECT team_id,project_id FROM team_projects WHERE team_id IN ($in)
+  UNION SELECT team_id,project_id FROM team_project_recipients WHERE team_id IN ($in)) l JOIN projects p ON p.id=l.project_id ORDER BY l.team_id,p.id",array_merge($teams,$teams))->fetchAll(PDO::FETCH_ASSOC);
+ $roles=v2roles($db,array_column($links,'id'),$user);
+ foreach($links as $link)if($roles[(int)$link['id']])
+  $summaries[(int)$link['team_id']]['projects'][]=['id'=>$link['id'],'title'=>$link['title']];
+ return $summaries;
 }
 function teamDispatch($db,$in,$act,$u) {
  if(strpos($act,'v2_team_')!==0)return false;
@@ -125,23 +149,24 @@ function teamDispatch($db,$in,$act,$u) {
  $settings=v2query($db,'SELECT * FROM team_settings WHERE team_id=?',[$id])->fetch(PDO::FETCH_ASSOC);
  if(!$settings)out(['error'=>'not_found'],404);
  if($act==='v2_team_detail') {
-  teamRequire($db,$id,$u,'view');
+  $mask=teamRequire($db,$id,$u,'view');
   $info=v2query($db,'SELECT title,description FROM projects WHERE id=?',[$id])->fetch(PDO::FETCH_ASSOC);
   $settings['title']=$info['title'];$settings['description']=$info['description'];
   $projects=[];
-  foreach(v2query($db,'SELECT p.id,p.title,(a.project_id IS NOT NULL) AS archived,
-   EXISTS(SELECT 1 FROM team_projects l WHERE l.project_id=p.id AND l.team_id=?) AS linked
+  $rows=v2query($db,"SELECT p.id,p.title,(a.project_id IS NOT NULL) AS archived,
+   EXISTS(SELECT 1 FROM team_projects l WHERE l.project_id=p.id AND l.team_id=?) AS linked,
+   (SELECT COUNT(*) FROM project_tasks t WHERE t.project_id=p.id) AS total,
+   (SELECT COALESCE(SUM(t.status='done'),0) FROM project_tasks t WHERE t.project_id=p.id) AS completed
    FROM projects p LEFT JOIN project_archives a ON a.project_id=p.id WHERE p.id IN (
-   SELECT project_id FROM team_projects WHERE team_id=? UNION SELECT project_id FROM team_project_recipients WHERE team_id=?)',[$id,$id,$id])->fetchAll(PDO::FETCH_ASSOC) as $project){
-   $role=v2role($db,$project['id'],$u);
+   SELECT project_id FROM team_projects WHERE team_id=? UNION SELECT project_id FROM team_project_recipients WHERE team_id=?)",[$id,$id,$id])->fetchAll(PDO::FETCH_ASSOC);
+  $roles=v2roles($db,array_column($rows,'id'),$u);
+  foreach($rows as $project){
+   $role=$roles[(int)$project['id']];
    if(!$role)continue;
    $project['role']=$role;
-   $counts=v2query($db,"SELECT COUNT(*) AS total,COALESCE(SUM(status='done'),0) AS completed FROM project_tasks WHERE project_id=?",[$project['id']])->fetch(PDO::FETCH_ASSOC);
-   $project['total']=$counts['total'];$project['completed']=$counts['completed'];
-   $project['can_unlink']=$role==='admin'&&(bool)(teamMask($db,$id,$u)&TEAM_PERMISSIONS['create_project']);
+   $project['can_unlink']=$role==='admin'&&(bool)($mask & TEAM_PERMISSIONS['create_project']);
    $projects[]=$project;
   }
-  $mask=teamMask($db,$id,$u);
   out(['team'=>$settings,'permissions'=>$mask,'current_user_id'=>$u,
    'invitations'=>($mask & TEAM_PERMISSIONS['members'])?v2query($db,"SELECT i.id,i.role,i.expires_at,i.recipient_id AS user_id,f.username FROM invitations i LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND i.status='pending' AND i.expires_at>NOW() ORDER BY i.id",[$id])->fetchAll(PDO::FETCH_ASSOC):[],
    'roles'=>v2query($db,'SELECT role_name,permissions FROM team_roles WHERE team_id=?',[$id])->fetchAll(PDO::FETCH_ASSOC),
