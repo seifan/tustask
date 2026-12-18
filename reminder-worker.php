@@ -6,6 +6,7 @@ require __DIR__.'/reminders.php';
 
 require_once __DIR__.'/lib/database.php';
 require_once __DIR__.'/lib/session.php';
+require_once __DIR__.'/lib/retention.php';
 
 function pushBase64($value) {
     return rtrim(strtr(base64_encode($value),'+/','-_'),'=');
@@ -45,6 +46,9 @@ if (!(int)v2query($db,'SELECT GET_LOCK(?,0)',['viratask-reminders-'.substr(hash(
 // Expired sessions lose their push subscriptions through the cleanup below.
 viraPruneAuthState($db);
 v2query($db,'DELETE s FROM reminder_subscriptions s LEFT JOIN tokens t ON t.hash=s.session_hash AND t.user_id=s.user_id WHERE t.hash IS NULL');
+// Old notifications, past reminder jobs and finished invitations, once an hour.
+try { if (viraPruneDue($db)) viraPruneStaleData($db, 20); }
+catch (Throwable $e) { viraLogFailure($e, 'prune', bin2hex(random_bytes(8))); }
 $pending=v2query($db,"SELECT j.user_id,j.task_key,j.due_at,s.endpoint_hash,s.endpoint
     FROM reminder_jobs j JOIN reminder_subscriptions s ON s.user_id=j.user_id
     JOIN tokens t ON t.hash=s.session_hash AND t.user_id=s.user_id
