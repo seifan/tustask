@@ -1,0 +1,53 @@
+name: Validate ViraTask
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/personal-backup.test.cjs
+      - name: Validate JavaScript
+        run: |
+          find . -path './.git' -prune -o -type f \( -name '*.js' -o -name '*.cjs' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          source=pathlib.Path('index.html').read_text()
+          for script in re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>',source):
+              if script.strip(): subprocess.run(['node','--check'],input=script,text=True,check=True)
+          PY
+      - name: Validate private backup helper (mock only)
+        run: bash tests/backup-script.test.sh
+      - name: Install local browser testing tools
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Preview-mode mobile and desktop regression tests
+        run: node --test tests/mobile-task-editor.test.cjs
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start disposable PHP and MariaDB stack
+        run: docker compose -f dev/docker-compose.yml up -d --build --wait
+      - name: Validate schema and PHP syntax
+        run: |
+          count=$(docker compose -f dev/docker-compose.yml exec -T db mariadb -uviratask -pviratask-dev viratask -N -e 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE="BASE TABLE";')
+          test "$count" = '37'
+          docker compose -f dev/docker-compose.yml exec -T web sh -c 'find /var/www/html -name "*.php" -type f -print0 | xargs -0 -n1 php -l'
+      - name: Run existing and expanded disposable API smoke tests
+        run: VIRATASK_TEST_ONLY=1 VIRATASK_TEST_URL=http://127.0.0.1:8080/ node tests/http-smoke.mjs
+      - name: Stop disposable stack
+        if: always()
+        run: docker compose -f dev/docker-compose.yml down

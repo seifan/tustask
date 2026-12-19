@@ -21,9 +21,15 @@ for (const name of ['alberto', 'ALI', 'REZA', 'HUSSEIN', 'outsider']) {
 }
 const {id:team_id} = await call('create_project', 'alberto', {title:'تیم طراحی سایت', kind:'team'});
 const {id:other} = await call('create_project', 'alberto', {title:'تیم دوم', kind:'team'});
-for (const name of ['ALI', 'REZA', 'HUSSEIN'])
-  await call('team_member', 'alberto', {team_id, username:name, role:'Member'});
-await call('team_member', 'alberto', {team_id:other, username:'ALI', role:'Supervisor'});
+for (const name of ['ALI', 'REZA', 'HUSSEIN']) {
+  const invite=await call('team_member', 'alberto', {team_id, username:name, role:'Member'});
+  assert.equal(invite.invited,true);
+  await call('team_detail', name, {team_id},403);
+  await call('accept', name, {invitation_id:invite.invitation_id});
+}
+const supervisorInvite=await call('team_member', 'alberto', {team_id:other, username:'ALI', role:'Supervisor'});
+assert.equal(supervisorInvite.invited,true);
+await call('accept', 'ALI', {invitation_id:supervisorInvite.invitation_id});
 const detail = await call('team_detail', 'alberto', {team_id});
 const ali = detail.members.find(m => m.username === 'ali');
 const reza = detail.members.find(m => m.username === 'reza');

@@ -33,13 +33,31 @@ assert.ok(directory.users.some(u=>Number(u.user_id)===ids.manager));
 const initial=(await call('projects','creator')).projects.length;
 await call('create_project','creator',{kind:'team',title:'نام نامعتبر',manager_id:999999999},400);
 assert.equal((await call('projects','creator')).projects.length,initial);
+const forbiddenManager=await call('create_project','creator',{
+  kind:'team',title:'مدیر بدون پذیرش',manager_id:ids.manager
+},400);
+assert.equal(forbiddenManager.error,'manager_invite');
 const {id:team_id}=await call('create_project','creator',{
   kind:'team',title:'تیم آزمایشی',description:'توضیحات آزمایشی',color:'#7858b9',icon:'code',
-  manager_id:ids.manager,members:[{user_id:ids.member,role:'Viewer'}]
+  members:[{user_id:ids.manager,role:'Supervisor'},{user_id:ids.member,role:'Viewer'}]
 });
 const {id:other}=await call('create_project','creator',{
   kind:'team',title:'تیم دوم',members:[{user_id:ids.member,role:'Supervisor'}]
 });
+const createdTeam=await call('team_detail','creator',{team_id});
+assert.equal(Number(createdTeam.team.manager_id),ids.creator);
+assert.equal(createdTeam.members.length,1);
+await call('team_transfer','creator',{team_id,user_id:ids.manager},403);
+for(const [user,team,title] of [
+  ['manager',team_id,'تیم آزمایشی'],['member',team_id,'تیم آزمایشی'],['member',other,'تیم دوم']
+]) {
+  await call('team_detail',user,{team_id:team},403);
+  const {invitations}=await call('invitations',user);
+  const invitation=invitations.find(item=>item.kind==='team'&&item.title===title);
+  assert.ok(invitation);
+  await call('accept',user,{invitation_id:invitation.id});
+}
+await call('team_transfer','creator',{team_id,user_id:ids.manager});
 let detail=await call('team_detail','manager',{team_id});
 assert.equal(Number(detail.team.manager_id),ids.manager);
 assert.equal(detail.team.description,'توضیحات آزمایشی');

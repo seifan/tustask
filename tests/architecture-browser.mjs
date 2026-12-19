@@ -14,6 +14,8 @@ const assets = new Map([
   ['/focus-ui.css', ['focus-ui.css', 'text/css']],
   ['/focus-core.js', ['focus-core.js', 'text/javascript']],
   ['/focus-ui.js', ['focus-ui.js', 'text/javascript']],
+  ['/personal-sync.js', ['personal-sync.js', 'text/javascript']],
+  ['/personal-backup.js', ['personal-backup.js', 'text/javascript']],
   ['/projects-ui.js', ['projects-ui.js', 'text/javascript']], ['/support-ui.js', ['support-ui.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']], ['/manifest.json', ['manifest.json', 'application/json']],
   ...['viratask-logo.png','pomodoro-icon-192.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']
@@ -209,7 +211,7 @@ try {
     await screenshot('task-sheet');
     await evaluate(`(()=>{const input=document.querySelector('#sheet .task-title-input');
       input.value='وظیفه آزمایشی';input.dispatchEvent(new Event('input',{bubbles:true}));
-      document.querySelector('#sheet .sheet-actions .primary').click()})()`);
+      document.querySelector('#sheet .sheet-header .primary').click()})()`);
     await until(() => evaluate("document.querySelector('#personalWorkspace .board').textContent.includes('وظیفه آزمایشی')"), 'created task');
     await evaluate("document.querySelector('#accountOpen').click()");
     await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-section')"), 'settings');

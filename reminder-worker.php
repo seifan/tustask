@@ -4,11 +4,10 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__.'/config.php';
 require __DIR__.'/reminders.php';
 
-function v2query($db,$sql,$args=[]) {
-    $statement=$db->prepare($sql);
-    $statement->execute($args);
-    return $statement;
-}
+require_once __DIR__.'/lib/database.php';
+require_once __DIR__.'/lib/session.php';
+require_once __DIR__.'/lib/retention.php';
+
 function pushBase64($value) {
     return rtrim(strtr(base64_encode($value),'+/','-_'),'=');
 }
@@ -42,11 +41,14 @@ if (($curve['curve_name']??'')!=='prime256v1' || pushBase64("\x04".
        str_pad($curve['x'],32,"\0",STR_PAD_LEFT).str_pad($curve['y'],32,"\0",STR_PAD_LEFT))!==$public) {
     fwrite(STDERR,"VAPID key pair does not match.\n"); exit(1);
 }
-$db=new PDO('mysql:host='.DB_HOST.(defined('DB_PORT')?';port='.DB_PORT:'').';dbname='.DB_NAME.';charset=utf8mb4',DB_USER,DB_PASS,[
-    PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false
-]);
+$db=viraConnect();
 if (!(int)v2query($db,'SELECT GET_LOCK(?,0)',['viratask-reminders-'.substr(hash('sha256',DB_NAME),0,40)])->fetchColumn()) exit;
+// Expired sessions lose their push subscriptions through the cleanup below.
+viraPruneAuthState($db);
 v2query($db,'DELETE s FROM reminder_subscriptions s LEFT JOIN tokens t ON t.hash=s.session_hash AND t.user_id=s.user_id WHERE t.hash IS NULL');
+// Old notifications, past reminder jobs and finished invitations, once an hour.
+try { if (viraPruneDue($db)) viraPruneStaleData($db, 20); }
+catch (Throwable $e) { viraLogFailure($e, 'prune', bin2hex(random_bytes(8))); }
 $pending=v2query($db,"SELECT j.user_id,j.task_key,j.due_at,s.endpoint_hash,s.endpoint
     FROM reminder_jobs j JOIN reminder_subscriptions s ON s.user_id=j.user_id
     JOIN tokens t ON t.hash=s.session_hash AND t.user_id=s.user_id

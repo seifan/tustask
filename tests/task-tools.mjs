@@ -13,7 +13,8 @@ const context = createContext({
     getElementById(id){return id==='syncRetry'?{addEventListener(){}}:null;},
     documentElement:{style:{setProperty(){}},classList:{toggle(){}}}
   },
-  navigator:{}
+  navigator:{},
+  requestAnimationFrame(){return 1;}
 });
 runInContext(inline.slice(0,inline.indexOf("$('bLogin').addEventListener")),context);
 for (const [repeat, day] of [['daily', '2026-12-16'], ['weekly', '2026-12-22']]) {

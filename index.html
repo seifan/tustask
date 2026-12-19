@@ -154,7 +154,7 @@ body:has(#app:not([hidden]) #dashboard:not([hidden])){background:var(--dashboard
 .server-light{width:10px;height:10px;flex:none;border-radius:50%;background:#c62828}
 .server-light[data-online=true]{background:#15803d}
 .server-light span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.sheet:has(.reminder-picker:not([hidden])) > :is(.close,.sheet-actions),
+.sheet:has(.reminder-picker:not([hidden])) > .sheet-header,
 .sbody:has(.reminder-picker:not([hidden])) .panel > :not(.reminder),
 .reminder:has(.reminder-picker:not([hidden])) > .bell-toggle{display:none}
 .reminder-pop.reminder-picker{padding:8px;gap:8px}
@@ -259,25 +259,31 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.
 .seg button{background:none;color:var(--ink);border:1px solid var(--line);padding:0 14px;min-height:40px;font-size:13px;border-radius:999px}
 .seg button.on{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
 .fab{width:44px;height:44px;padding:0;border-radius:12px;background:var(--acc);display:grid;place-items:center}
-.ov{position:fixed;inset-inline:0;top:var(--vv-top,0px);height:var(--vvh,100dvh);z-index:20;background:rgba(10,16,20,.45);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
-.sheet{width:100%;max-width:520px;height:auto;max-height:calc(var(--vvh,100dvh) - 8px);min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:20px 20px 0 0;padding:4px 16px calc(10px + env(safe-area-inset-bottom,0px));overflow:hidden}
-@media(min-width:700px){.ov{align-items:center}.sheet{height:auto;max-height:min(90vh,90dvh);border-radius:20px}}
-.sbody{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:4px}
-.sheet>.close{position:sticky;top:0;z-index:2;flex:none;background:var(--card)}
-.sheet-actions{flex:none;display:grid;grid-template-columns:1fr;gap:9px;padding:9px 0 calc(5px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);direction:ltr}.sheet-actions button{direction:rtl;min-height:44px;border-radius:12px;font-size:14px;font-weight:700}.sheet-actions .primary{background:var(--acc);color:#fff}
-.panel{display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
+/* Keep one editor layout while the keyboard resizes the visual viewport. */
+.ov{position:fixed;inset-inline:0;top:var(--vv-top,0px);height:var(--vvh,100dvh);z-index:20;background:rgba(10,16,20,.45);display:flex;align-items:center;justify-content:center;overscroll-behavior:contain}
+.sheet{width:min(100%,560px);height:auto;max-height:calc(var(--vvh,100dvh) - 24px);min-height:0;display:flex;flex-direction:column;background:var(--card);border-radius:20px;overflow:hidden}
+.sheet-header{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+.sheet-title{margin:0;font-size:18px;line-height:1.35;min-width:0;overflow-wrap:anywhere;outline:none}
+.sheet-header .close{align-self:center;justify-self:start;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;line-height:1}
+.sheet-header .primary{min-height:44px;border-radius:12px;padding:0 16px;background:var(--acc);color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.sbody{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px;scroll-padding-block:12px}
+#sheet .panel{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
+#sheet .panel input:not([type=checkbox]),#sheet .panel textarea,#sheet .panel select{font-size:16px}
+#sheet .task-title-input,#sheet .addstep input{min-height:44px}
+#sheet .seg button{min-height:44px}
+#sheet .field-label{font-size:13px;font-weight:700;color:var(--mute);margin-bottom:-7px}
+#sheet .addstep .add{min-height:44px;min-width:44px;padding:0 12px}
+#sheet .step{min-height:40px}
+#sheet .cat-menu{position:static;max-height:220px;box-shadow:none}
+@media (max-width:699px), (pointer:coarse) and (max-height:520px){
+  #sheet{background:var(--card);align-items:stretch}
+  #sheet .sheet{width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none}
+  #sheet .sheet-header{padding-block-start:calc(10px + env(safe-area-inset-top,0px));padding-inline:12px}
+  #sheet .sbody{padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+}
+.panel{display:flex;flex-direction:column;gap:12px;padding-bottom:10px}
 .close{align-self:flex-end;background:none;color:var(--mute);padding:0 6px;min-width:44px;min-height:44px;font-size:24px}
 .addstep .add{background:var(--accbg);color:var(--acc)}
-.panel{padding-bottom:10px}
-:root.keyboard-open .panel{gap:6px}
-:root.keyboard-open .task-title-input{padding:10px 12px;font-size:16px;min-height:44px}
-:root.keyboard-open .cat-trigger{min-height:44px;padding:0 12px;font-size:14px}
-:root.keyboard-open .seg button{min-height:30px;padding:0 8px;font-size:11px}
-:root.keyboard-open .step{min-height:28px}
-:root.keyboard-open .addstep .add{min-height:32px;padding:0 10px}
-:root.keyboard-open .sheet-actions{padding-top:5px;padding-bottom:3px}
-:root.keyboard-open .sheet-actions button{min-height:34px}
-:root.keyboard-open .sheet>.close{min-height:30px}
 .task-title-input:focus,.task-title-input:focus-visible{outline:none!important;box-shadow:none!important;border-color:var(--line)!important}
 .reminder{display:flex;flex-direction:column;gap:9px}.bell-toggle{min-width:44px;min-height:44px;gap:8px;padding:0 10px;text-align:start;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--bg);border:1px solid var(--line);color:var(--mute);border-radius:12px}.bell-toggle.active{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.reminder-pop{display:flex;flex-direction:column;gap:11px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reminder-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reminder-quick button,.calendar-open,.reminder-clear{min-height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12px;border-radius:10px}.reminder-quick button.on,.calendar-open.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.calendar-open{width:100%;display:flex;align-items:center;justify-content:center;gap:7px}.calendar{padding:11px;background:var(--card);border:1px solid var(--line);border-radius:12px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:700}.cal-head button{width:34px;height:34px;background:var(--bg);color:var(--ink);font-size:20px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal-grid span{font-size:10px;color:var(--mute);padding:5px 0}.cal-grid button{height:36px;background:transparent;color:var(--ink);font-size:12px;border-radius:9px;position:relative}.cal-grid button.selected{background:var(--acc);color:#fff}.cal-grid button.today{outline:1px solid var(--acc);outline-offset:-2px}.cal-grid button.holiday{color:#dc5555;background:color-mix(in srgb,#dc5555 9%,transparent)}.cal-grid button.holiday.selected{color:#fff;background:var(--acc)}.cal-grid button.friday:not(.selected){color:#dc5555}.cal-legend{display:flex;gap:12px;justify-content:center;font-size:10px;color:var(--mute);padding-top:8px}.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc5555;margin-inline-end:4px}.reminder-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.reminder-status{font-size:11px;color:var(--acc)}.reminder-clear{color:var(--danger);border:0;background:transparent}.reminder-permission{font-size:11px;color:var(--mute);background:none;padding:4px 0;align-self:flex-start}.clock-box{display:grid;grid-template-columns:1fr 1fr;gap:8px}.clock-box label{display:grid;gap:4px;font-size:13px}.clock-box select{min-height:44px;width:100%;font-size:16px}
 .card{position:relative}.card.has-reminder .ctop{padding-inline-start:24px}.reminder-mark{position:absolute;inset-inline-start:10px;top:10px;color:var(--acc);display:flex;align-items:center;justify-content:center;width:20px;height:20px}
@@ -577,6 +583,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 </dialog>
 <dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
 <script src="personal-sync.js"></script>
+<script src="personal-backup.js"></script>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -624,7 +631,7 @@ function restoreSync(){try{
 if(token)restoreSync();
   var filter='',focus='all',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
-var ERR={bad_login:'نام کاربری یا رمز اشتباه است',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور'};
+var ERR={bad_login:'نام کاربری یا رمز اشتباه است',rate_limit:'تلاش‌های ناموفق زیاد بود. حدود یک ساعت دیگر دوباره امتحان کن.',password_long:'رمز حداکثر ۷۲ بایت است (۷۲ حرف انگلیسی یا حدود ۳۶ حرف فارسی).',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور',schema_required:'ساختار دیتابیس به‌روز نیست؛ اسکریپت‌های نصب را بررسی کنید.',config_required:'فایل تنظیمات اتصال به دیتابیس وجود ندارد.',php_version:'نسخه PHP هاست باید ۸ یا بالاتر باشد.'};
 function $(id){return document.getElementById(id)}
 function setServerOnline(online){
   var light=$('st'), state=previewMode?'preview':String(online);
@@ -769,12 +776,13 @@ function push(){
   return pushQueue;
 }
 function pull(){
-  if(previewMode||!token)return;
+  // Refresh after the editor closes, not while the user is composing a task.
+  if(previewMode||!token||adding||openId)return;
   if(retryWhenVisible&&!document.hidden){retryWhenVisible=false;setSyncBlocked(false)}
   if(dirty){push();return}
   var session=token,seq=editSeq;
   api('load').then(function(r){
-    if(token!==session||previewMode||dirty||seq!==editSeq)return;
+    if(token!==session||previewMode||dirty||seq!==editSeq||adding||openId)return;
     if(r.status===401){logout(true);return}
     if(!r.ok||!Number.isInteger(r.j.rev)||(syncBase&&r.j.rev<syncBase.rev))return;
     var active=document.activeElement;
@@ -861,28 +869,48 @@ function autoStatus(t){
   if(d===n)setTaskStatus(t,'done');
   else if(t.status==='done'||d>0&&t.status==='todo')setTaskStatus(t,'doing');
 }
+function isTextEntry(node){
+  return !!node&&(node.tagName==='TEXTAREA'||node.tagName==='INPUT'&&/^(text|search|email|tel|url|password|number)$/.test(node.type));
+}
+function keepEditorTextFocus(button){
+  button.addEventListener('pointerdown',function(e){
+    var active=document.activeElement;
+    if(isTextEntry(active)&&active.closest('#sheet'))e.preventDefault();
+  });
+  return button;
+}
+function updateSegment(s,items,value){
+  Array.prototype.forEach.call(s.children,function(b,i){
+    var selected=items[i].k===value;
+    b.classList.toggle('on',selected);b.setAttribute('aria-pressed',String(selected));
+  });
+}
 function seg(items,cur,fn,label){
   var s=el('div',{class:'seg'});
   if(label){s.setAttribute('role','group');s.setAttribute('aria-label',label)}
   items.forEach(function(it){
     var b=el('button',{type:'button',class:cur===it.k?'on':'','aria-pressed':String(cur===it.k),text:it.l,onclick:function(){
-      Array.prototype.forEach.call(s.children,function(x){x.classList.remove('on');x.setAttribute('aria-pressed','false')});
-      b.classList.add('on');b.setAttribute('aria-pressed','true');
+      updateSegment(s,items,it.k);
       fn(it.k);
     }});
-    s.appendChild(b);
+    s.appendChild(keepEditorTextFocus(b));
   });
   return s;
 }
-function stepRow(t,s,del){
+function stepRow(t,s,del,onChange){
   var id='c'+(del?'s':'f')+s.id;
-  var cb=el('input',{type:'checkbox',id:id,onchange:function(){s.done=cb.checked;autoStatus(t);save(Boolean(t.reminderAt));render()}});
-  cb.checked=s.done;
+  var cb=el('input',{type:'checkbox',id:id,onchange:function(){
+    s.done=cb.checked;row.classList.toggle('done',s.done);autoStatus(t);save(Boolean(t.reminderAt));
+    if(onChange)onChange(false);else render();
+  }});
+  cb.checked=!!s.done;
   var kids=[cb,el('label',{for:id,text:s.text})];
-  if(del)kids.push(el('button',{class:'del',title:'حذف مرحله','aria-label':'حذف مرحله',text:'✕',onclick:function(){
-    t.steps=t.steps.filter(function(x){return x.id!==s.id});autoStatus(t);save(Boolean(t.reminderAt));render()
-  }}));
-  return el('div',{class:'step'+(s.done?' done':'')},kids);
+  if(del)kids.push(keepEditorTextFocus(el('button',{type:'button',class:'del',title:'حذف مرحله','aria-label':'حذف مرحله',text:'✕',onclick:function(){
+    t.steps=t.steps.filter(function(x){return x.id!==s.id});autoStatus(t);save(Boolean(t.reminderAt));
+    if(onChange)onChange(true);else render();
+  }})));
+  var row=el('div',{class:'step'+(s.done?' done':'')},kids);
+  return row;
 }
 function key(s){return s.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,'').toLowerCase()}
 function canonCat(s){
@@ -891,14 +919,15 @@ function canonCat(s){
   return ex?ex.name:v;
 }
 function removeCategory(name){
-  if(!categoryList.some(function(n){return key(n)===key(name)}))return;
-  if(!confirm('دسته‌بندی «'+name+'» حذف شود؟ کارهای قبلی بدون دسته‌بندی باقی می‌مانند.'))return;
+  if(!categoryList.some(function(n){return key(n)===key(name)}))return false;
+  if(!confirm('دسته‌بندی «'+name+'» حذف شود؟ کارهای قبلی بدون دسته‌بندی باقی می‌مانند.'))return false;
   categoryList=categoryList.filter(function(n){return key(n)!==key(name)});
   tasks.forEach(function(t){if(key(t.cat||'')===key(name))t.cat=''});
   if(key(newC||'')===key(name))newC='';
   if(key(filter||'')===key(name))filter='';
   save();render();
   if(!previewMode){clearTimeout(timer);push()}
+  return true;
 }
 function catPicker(cur,onPick){
   var wrap=el('div',{class:'cat cat-picker'}),head=el('button',{type:'button',class:'cat-trigger',text:cur||'انتخاب دسته‌بندی', 'aria-expanded':'false'});
@@ -914,7 +943,7 @@ function catPicker(cur,onPick){
     cats().forEach(function(c){
       var row=el('div',{class:'cat-option-row'});
       row.appendChild(el('button',{type:'button',class:'cat-option'+(key(cur||'')===key(c.name)?' selected':''),text:c.name,onclick:function(){choose(c.name)}}));
-      row.appendChild(el('button',{type:'button',class:'cat-option-remove',text:'×',title:'حذف دسته‌بندی '+c.name,'aria-label':'حذف دسته‌بندی '+c.name,onclick:function(e){if(e){e.preventDefault();e.stopPropagation()}removeCategory(c.name)}}));
+      row.appendChild(el('button',{type:'button',class:'cat-option-remove',text:'×',title:'حذف دسته‌بندی '+c.name,'aria-label':'حذف دسته‌بندی '+c.name,onclick:function(e){if(e){e.preventDefault();e.stopPropagation()}if(removeCategory(c.name)){if(key(cur||'')===key(c.name))choose('');else drawMenu()}}}));
       menu.appendChild(row);
     });
     var addRow=el('div',{class:'cat-new-row'});
@@ -1056,30 +1085,39 @@ function isIranHoliday(p){var fixed={1:[1,2,3,4,12,13],2:[],3:[14,15],4:[],5:[],
 function panel(t){
   var p=el('div',{class:'panel'});
   var ti=el('input',{type:'text',class:'task-title-input','aria-label':'عنوان',placeholder:'عنوان کار را وارد کنید',value:t.title});
-  ti.addEventListener('change',function(){var v=ti.value.trim();if(v){t.title=v;save();render()}else ti.value=t.title});
-  p.appendChild(ti);
-  p.appendChild(seg(STAT.map(function(s){return {k:s.k,l:s.l}}),t.status,function(k){setStatus(t,k)}));
-  p.appendChild(seg(PRI.map(function(l,i){return {k:i,l:l}}),t.pri,function(k){t.pri=k;save()},'اولویت'));
-  p.appendChild(catPicker(t.cat,function(v){t.cat=v;save()}));
-  p.appendChild(taskDetails(t.description,t.repeat,function(v){t.description=v;save()},function(v){t.repeat=v;delete t.repeatAnchor;save()}));
-  p.appendChild(reminderControl(t.reminderAt||'',function(v){
-    if(t.reminderAt!==v){t.reminderAt=v;delete t.remindedAt;delete t.reminderUtc;delete t.repeatAnchor;save(true);scheduleReminder(t)}
-  }));
-  t.steps.forEach(function(s){p.appendChild(stepRow(t,s,true))});
-  var inp=el('input',{type:'text',placeholder:'مرحله جدید…','aria-label':'مرحله جدید'});
-  function addStep(){
-    var v=inp.value.trim();if(!v)return;
+  function commitTitle(){var v=ti.value.trim();if(v&&v!==t.title){t.title=v;save();render()}else if(!v)ti.value=t.title}
+  ti.addEventListener('change',commitTitle);
+  p.appendChild(el('label',{class:'task-title-label'},[el('span',{text:'عنوان وظیفه'}),ti]));
+  var statusItems=STAT.map(function(s){return {k:s.k,l:s.l}});
+  p.appendChild(el('div',{class:'field-label',text:'وضعیت'}));
+  var statusPicker=seg(statusItems,t.status,function(k){setStatus(t,k)},'وضعیت');
+  p.appendChild(statusPicker);
+  p.appendChild(catPicker(t.cat,function(v){t.cat=v;save();render()}));
+  p.appendChild(el('div',{class:'field-label',text:'اولویت'}));
+  p.appendChild(seg(PRI.map(function(l,i){return {k:i,l:l}}),t.pri,function(k){t.pri=k;save();render()},'اولویت'));
+  p.appendChild(el('div',{class:'section-head',style:'margin:2px 0 -6px'},[el('strong',{text:'مراحل انجام کار'}),el('span',{text:'اختیاری'})]));
+  var list=el('div',{class:'steps'});
+  function drawSteps(){list.replaceChildren(...t.steps.map(function(s){return stepRow(t,s,true,stepsChanged)}))}
+  function stepsChanged(redraw){
+    if(redraw)drawSteps();updateSegment(statusPicker,statusItems,t.status);render();
+  }
+  drawSteps();p.appendChild(list);
+  var entry=stageEntry(function(v){
     t.steps.push({id:uid(),text:v,done:false});
     if(t.status==='done')setTaskStatus(t,'doing');
-    save();render();
-    var a=document.querySelector('.addstep input');if(a)a.focus();
-  }
-  inp.addEventListener('keydown',function(e){if(e.key==='Enter')addStep()});
-  p.appendChild(el('div',{class:'row addstep'},[inp,el('button',{class:'add',text:'افزودن',onclick:addStep})]));
+    save();stepsChanged(true);
+  },null,true);
+  p.appendChild(entry);
+  p.appendChild(reminderControl(t.reminderAt||'',function(v){
+    if(t.reminderAt!==v){t.reminderAt=v;delete t.remindedAt;delete t.reminderUtc;delete t.repeatAnchor;save(true);scheduleReminder(t)}
+  },true));
+  p.appendChild(taskDetails(t.description,t.repeat,function(v){t.description=v;save()},function(v){t.repeat=v;delete t.repeatAnchor;save()}));
   p.appendChild(el('button',{type:'button',class:'rm',text:'حذف این کار',onclick:function(e){
     if(e){e.preventDefault();e.stopPropagation()}
     deleteTask(t);
   }}));
+  // Save may be pressed while a title or a final stage is still being typed.
+  p.commitPending=function(){commitTitle();entry.commitPending(false)};
   return p;
 }
 function descriptionInput(value,onChange){
@@ -1088,17 +1126,21 @@ function descriptionInput(value,onChange){
   if(onChange)input.addEventListener('input',function(){onChange(input.value)});
   return input;
 }
-function stageEntry(onAdd,maxLength){
+function stageEntry(onAdd,maxLength,personal){
   var input=el('input',{type:'text',placeholder:'مرحله جدید…','aria-label':'مرحله جدید'});
   if(maxLength)input.maxLength=maxLength;
-  function add(){
-    var title=input.value.trim();
+  function add(refocus){
+    var title=input.value.trim(),wasFocused=document.activeElement===input;
     if(!title||onAdd(title)===false)return;
     input.value='';
-    if(!input.closest('[hidden]'))input.focus({preventScroll:true});
+    if(refocus!==false&&!input.closest('[hidden]')&&(!personal||wasFocused))input.focus({preventScroll:true});
   }
-  input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
-  return el('div',{class:'row addstep'},[input,el('button',{type:'button',class:'add',text:'افزودن',onclick:add})]);
+  input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();add()}});
+  var button=el('button',{type:'button',class:'add',text:'افزودن',onclick:function(){add()}});
+  if(personal)keepEditorTextFocus(button);
+  var row=el('div',{class:'row addstep'},[input,button]);
+  row.commitPending=add;
+  return row;
 }
 function taskDetails(note,repeat,onNote,onRepeat){
   var options=[['','بدون تکرار'],['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']];
@@ -1113,11 +1155,11 @@ function newForm(){
   var f=el('div',{class:'panel'});
   var ti=el('input',{type:'text',class:'task-title-input',placeholder:'کار جدید…','aria-label':'عنوان کار',value:newT});
   ti.addEventListener('input',function(){newT=ti.value});
-  ti.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();create()}});
+  ti.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();ti.blur()}});
   f.appendChild(el('label',{class:'task-title-label'},[el('span',{text:'عنوان وظیفه'}),ti]));
 
   f.appendChild(catPicker(newC,function(v){newC=v}));
-  f.appendChild(taskDetails(newNote,newRepeat,function(v){newNote=v},function(v){newRepeat=v}));
+  f.appendChild(el('div',{class:'field-label',text:'اولویت'}));
 
   var priorityPicker=seg(PRI.map(function(l,i){return {k:i,l:l}}),newPri,function(k){newPri=k;},'اولویت');
   f.appendChild(priorityPicker);
@@ -1132,7 +1174,7 @@ function newForm(){
     newSteps.forEach(function(s,i){
       var cb=el('input',{type:'checkbox',checked:s.done,'aria-label':'انجام مرحله'});
       cb.checked=!!s.done;
-      cb.addEventListener('change',function(){s.done=cb.checked});
+      cb.addEventListener('change',function(){s.done=cb.checked;cb.closest('.step').classList.toggle('done',s.done)});
       var remove=el('button',{type:'button',class:'del',text:'✕','aria-label':'حذف مرحله',onclick:function(){
         newSteps.splice(i,1);drawNewSteps();
       }});
@@ -1144,15 +1186,14 @@ function newForm(){
   drawNewSteps();
   f.appendChild(stepsTitle);
   f.appendChild(stepsList);
-  f.appendChild(stageEntry(function(value){
+  var entry=stageEntry(function(value){
     newSteps.push({id:uid(),text:value,done:false});
     drawNewSteps();
-  }));
-
+  },null,true);
+  f.appendChild(entry);
   f.appendChild(reminderControl(newReminderAt,function(v){newReminderAt=v},true));
-  setTimeout(function(){
-    ti.focus({preventScroll:true});
-  },80);
+  f.appendChild(taskDetails(newNote,newRepeat,function(v){newNote=v},function(v){newRepeat=v}));
+  f.commitPending=function(){entry.commitPending(false)};
   return f;
 }
 function create(){
@@ -1167,15 +1208,21 @@ function create(){
   focus='all';
   save(Boolean(t.reminderAt));render();
 }
-function closeSheet(){openId=null;adding=false;newT='';newC='';newPri=0;newReminderAt='';newSteps=[];newNote='';newRepeat='';render()}
+var mountedEditor=null, viewportFrame=0;
+function closeSheet(){
+  var pending=$('sheet').querySelector('.addstep input');
+  if(adding&&(newT.trim()||newSteps.length||newNote.trim()||newReminderAt||newRepeat||(pending&&pending.value.trim()))&&!confirm('پیش‌نویس این وظیفه هنوز ذخیره نشده است. بسته شود؟'))return;
+  openId=null;adding=false;newT='';newC='';newPri=0;newReminderAt='';newSteps=[];newNote='';newRepeat='';render();pull();
+}
 function syncSheetViewport(){
-  var vv=window.visualViewport;
-  var h=vv?vv.height:window.innerHeight;
-  var top=vv?vv.offsetTop:0;
-  document.documentElement.style.setProperty('--vvh',Math.max(180,h)+'px');
-  document.documentElement.style.setProperty('--vv-top',Math.max(0,top)+'px');
-  var keyboardOpen=!!(vv&&window.innerHeight-vv.height>120&&window.innerWidth<900);
-  document.documentElement.classList.toggle('keyboard-open',keyboardOpen);
+  if(viewportFrame)return;
+  viewportFrame=requestAnimationFrame(function(){
+    viewportFrame=0;
+    var vv=window.visualViewport,h=vv?vv.height:window.innerHeight,top=vv?vv.offsetTop:0;
+    // Change only the container bounds. Never resize buttons/fields or rebuild the editor.
+    document.documentElement.style.setProperty('--vvh',Math.max(120,Math.round(h))+'px');
+    document.documentElement.style.setProperty('--vv-top',Math.max(0,Math.round(top))+'px');
+  });
 }
 syncSheetViewport();
 if(window.visualViewport){
@@ -1188,21 +1235,39 @@ function renderSheet(){
   var sh=$('sheet'),prev=sh.querySelector('.sbody'),top=prev?prev.scrollTop:0;
   var t=null;
   if(openId){t=tasks.filter(function(x){return x.id===openId})[0]||null;if(!t)openId=null}
-  sh.innerHTML='';
-  if(!t&&!adding){sh.hidden=true;document.body.style.overflow='';return}
-  sh.hidden=false;document.body.style.overflow='hidden';
-  var body=el('div',{class:'sbody'},[t?panel(t):newForm()]);
-  var footer=el('div',{class:'sheet-actions'},[
-    el('button',{type:'button',class:'primary',text:t?'ذخیره':'اضافه کن',onclick:function(){
-      if(t){save();clearTimeout(timer);push();openId=null;adding=false;render()}
-      else create();
-    }})
+  if(!t&&!adding){
+    var previous=mountedEditor;
+    mountedEditor=null;sh.replaceChildren();sh.hidden=true;document.body.style.overflow='';
+    if(previous&&!$('app').hidden){
+      var opener=previous.id?Array.from(document.querySelectorAll('#board [data-task-id]')).find(function(b){return b.dataset.taskId===previous.id}):$('fab');
+      if(!opener||opener.closest('[hidden]'))opener=$('fab');
+      if(opener&&!opener.closest('[hidden]'))opener.focus({preventScroll:true});
+    }
+    return;
+  }
+  var mode=t?'edit':'new',id=t?String(t.id):null;
+  // Keep the live DOM and field focus when the list, category or reminder refreshes.
+  if(!sh.hidden&&mountedEditor&&mountedEditor.mode===mode&&mountedEditor.task===t)return;
+  var same=mountedEditor&&mountedEditor.mode===mode&&mountedEditor.id===id;
+  var oldStage=same&&sh.querySelector('.addstep input');
+  var stageDraft=oldStage?oldStage.value:'';
+  var form=t?panel(t):newForm();
+  var body=el('div',{class:'sbody'},[form]);
+  var saveButton=el('button',{type:'button',class:'primary',text:'ذخیره',onclick:function(){
+    if(!t&&!newT.trim()){form.querySelector('.task-title-input').focus({preventScroll:true});return}
+    form.commitPending();
+    if(t){save();clearTimeout(timer);push();openId=null;adding=false;render()}
+    else create();
+  }});
+  var heading=el('h2',{id:'taskEditorHeading',class:'sheet-title',tabindex:'-1',text:t?'ویرایش وظیفه':'وظیفهٔ جدید'});
+  var header=el('header',{class:'sheet-header'},[
+    el('button',{type:'button',class:'close',text:'×','aria-label':'بستن',title:'بستن',onclick:closeSheet}),heading,saveButton
   ]);
-  sh.appendChild(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':t?'ویرایش کار':'کار جدید'},[
-    el('button',{type:'button',class:'close',text:'×','aria-label':'بستن',title:'بستن',onclick:closeSheet}),
-    el('h2',{class:'sheet-title',text:t?'ویرایش وظیفه':'وظیفهٔ جدید'}),body,footer
-  ]));
-  body.scrollTop=top;
+  sh.replaceChildren(el('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-labelledby':'taskEditorHeading'},[header,body]));
+  mountedEditor={mode:mode,id:id,task:t};sh.hidden=false;document.body.style.overflow='hidden';
+  if(stageDraft)form.querySelector('.addstep input').value=stageDraft;
+  if(same)body.scrollTop=top;
+  else heading.focus({preventScroll:true});
 }
 function deleteTask(t){
   if(!confirm('این کار حذف بشه؟'))return;
@@ -1222,7 +1287,7 @@ function card(t){
   check.checked=t.status==='done';
   check.onchange=function(){setStatus(t,check.checked?'done':'todo')};
   top.appendChild(el('label',{class:'task-check'},[check]));
-  top.appendChild(el('button',{type:'button',class:'ttl',text:hasTitle?t.title:'کار بدون عنوان',title:'باز کردن و ویرایش کار',onclick:function(){openId=t.id;render()}}));
+  top.appendChild(el('button',{type:'button',class:'ttl','data-task-id':String(t.id),text:hasTitle?t.title:'کار بدون عنوان',title:'باز کردن و ویرایش کار',onclick:function(){openId=t.id;render()}}));
   if(t.status!=='done'&&window.ViraFocus)top.appendChild(window.ViraFocus.taskButton({kind:'personal',id:t.id,title:t.title}));
   if(!hasTitle){
     top.appendChild(el('button',{type:'button',class:'del',text:'×','aria-label':'حذف کار بدون عنوان',title:'حذف این کار',onclick:function(e){
@@ -1404,15 +1469,26 @@ function authGo(mode){
   }).catch(function(){msg('اتصال به سرور برقرار نشد')});
 }
 function logout(forced){
- if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').hidden=true;document.body.style.overflow='';show(false);msg('');return}
+ if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';show(false);msg('');return}
   if(!forced&&dirty&&!confirm('تغییرات ارسال‌نشده‌ای هست و با خروج از بین می‌رود. خارج شوم؟'))return;
-  var keepDraft=forced&&dirty;
-  if(keepDraft)persistSync();else ldel(syncKey());
+  var keepDraft=forced&&(dirty||tasks.length>0);
+  if(keepDraft){
+    // Retain a same-account recovery draft rather than deleting the phone's last known data.
+    // The existing sync conflict UI will review differing server data after login.
+    dirty=true;syncBase=null;
+    try{
+      localStorage.setItem(syncKey(),JSON.stringify({owner:email,base:null,local:packedTasks(),dirty:true}));
+    }catch(error){
+      setServerOnline(false);setSyncBlocked(true);
+      alert('نشست منقضی شده و فضای ذخیره‌سازی در دسترس نیست. ابتدا از تنظیمات فایل پشتیبان وظایف را دریافت کنید؛ از برنامه خارج نشوید.');
+      return;
+    }
+  }else ldel(syncKey());
   if(token&&!forced)api('logout').catch(function(){});
  token=null;email=null;tasks=[];dirty=false;openId=null;adding=false;filter='';focus='all';
   ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);retryWhenVisible=false;editSeq++;
   if($('syncDialog').open)$('syncDialog').close('later');
-  $('sheet').hidden=true;document.body.style.overflow='';
+  $('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';
   show(false);
 }
 
@@ -1437,7 +1513,6 @@ setInterval(function(){
 },30000);
 
 if(token)enter();else show(false);
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>

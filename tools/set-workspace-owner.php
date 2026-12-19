@@ -1,26 +1,40 @@
 <?php
-// Run locally with the deployment's existing config.php after applying migration 003.
+// Explicit CLI action, no public endpoint and no default account/password.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-if ($argc !== 3 || $argv[1] !== '--set') {
- fwrite(STDERR, "Usage: php tools/set-workspace-owner.php --set USERNAME\n");
- exit(1);
+$options=getopt('', ['username:', 'apply']);
+$username=strtolower(trim($options['username']??''));
+if(!preg_match('/^[a-z0-9_]{3,32}$/D',$username)) {
+    fwrite(STDERR, "Usage: php tools/set-workspace-owner.php --username=example_owner [--apply]\n"); exit(2);
 }
-require __DIR__ . '/../config.php';
+require __DIR__.'/../config.php';
+require_once __DIR__.'/../lib/database.php';
 try {
- $db = new PDO('mysql:host='.DB_HOST.(defined('DB_PORT')?';port='.DB_PORT:'').';dbname='.DB_NAME.';charset=utf8mb4', DB_USER, DB_PASS,
-  [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES=>false]);
- $db->beginTransaction();
- $s=$db->prepare('SELECT user_id FROM user_profiles WHERE username=? FOR UPDATE');
- $s->execute([strtolower($argv[2])]); $id=$s->fetchColumn();
- if(!$id) throw new RuntimeException('Username not found');
- if($db->query("SELECT user_id FROM workspace_roles WHERE role_name='Owner' FOR UPDATE")->fetchColumn())
-  throw new RuntimeException('An owner already exists');
- $s=$db->prepare("INSERT INTO workspace_roles(user_id,role_name) VALUES(?,'Owner') ON DUPLICATE KEY UPDATE role_name='Owner'");
- $s->execute([$id]);
- $s=$db->prepare("INSERT INTO workspace_activity(actor_id,entity_id,action) VALUES(?,?,'set_owner')");
- $s->execute([$id,$id]); $db->commit();
- echo "Workspace owner configured.\n";
-} catch (Throwable $e) {
- if(isset($db) && $db->inTransaction()) $db->rollBack();
- fwrite(STDERR, "Owner configuration failed. Check the account and migration.\n"); exit(1);
+    $db=viraConnect();
+    $lock='viratask-owner-'.substr(hash('sha256',DB_NAME),0,40);
+    if(!(int)v2query($db,'SELECT GET_LOCK(?,5)',[$lock])->fetchColumn()) throw new RuntimeException('Owner setup is busy.');
+    try {
+        $db->beginTransaction();
+        $user=v2query($db,'SELECT id FROM users WHERE email=? FOR UPDATE',[$username])->fetchColumn();
+        if(!$user) throw new RuntimeException('Account not found. Register the account normally first.');
+        $user=(int)$user;
+        $owners=v2query($db,"SELECT user_id FROM workspace_roles WHERE role_name='Owner' FOR UPDATE")->fetchAll(PDO::FETCH_COLUMN);
+        foreach($owners as $owner) if((int)$owner!==$user) throw new RuntimeException('A different workspace owner already exists; no change made.');
+        $profile=v2query($db,'SELECT username FROM user_profiles WHERE user_id=?',[$user])->fetchColumn();
+        if($profile===false && v2query($db,'SELECT 1 FROM user_profiles WHERE username=?',[$username])->fetchColumn()) {
+            throw new RuntimeException('Requested profile name is already in use; no change made.');
+        }
+        if(!isset($options['apply'])) {
+            $db->rollBack(); echo "Dry run: account $username (ID $user) eligible. Use --apply to assign owner.\n";
+        } else {
+            if($profile===false) v2query($db,'INSERT INTO user_profiles(user_id,username) VALUES(?,?)',[$user,$username]);
+            v2query($db,"INSERT INTO workspace_roles(user_id,role_name) VALUES(?,'Owner') ON DUPLICATE KEY UPDATE role_name='Owner'",[$user]);
+            $db->commit(); echo "Owner: $username (ID $user). Use this numeric ID for SUPPORT_ADMIN_USER_ID if desired.\n";
+        }
+    } finally {
+        if($db->inTransaction()) $db->rollBack();
+        v2query($db,'SELECT RELEASE_LOCK(?)',[$lock]);
+    }
+} catch(Throwable $e) {
+    // Do not display database connection errors or credentials.
+    fwrite(STDERR,($e instanceof PDOException?'Database operation failed: '.viraSqlState($e):$e->getMessage())."\n"); exit(1);
 }

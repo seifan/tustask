@@ -85,10 +85,18 @@ try {
   const colors=['#5269b3','#00a987','#a34e70'],icons=['people','code','design'];
   const teams=[];
   for(let i=0;i<names.length;i++){
+    const members=users.slice(1,3+i);
     const {id}=await api('v2_create_project',owner.token,{
       kind:'team',title:names[i],description:'طراحی، توسعه و بهبود محصولات شرکت',color:colors[i],icon:icons[i],
-      members:users.slice(1,3+i).map(u=>({user_id:u.id,role:'Member'}))
-    });teams.push(id);
+      members:members.map(u=>({user_id:u.id,role:'Member'}))
+    });
+    teams.push(id);
+    for(const user of members) {
+      const {invitations}=await api('v2_invitations',user.token);
+      const invite=invitations.find(item=>item.kind==='team'&&item.title===names[i]);
+      assert.ok(invite);
+      await api('v2_accept',user.token,{invitation_id:invite.id});
+    }
   }
   for(const title of ['طراحی سایت شرکت','سامانه خدمات مشتریان']) {
     const {id}=await api('v2_create_project',owner.token,{title});
@@ -121,12 +129,22 @@ try {
   await screenshot('desktop-details');
   await click('Array.from(document.querySelectorAll(".team-tabs button")).find(e=>e.textContent==="اعضا")');
   await waitFor('Array.from(document.querySelectorAll(".team-section h3")).some(e=>e.textContent==="اعضای تیم") && document.querySelectorAll(".team-row").length>0','members');
-  await click('Array.from(document.querySelectorAll(".team-section button")).find(e=>e.textContent==="افزودن عضو")');
+  await click('Array.from(document.querySelectorAll(".team-section button")).find(e=>e.textContent==="دعوت عضو")');
   await waitFor('document.querySelector("dialog.team-sheet[open]")','add member dialog');
   await click('Array.from(document.querySelectorAll("dialog.team-sheet .team-picker-list button")).find(e=>e.textContent==='+JSON.stringify(users[4].username)+')');
   await evaluate('(()=>{const e=document.querySelector("dialog.team-sheet .team-picked select");e.value="Viewer";e.dispatchEvent(new Event("change",{bubbles:true}));})()');
   await evaluate('document.querySelector("dialog.team-sheet button[type=submit]").click()');
-  await waitFor('!document.querySelector("dialog.team-sheet[open]") && Array.from(document.querySelectorAll(".team-row")).some(e=>e.textContent.includes('+JSON.stringify(users[4].username)+'))','added member');
+  await waitFor('!document.querySelector("dialog.team-sheet[open]")','invitation sent');
+  const added=users[4];
+  const targetTeam=teams[0];
+  const before=await api('v2_team_detail',owner.token,{team_id:targetTeam});
+  assert.ok(!before.members.some(member=>Number(member.user_id)===added.id));
+  const {invitations}=await api('v2_invitations',added.token);
+  const invite=invitations.find(item=>item.kind==='team'&&item.title===names[0]);
+  assert.ok(invite);
+  await api('v2_accept',added.token,{invitation_id:invite.id});
+  await click('Array.from(document.querySelectorAll(".team-tabs button")).find(e=>e.textContent==="اعضا")');
+  await waitFor('Array.from(document.querySelectorAll(".team-section")).some(section=>section.querySelector("h3")?.textContent==="اعضای تیم" && section.textContent.includes('+JSON.stringify(added.username)+'))','member after acceptance');
   await click('Array.from(document.querySelectorAll(".team-tabs button")).find(e=>e.textContent==="بازگشت به تیم‌ها") || document.querySelector(".team-heading button")');
   await waitFor('document.querySelectorAll("[data-team-view=main] .team-card").length===3','return teams');
   await click('Array.from(document.querySelectorAll(".team-heading button")).find(e=>e.textContent==="ایجاد تیم")');
@@ -171,4 +189,3 @@ try {
   if(dirname(resolve(profile))===resolve(tmpdir())&&basename(profile).startsWith('viratask-team-ui-'))
     await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}).catch(()=>{});
 }
-

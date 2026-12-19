@@ -1,4 +1,23 @@
 /config.php
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.apk
+*.aab
+*.zip
+*.log
+*.bak
+*.dump
+*.sql.gz
+/backups/
+/backup/
+/node_modules/
+/CLAUDE.md
 
 # Generated browser regression screenshots
 /team-review/

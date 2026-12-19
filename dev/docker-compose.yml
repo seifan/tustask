@@ -1,0 +1,38 @@
+# Disposable local stack: PHP 8.3 + Apache on http://127.0.0.1:8080/, MariaDB loaded from database/install.sql.
+# The database lives in tmpfs, so `docker compose down` discards all data. Never point this at real data.
+#
+#   docker compose -f dev/docker-compose.yml up -d --build --wait
+#   VIRATASK_TEST_ONLY=1 VIRATASK_TEST_URL=http://127.0.0.1:8080/ node tests/http-smoke.mjs
+#   docker compose -f dev/docker-compose.yml down
+name: viratask-dev
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: viratask
+      MARIADB_USER: viratask
+      MARIADB_PASSWORD: viratask-dev
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ../database/install.sql:/docker-entrypoint-initdb.d/01-install.sql:ro
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ..:/var/www/html:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/index.html') === false ? 1 : 0);"]
+      interval: 3s
+      timeout: 5s
+      retries: 20

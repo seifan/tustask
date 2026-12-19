@@ -1,6 +1,6 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-sync-10';
-var FILES = ['./', './index.html', './ui-v2.css', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+var CACHE = 'my-tasks-v2-db-15';
+var FILES = ['./', './index.html', './ui-v2.css', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './personal-backup.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {
@@ -20,11 +20,18 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   url.search = '';
   if (!PATHS.has(url.href)) return;
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).catch(function () { return caches.match('./index.html'); }));
-  } else {
-    e.respondWith(caches.match(url.href).then(function (hit) { return hit || fetch(e.request); }));
-  }
+  e.respondWith(fetch(e.request).then(function(response){
+    if(response.ok){
+      // Requests are confined to the same-origin list above; API and private files are never cached.
+      var copy=response.clone();
+      caches.open(CACHE).then(function(cache){return cache.put(url.href,copy);}).catch(function(){});
+      return response;
+    }
+    if(response.status>=500)return caches.match(url.href).then(function(hit){return hit||response;});
+    return response;
+  }).catch(function(){
+    return caches.match(url.href).then(function(hit){return hit||Response.error();});
+  }));
 });
 self.addEventListener('push', function (event) {
   event.waitUntil(self.registration.showNotification('یادآوری ViraTask', {

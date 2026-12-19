@@ -38,7 +38,7 @@ function supportDispatch($db, $input, $action) {
             $id = filter_var($input['user_id'] ?? null, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
             $password = $input['new_password'] ?? null;
             $current = $input['admin_password'] ?? null;
-            if (!$id || $id === $actor || !is_string($password) || strlen($password)<12 || strlen($password)>72 || str_contains($password, "\0")) {
+            if (!$id || $id === $actor || !is_string($password) || strlen($password)<8 || strlen($password)>72 || str_contains($password, "\0")) {
                 out(['error' => 'invalid_reset'], 400);
             }
             $actorHash = v2query($db, 'SELECT pass FROM users WHERE id=?', [$actor])->fetchColumn();
