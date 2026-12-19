@@ -41,7 +41,8 @@ async function call(action, data) {
   return result.j;
 }
 let view = 0;
-let dashboardRequest=0, dashboardTimer=0;
+const currentView = () => view;
+let dashboardTimer=0;
 const shellIcons={
   home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',
   tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',
@@ -138,7 +139,7 @@ function scheduleDashboard(){
   clearTimeout(dashboardTimer);
   dashboardTimer=setTimeout(()=>void drawDashboard(),100);
 }
-window.ViraDashboardRefresh=scheduleDashboard;
+let dashboardRequest=0;
 function dashboardPanel(title,icon,cls){
   const p=el('section',{class:'vt-panel '+cls});
   p.append(el('h2',{},[shellIcon(icon),document.createTextNode(title)]));return p;
@@ -318,6 +319,11 @@ async function drawDashboard(){
   target.replaceChildren(title,stats,...(!remoteOK?[el('p',{class:'vt-error',role:'status',text:'برخی اطلاعات دریافت نشد. دوباره تلاش کنید.'}),dashboardLink('تلاش دوباره',scheduleDashboard)]:[]),grid);
   if(focusedKey)Array.from(target.querySelectorAll('[data-focus-return]')).find(el=>el.dataset.focusReturn===focusedKey)?.focus({preventScroll:true});
 }
+function resetDashboard(){
+  ++dashboardRequest;
+  $('dashboard').replaceChildren();
+  updateNotificationBadge([]);
+}
 function workspace(open) {
   $('dashboard').hidden = open;
   $('workspaceHeader').hidden = !open;
@@ -429,7 +435,7 @@ async function searchTasks() {
   panel.append(query,results);
   query.focus();
   const {items,projects,members,unavailable}=await taskIndex(true);
-  if(current!==view)return;
+  if(current!==currentView())return;
   const warning=indexWarning(unavailable);if(warning)results.before(warning);
   const status=select('وضعیت',[['','همهٔ وضعیت‌ها'],...Object.entries(statusNames)]);
   const assignee=select('مسئول',[['','همهٔ مسئولان'],['personal','وظایف شخصی'],...members]);
@@ -462,7 +468,7 @@ async function taskCalendar() {
   const list=el('section',{'aria-live':'polite'});
   panel.append(calendar,list);
   const {items,unavailable}=await taskIndex();
-  if(current!==view)return;
+  if(current!==currentView())return;
   const warning=indexWarning(unavailable);if(warning)calendar.before(warning);
   let selected=localISO(new Date()),month=jalaliMonthStart(new Date());
   function draw(){
@@ -496,7 +502,7 @@ async function taskCalendar() {
 async function overview() {
   const current=reset('گزارش‌ها');
   const {items,unavailable}=await taskIndex();
-  if(current!==view)return;
+  if(current!==currentView())return;
   const warning=indexWarning(unavailable);if(warning)panel.append(warning);
   const now=new Date(),start=dayOffset(now,-((now.getDay()+1)%7)),next=dayOffset(start,7),end=dayOffset(next,7);
   const completed=items.filter(task=>{
@@ -718,7 +724,7 @@ async function teamManagement(section='teams') {
   const current=reset('مدیریت تیم');panel.dataset.teamView='main';
   teamMainHeader(section);
   const {projects}=await call('projects');
-  if(current!==view)return;
+  if(current!==currentView())return;
   const teams=projects.filter(p=>p.kind==='team');
   if(section==='teams') {
     const search=el('input',{type:'search',placeholder:'جست‌وجوی تیم','aria-label':'جست‌وجوی تیم'});
@@ -734,7 +740,7 @@ async function teamManagement(section='teams') {
   }
   if(section==='users') {
     const data=await teamRequest('team_users');
-    if(current!==view)return;
+    if(current!==currentView())return;
     const search=el('input',{type:'search',placeholder:'جست‌وجوی کاربران','aria-label':'جست‌وجوی کاربران'});
     const filter=select('فیلتر تیم',[['','همه تیم‌ها'],...teams.map(t=>[String(t.id),t.title])]);
     const list=el('div',{class:'team-stack'});
@@ -767,7 +773,7 @@ async function teamManagement(section='teams') {
     search.oninput=filter.onchange=draw;panel.append(el('div',{class:'team-filters'},[search,filter]),list);draw();return;
   }
   const details=await Promise.all(teams.map(t=>teamRequest('team_detail',{team_id:t.id})));
-  if(current!==view)return;
+  if(current!==currentView())return;
   if(section==='roles') {
     panel.append(el('div',{class:'team-stack'},details.map(d=>el('article',{class:'team-row'},[
       node('strong',d.team.title),node('small',fa(d.roles.length)+' نقش'),
@@ -775,7 +781,7 @@ async function teamManagement(section='teams') {
     ]))));return;
   }
   const workspace=await teamRequest('team_users');
-  if(current!==view)return;
+  if(current!==currentView())return;
   const activity=[...details.flatMap(d=>d.activity.map(a=>({...a,team_title:d.team.title}))),
     ...workspace.activity.map(a=>({...a,team_title:'فضای کاری'}))]
     .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
@@ -806,7 +812,7 @@ function teamProjectRow(p) {
 async function teamPage(team,section='overview') {
   const current=reset('مدیریت تیم');panel.dataset.teamView='detail';
   const data=await teamRequest('team_detail',{team_id:team.id});
-  if(current!==view)return;
+  if(current!==currentView())return;
   const t=data.team,id=t.team_id,go=s=>teamPage({id},s),mask=Number(data.permissions);
   const manager=String(t.manager_id)===String(data.current_user_id);
   const header=el('header',{class:'team-heading team-detail-heading'},[
@@ -954,7 +960,7 @@ async function home(kind = 'project') {
   const current = reset(workspaceNames[kind]);
   panel.append(button('دعوت‌نامه‌ها', invites));
   const {projects} = await call('projects');
-  if (current !== view) return;
+  if (current !== currentView()) return;
   const newLabel = {project:'پروژهٔ جدید',team:'فضای کار تیمی جدید',workflow:'فرایند جدید'}[kind];
   panel.append(button(newLabel, async () => {
     const title = prompt('عنوان');
@@ -1149,10 +1155,10 @@ function stageElapsed(clock){
 }
 setInterval(()=>panel.querySelectorAll('[data-stage-start]').forEach(stageElapsed),30000);
 async function openStageComments(project, task) {
-  const current=view;
+  const current=currentView();
   const scope={project_id:project.id,task_id:task.id};
   const {comments}=await call('stage_comments',scope);
-  if(current!==view)return;
+  if(current!==currentView())return;
   const list=el('div',{class:'project-stage-comments'},comments.length?comments.map(item=>
     el('article',{},[node('strong',item.username),el('p',{class:'project-description',text:item.body})])
   ):[node('p','هنوز کامنتی ثبت نشده است.')]);
@@ -1323,7 +1329,7 @@ function newProject(current, teams) {
     };
     if(payload.stages.some(stage=>!stage.title))throw Error('عنوان همهٔ مراحل را وارد کنید.');
     const {id}=await call('create_project',payload);
-    if(current===view)void showProject({id,title:payload.title,kind:'project',role:'admin',due_at:payload.due_date,category:payload.category,priority:payload.priority,
+    if(current===currentView())void showProject({id,title:payload.title,kind:'project',role:'admin',due_at:payload.due_date,category:payload.category,priority:payload.priority,
       description:payload.description,attachment_name:file?.name}).catch(error=>alert(error.message));
   });
   void loadTeams();
@@ -1338,7 +1344,7 @@ async function projectHome() {
   panel.append(create, list);
   try {
     const {projects} = await call('projects');
-    if (current !== view) return;
+    if (current !== currentView()) return;
     teams=projects.filter(item=>item.kind==='team'&&['admin','member'].includes(item.role));
     create.disabled=false;
     const visible = projects.filter(project => project.kind === 'project');
@@ -1358,7 +1364,7 @@ async function projectHome() {
     });
     list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
   } catch (error) {
-    if (current !== view) return;
+    if (current !== currentView()) return;
     list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', projectHome));
   } finally { list.removeAttribute('aria-busy'); }
 }
@@ -1440,7 +1446,7 @@ async function showProject(project) {
     call('tasks', {project_id}), call('members', {project_id})
   ]);
   const access=isProject?await call('project_access',{project_id}):null;
-  if (current !== view) return;
+  if (current !== currentView()) return;
   if(isProject){
     project={...project,permissions:access.permissions,archived:access.archived};
     admin=admin&&!access.archived;
@@ -1547,7 +1553,7 @@ async function showProject(project) {
         const values=stage.values();
         if(!values.title){stage.title.focus();throw Error('عنوان مرحله را وارد کنید.')}
         await call('create_task',{project_id,...values,assignee_ids:[...stage.selected],description:note.value.trim()});
-        if(current===view) void refresh().catch(error=>alert(error.message));
+        if(current===currentView()) void refresh().catch(error=>alert(error.message));
       });
     },true);
     else {
@@ -1763,7 +1769,7 @@ async function manage(project, members, name) {
   if (project.kind === 'project') panel.dataset.projectView = 'members';
   const project_id = project.id;
   const {invitations} = await call('project_invitations', {project_id});
-  if (current !== view) return;
+  if (current !== currentView()) return;
   const role = select('سطح دسترسی دعوت', [['member', roles.member], ['viewer', roles.viewer]]);
   const refresh = async () => manage(project, (await call('members', {project_id})).members, name);
   panel.append(button('بازگشت به پروژه', () => showProject(project)), role, button('دعوت با شناسه', async () => {
@@ -1807,7 +1813,7 @@ async function invites() {
     await home(kind);
   }));
   const {invitations} = await call('invitations');
-  if (current !== view) return;
+  if (current !== currentView()) return;
   if (!invitations.length && !linkToken()) panel.append(node('p', 'دعوت‌نامه‌ای ندارید.'));
   for (const invite of invitations) {
     const label = invite.kind === 'team'
@@ -1855,7 +1861,7 @@ launch.onclick = openWorkspace('پروژه‌ها', () => linkToken() ? invites(
 async function showNotifications() {
   const current = reset('اعلان‌ها');
   const result = await call('notifications');
-  if (current !== view) return;
+  if (current !== currentView()) return;
   updateNotificationBadge(result.notifications);
   const labels = {
     project_invite: 'دعوت‌نامهٔ جدید پروژه',
@@ -1876,9 +1882,7 @@ async function showNotifications() {
   }
 }
 function sessionChanged() {
-  ++dashboardRequest;
-  $('dashboard').replaceChildren();
-  updateNotificationBadge([]);
+  resetDashboard();
   showDashboard();
   refreshAssigned();
   if (linkToken() && token && !previewMode) launch.click();
@@ -1948,6 +1952,7 @@ notifications.onclick = openWorkspace('اعلان‌ها', showNotifications);
 document.addEventListener('viratask-session', sessionChanged);
 window.addEventListener('online', refreshAssigned);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });
+window.ViraDashboardRefresh=scheduleDashboard;
 initShell();
 sessionChanged();
 })();
