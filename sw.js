@@ -1,6 +1,6 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-db-16';
-var FILES = ['./', './index.html', './ui-v2.css', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './personal-backup.js', './app.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+var CACHE = 'my-tasks-v2-db-17';
+var FILES = ['./', './index.html', './ui-v2.css', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './personal-backup.js', './app.js', './workspace-core.js', './project-widgets.js', './dashboard-ui.js', './task-tools-ui.js', './teams-ui.js', './projects-ui.js', './project-detail-ui.js', './inbox-ui.js', './settings-ui.js', './workspace-init.js', './support-ui.js', './manifest.json', './icons/viratask-logo.png', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {
