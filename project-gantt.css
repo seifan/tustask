@@ -327,6 +327,9 @@
     pointer-events:none;
   }
   #projectWorkspace .project-gantt-dependencies svg {display:block;width:100%;height:100%}
+  #projectWorkspace .project-gantt-has-dependencies :is(.project-gantt-scale,.project-gantt-track) {
+    margin-inline:24px;
+  }
   #projectWorkspace .project-gantt-dependencies path {
     fill:none;
     stroke:#505d74;

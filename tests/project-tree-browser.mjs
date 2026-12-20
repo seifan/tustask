@@ -29,6 +29,7 @@ await create('subtask',{title:'زیرکار نمونه',parent_id:parent.id,star
 const completedChild=await create('subtask',{title:'زیرکار تکمیل‌شده',parent_id:parent.id,start_date:'2027-01-03',end_date:'2027-01-06'});
 const snapshot=await api('project_structure_get',token,{project_id});
 await api('project_task_progress',token,{project_id,revision:snapshot.project.schedule_revision,task_id:completedChild.id,status:'done'});
+await create('task',{title:'مرحلهٔ میانی',start_date:'2027-01-03',end_date:'2027-01-10'});
 const second=await create('task',{title:'مرحله دوم',start_date:'2027-01-07',end_date:'2027-01-10'});
 const scheduled=await api('project_structure_get',token,{project_id});
 await api('project_dependency_save',token,{project_id,revision:scheduled.project.schedule_revision,task_id:second.id,prerequisite_id:completedChild.id});
@@ -77,6 +78,28 @@ try {
   await click('.vt-nav [data-vt-route="projects"]');await wait('.project-card');await click('.project-card');
   await wait('.project-stage-subtask-toggle');
   assert.equal(await evaluate('[...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="ساختار پروژه")'),false);
+  async function checkDependencyRoute() {
+    await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
+    assert.ok(await evaluate(`(() => {
+      const layer = document.querySelector('.project-gantt-dependencies');
+      const path = layer.querySelector('path');
+      const origin = layer.getBoundingClientRect();
+      const source = layer.bars.get(${JSON.stringify(String(completedChild.id))}).getBoundingClientRect();
+      const target = layer.bars.get(${JSON.stringify(String(second.id))}).getBoundingClientRect();
+      const blocker = [...layer.parentElement.querySelectorAll('.project-gantt-bar')]
+        .find(bar => bar.getAttribute('aria-label').startsWith('مرحلهٔ میانی')).getBoundingClientRect();
+      const start = path.getPointAtLength(0);
+      if (Math.abs(origin.left + start.x - source.left) > 1) return false;
+      let touchesTarget = false;
+      for (let distance = 0; distance <= path.getTotalLength(); distance += 0.5) {
+        const point = path.getPointAtLength(distance);
+        const x = point.x + origin.left, y = point.y + origin.top;
+        if (x > blocker.left && x < blocker.right && y > blocker.top && y < blocker.bottom) return false;
+        if (Math.abs(x - target.right) < 1 && Math.abs(y - (target.top + target.height / 2)) < 1) touchesTarget = true;
+      }
+      return touchesTarget;
+    })()`), 'The FS arrow joins the expected bars and clears the intervening bar');
+  }
   for(const width of [1440,1024,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),true);
@@ -94,7 +117,7 @@ try {
     assert.equal(await visible('.project-gantt-desktop-tools'),desktop);
     assert.equal(await visible('.project-gantt-desktop-cell'),desktop);
     assert.equal(await visible('.project-gantt-dependencies'),desktop);
-    if(desktop) await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
+    if(desktop) await checkDependencyRoute();
     const hues=await evaluate('[...document.querySelectorAll(".project-gantt-row:not(.project-gantt-header)")].map(e=>({label:e.querySelector("strong").textContent,hue:e.style.getPropertyValue("--gantt-hue")}))');
     const parentHue=hues.find(row=>row.label==='وظیفه نمونه').hue;
     assert.ok(hues.filter(row=>row.label.startsWith('زیرکار')).every(row=>row.hue===parentHue));
@@ -103,7 +126,7 @@ try {
     if(desktop){
       await click('.project-gantt-zoom [data-unit="7"]');
       assert.equal(await exists('.project-gantt-zoom [data-unit="7"][aria-pressed="true"]'),true);
-      await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
+      await checkDependencyRoute();
     }
     if(process.env.VIRATASK_SCREENSHOTS){
       const shot=await send('Page.captureScreenshot',{format:'png'});

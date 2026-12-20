@@ -25,30 +25,36 @@
       svg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
       svg.setAttribute('role','img');
       svg.setAttribute('aria-label','وابستگی‌های زمان‌بندی وظایف');
-      const positions=new Map();
-      const boxFor=id=>{
-        const key=String(id), bar=this.bars.get(key);
-        if(!positions.has(key)&&bar) positions.set(key,bar.getBoundingClientRect());
-        return positions.get(key);
-      };
+      const positions = new Map([...this.parentElement.querySelectorAll('.project-gantt-bar')].map(bar => [bar, bar.getBoundingClientRect()]));
+      const obstacles = [...positions.values()];
+      const lanes = [];
       for (const edge of this.edges) {
-        const from = boxFor(edge.prerequisite_id);
-        const to = boxFor(edge.task_id);
+        const from = positions.get(this.bars.get(String(edge.prerequisite_id)));
+        const to = positions.get(this.bars.get(String(edge.task_id)));
         if (!from || !to) continue;
         const type = /^(FS|SS|FF|SF)$/.test(edge.dependency_type) ? edge.dependency_type : 'FS';
         const point = (box, end) => {
           const outward = end === 'S' ? 1 : -1;
-          const x = Math.max(8,Math.min(bounds.width-8,(outward===1?box.right:box.left)-bounds.left));
+          const x = (outward === 1 ? box.right : box.left) - bounds.left;
           return {x,y:box.top+box.height/2-bounds.top,outward};
         };
         const a = point(from,type[0]), b = point(to,type[1]);
-        const ax = Math.max(2,Math.min(bounds.width-2,a.x+a.outward*12));
-        const bx = Math.max(2,Math.min(bounds.width-2,b.x+b.outward*12));
-        const midY = (a.y+b.y)/2;
+        const ax = a.x + a.outward * 8;
+        const bx = b.x + b.outward * 8;
+        const direction = Math.sign(b.y - a.y);
+        // Leave and enter each row through the gap on the side facing the other row.
+        const ay = a.y + direction * (from.height / 2 + 3);
+        const by = b.y - direction * (to.height / 2 + 3);
+        const low = Math.min(ay, by), high = Math.max(ay, by);
+        const blocked = obstacles.filter(box => box.top - bounds.top < high + 2 && box.bottom - bounds.top > low - 2);
+        const candidates = [(ax + bx) / 2, ax, bx, 7, bounds.width - 7, 12, bounds.width - 12];
+        const clear = candidates.filter(x => blocked.every(box => x < box.left - bounds.left - 2 || x > box.right - bounds.left + 2));
+        const lane = clear.find(x => lanes.every(other => Math.abs(x - other.x) >= 4 || high < other.low || low > other.high)) ?? clear[0] ?? 7;
+        lanes.push({x: lane, low, high});
         const tip = b.x;
         const base = tip+b.outward*7;
         const path = document.createElementNS(svg.namespaceURI,'path');
-        path.setAttribute('d',`M${a.x},${a.y} H${ax} V${midY} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
+        path.setAttribute('d',`M${a.x},${a.y} H${ax} V${ay} H${lane} V${by} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
         path.dataset.dependencyType=type;
         svg.append(path);
       }
@@ -199,6 +205,7 @@
       grid.append(line);
     }
     if(structure.dependencies?.length){
+      grid.classList.add('project-gantt-has-dependencies');
       const layer=make('vira-gantt-dependencies','project-gantt-dependencies');
       layer.edges=structure.dependencies;
       layer.bars=bars;
