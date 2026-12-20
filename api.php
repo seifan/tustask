@@ -46,12 +46,14 @@ function auth($db, $in) {
 
 try {
   require_once __DIR__ . '/projects-api.php';
+  require_once __DIR__ . '/project-structure-api.php';
   require_once __DIR__ . '/support-api.php';
   require_once __DIR__ . '/reminders.php';
   require_once __DIR__ . '/focus-api.php';
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
+  pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
   if ($act === 'register') {
     if (!ALLOW_REGISTER) out(['error' => 'closed'], 403);
@@ -113,4 +115,8 @@ try {
     out(['ok' => true]);
   }
   out(['error' => 'bad_request'], 400);
+} catch (PDOException $e) {
+  if (in_array((int)($e->errorInfo[1] ?? 0), [1205,1213], true) || $e->getCode()==='40001')
+    out(['error'=>'conflict'],409);
+  out(['error'=>'server'],500);
 } catch (Exception $e) { out(['error' => 'server'], 500); }
