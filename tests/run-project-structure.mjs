@@ -89,7 +89,7 @@ try {
   web=spawn(php,['-d','extension_dir='+ext,'-d','extension=pdo_mysql','-S','127.0.0.1:'+webPort,
     '-t',root,join(root,'tests/router.php')],{cwd:root,env,windowsHide:true,stdio:'ignore'});
   await ready(webPort,web);
-  for(const f of ['project-structure.mjs','projects.mjs']) {
+  for(const f of ['project-structure.mjs','projects.mjs',...(process.env.VIRATASK_TEST_BROWSER==='1'?['project-tree-browser.mjs']:[])]) {
     const p=spawnSync(process.execPath,[join(root,'tests',f)],{cwd:root,env,encoding:'utf8',windowsHide:true,timeout:180000});
     if(p.stdout) process.stdout.write(p.stdout);
     if(p.status!==0) {

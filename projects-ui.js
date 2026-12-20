@@ -1416,7 +1416,7 @@ function projectStageTable(table,members,name,addStage) {
   table.before(el('div',{class:'project-stage-tools'},[search,el('div',{class:'project-stage-sort'},[shellIcon('sort'),sort]),filter]));
   update();
 }
-async function showProject(project) {
+async function showProject(project, initialTab=0, treeState=null) {
   if(project.kind==='project')activateShell('projects');
   const current = reset(project.title);
   const isProject = project.kind === 'project';
@@ -1599,16 +1599,37 @@ async function showProject(project) {
       .map(task=>node('li','تکمیل «'+task.title+'» · '+projectDateLabel(task.completed_at))));
     const stages=el('div',{class:'project-detail-stages'});
     const tabs=el('div',{class:'project-detail-tabs',role:'group','aria-label':'بخش‌های پروژه'});
-    const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.')];
-    const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها'].map((label,index)=>{
-      const tab=shellButton(label,['tasks','reports','projects','team','activity'][index],()=>activate(index));
+    const tree=window.ViraProjectTree.create({
+      project, members, pendingAssignments:pending_assignments, canEdit, canAssign, canComplete, state:treeState,
+      dialog:projectDialog, field:projectField, button:projectButton,
+      request:async(action,data)=>{
+        const session=token;
+        const result=await api(action,data);
+        if(token!==session||previewMode)throw Error('نشست کاربری تغییر کرد');
+        if(!result.ok){
+          const error=Error(messages[result.j.error]||({derived_progress:'پیشرفت از زیرکارها محاسبه می‌شود',
+            conversion_requires_resolution:'ابتدا وابستگی‌ها و دعوت‌های در انتظار را تعیین تکلیف کنید',
+            derived_schedule:'زمان از زیرکارها محاسبه می‌شود'})[result.j.error]||'خطا در انجام عملیات');
+          error.status=result.status;error.code=result.j.error;throw error;
+        }
+        return result.j;
+      },
+      onChange:async state=>{
+        if(current!==view)return;
+        await Promise.all([showProject(project,5,state),refreshAssigned()]);
+      }
+    });
+    const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.'),tree.element];
+    const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها','ساختار پروژه'].map((label,index)=>{
+      const tab=shellButton(label,['tasks','reports','projects','team','activity','projects'][index],()=>activate(index));
       return tab;
     });
     function activate(index){
       panes.forEach((pane,i)=>{pane.hidden=i!==index;tabButtons[i].setAttribute('aria-pressed',String(i===index));});
+      if(index===5)void tree.load();
     }
     tabs.append(...tabButtons);
-    activate(0);
+    activate(initialTab);
     stages.append(stageList);
     panel.prepend(breadcrumb,toolbar,summary,meter,tabs,...panes);
   } else panel.append(progress);

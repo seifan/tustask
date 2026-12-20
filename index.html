@@ -492,6 +492,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 }
 </style>
 <link rel="stylesheet" href="ui-v2.css">
+<link rel="stylesheet" href="project-tree.css">
 <link rel="stylesheet" href="focus-ui.css">
 </head>
 <body>
@@ -1439,6 +1440,7 @@ setInterval(function(){
 if(token)enter();else show(false);
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
+<script src="project-tree.js"></script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>
 <script src="focus-core.js"></script>
