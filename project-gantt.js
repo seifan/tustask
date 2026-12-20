@@ -7,6 +7,22 @@
   const dayFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', day:'numeric'});
   const numberFormat = new Intl.NumberFormat('fa-IR');
 
+  function nearestDependencyLane(blocked, preferred, width) {
+    let start = 6;
+    let nearest = null;
+    const consider = end => {
+      if (end < start) return;
+      const x = Math.max(start, Math.min(preferred, end));
+      if (nearest === null || Math.abs(x - preferred) < Math.abs(nearest - preferred)) nearest = x;
+    };
+    for (const [left, right] of blocked.sort((a, b) => a[0] - b[0])) {
+      consider(Math.min(left, width - 6));
+      start = Math.max(start, right);
+    }
+    consider(width - 6);
+    return nearest;
+  }
+
   class DependencyLayer extends HTMLElement {
     connectedCallback() {
       this.observer = new ResizeObserver(() => this.draw());
@@ -29,7 +45,8 @@
       const obstacles = [...positions.values()];
       const lanes = [];
       for (const edge of this.edges) {
-        const from = positions.get(this.bars.get(String(edge.prerequisite_id)));
+        const source = this.bars.get(String(edge.prerequisite_id));
+        const from = positions.get(source);
         const to = positions.get(this.bars.get(String(edge.task_id)));
         if (!from || !to) continue;
         const type = /^(FS|SS|FF|SF)$/.test(edge.dependency_type) ? edge.dependency_type : 'FS';
@@ -46,17 +63,29 @@
         const ay = a.y + direction * (from.height / 2 + 3);
         const by = b.y - direction * (to.height / 2 + 3);
         const low = Math.min(ay, by), high = Math.max(ay, by);
-        const blocked = obstacles.filter(box => box.top - bounds.top < high + 2 && box.bottom - bounds.top > low - 2);
-        const candidates = [(ax + bx) / 2, ax, bx, 7, bounds.width - 7, 12, bounds.width - 12];
-        const clear = candidates.filter(x => blocked.every(box => x < box.left - bounds.left - 2 || x > box.right - bounds.left + 2));
-        const lane = clear.find(x => lanes.every(other => Math.abs(x - other.x) >= 4 || high < other.low || low > other.high)) ?? clear[0] ?? 7;
+        const blocked = obstacles.filter(box => box.top - bounds.top < high + 2 && box.bottom - bounds.top > low - 2)
+          .map(box => [box.left - bounds.left - 4, box.right - bounds.left + 4]);
+        const occupied = lanes.filter(other => high >= other.low && low <= other.high)
+          .map(other => [other.x - 5, other.x + 5]);
+        const preferred = (ax + bx) / 2;
+        const closest = nearestDependencyLane(blocked, preferred, bounds.width);
+        const distinct = nearestDependencyLane([...blocked, ...occupied], preferred, bounds.width);
+        if (closest === null) continue;
+        const lane = distinct !== null && Math.abs(distinct - preferred) <= Math.abs(closest - preferred) + 24 ? distinct : closest;
         lanes.push({x: lane, low, high});
         const tip = b.x;
         const base = tip+b.outward*7;
         const path = document.createElementNS(svg.namespaceURI,'path');
         path.setAttribute('d',`M${a.x},${a.y} H${ax} V${ay} H${lane} V${by} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
         path.dataset.dependencyType=type;
-        svg.append(path);
+        const connection = document.createElementNS(svg.namespaceURI, 'g');
+        connection.style.setProperty('--dependency-hue', source.closest('.project-gantt-row').style.getPropertyValue('--gantt-hue'));
+        const node = document.createElementNS(svg.namespaceURI, 'circle');
+        node.setAttribute('cx', a.x);
+        node.setAttribute('cy', a.y);
+        node.setAttribute('r', 3);
+        connection.append(path, node);
+        svg.append(connection);
       }
       this.replaceChildren(svg);
     }

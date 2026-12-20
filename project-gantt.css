@@ -327,15 +327,23 @@
     pointer-events:none;
   }
   #projectWorkspace .project-gantt-dependencies svg {display:block;width:100%;height:100%}
+  #projectWorkspace .project-gantt-dependencies g {
+    --dependency-color:hsl(var(--dependency-hue) 72% 30%);
+  }
   #projectWorkspace .project-gantt-has-dependencies :is(.project-gantt-scale,.project-gantt-track) {
     margin-inline:24px;
   }
   #projectWorkspace .project-gantt-dependencies path {
     fill:none;
-    stroke:#505d74;
+    stroke:var(--dependency-color);
     stroke-width:1.75;
     stroke-linejoin:round;
     stroke-linecap:round;
+  }
+  #projectWorkspace .project-gantt-dependencies circle {
+    fill:var(--dependency-color);
+    stroke:#fff;
+    stroke-width:1;
   }
   #projectWorkspace .project-gantt-row {
     grid-template-columns:var(--gantt-name) minmax(var(--gantt-desktop-width),1fr);

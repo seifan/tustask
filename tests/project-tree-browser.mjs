@@ -31,6 +31,7 @@ const snapshot=await api('project_structure_get',token,{project_id});
 await api('project_task_progress',token,{project_id,revision:snapshot.project.schedule_revision,task_id:completedChild.id,status:'done'});
 await create('task',{title:'مرحلهٔ میانی',start_date:'2027-01-03',end_date:'2027-01-10'});
 const second=await create('task',{title:'مرحله دوم',start_date:'2027-01-07',end_date:'2027-01-10'});
+await create('task',{title:'بازهٔ مرجع محور زمان',start_date:'2026-12-10',end_date:'2027-02-01'});
 const scheduled=await api('project_structure_get',token,{project_id});
 await api('project_dependency_save',token,{project_id,revision:scheduled.project.schedule_revision,task_id:second.id,prerequisite_id:completedChild.id});
 const port=await new Promise((ok,fail)=>{
@@ -95,15 +96,21 @@ try {
         .find(bar => bar.getAttribute('aria-label').startsWith('مرحلهٔ میانی')).getBoundingClientRect();
       const start = path.getPointAtLength(0);
       if (Math.abs(origin.left + start.x - source.left) > 1) return false;
+      const sourceBar = layer.bars.get(${JSON.stringify(String(completedChild.id))});
+      const node = path.parentElement.querySelector('circle');
+      if (!node || Math.abs(node.cx.baseVal.value - start.x) > 1
+        || path.parentElement.style.getPropertyValue('--dependency-hue')
+          !== sourceBar.closest('.project-gantt-row').style.getPropertyValue('--gantt-hue')) return false;
       let touchesTarget = false;
       for (let distance = 0; distance <= path.getTotalLength(); distance += 0.5) {
         const point = path.getPointAtLength(distance);
+        if (point.x <= 24 || point.x >= origin.width - 24) return false;
         const x = point.x + origin.left, y = point.y + origin.top;
         if (x > blocker.left && x < blocker.right && y > blocker.top && y < blocker.bottom) return false;
         if (Math.abs(x - target.right) < 1 && Math.abs(y - (target.top + target.height / 2)) < 1) touchesTarget = true;
       }
       return touchesTarget;
-    })()`), 'FS arrow connects the expected bars and clears the intervening bar');
+    })()`), 'FS arrow uses the source hue and clears the intervening bar without a gutter detour');
   }
   for(const width of [1440,1024,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
