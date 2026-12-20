@@ -453,6 +453,7 @@
     --vt-muted:#52627b;
     --vt-accent:#00785f;
     --timeline-grid:#dce4ef;
+    --timeline-week-line:#e9edf4;
     --timeline-warning:#a96700;
     grid-template-columns:minmax(0,1fr);
   }
@@ -465,6 +466,7 @@
     --vt-muted:#b1bfdb;
     --vt-accent:#32e2bc;
     --timeline-grid:#29354e;
+    --timeline-week-line:#222d43;
     --timeline-warning:#f6bf58;
     color-scheme:dark;
   }
@@ -477,6 +479,7 @@
   #projectWorkspace[data-project-view="detail"].project-timeline-active > .project-desktop-summary {
     display:none;
   }
+  #projectWorkspace.project-timeline-active .project-overview-description {display:none}
   #projectWorkspace .project-detail-tabs {
     overflow-x:auto;
     gap:clamp(4px,.9vw,14px);
@@ -523,7 +526,11 @@
     background:var(--vt-surface);
   }
   #projectWorkspace .project-timeline-frame:fullscreen {background:var(--vt-bg);padding:16px}
-  #projectWorkspace .project-timeline-frame:fullscreen .project-gantt-scroll {max-block-size:calc(100dvh - 90px)}
+  #projectWorkspace .project-timeline-chart .project-gantt-scroll {
+    block-size:max(310px,calc(100dvh - 30rem));
+    max-block-size:none;
+  }
+  #projectWorkspace .project-timeline-frame:fullscreen .project-gantt-scroll {block-size:calc(100dvh - 90px)}
   #projectWorkspace .project-timeline-chart {
     margin:0;
     grid-template-columns:auto minmax(0,1fr);
@@ -565,10 +572,13 @@
   #projectWorkspace .project-timeline-chart .project-timeline-group small {display:block}
   #projectWorkspace .project-timeline-chart .project-timeline-group small {color:var(--vt-muted)}
   #projectWorkspace .project-timeline-chart .project-gantt-track {
-    background:var(--vt-surface) linear-gradient(to left,var(--timeline-grid) 1px,transparent 1px) 0 0/var(--gantt-cell) 100%;
+    background:var(--timeline-week-grid,none),var(--vt-surface);
   }
   #projectWorkspace .project-timeline-chart .project-timeline-monthly .project-gantt-track {
-    background:var(--vt-surface) var(--timeline-month-grid,none);
+    background:var(--timeline-month-grid,none),var(--timeline-week-grid,none),var(--vt-surface);
+  }
+  #projectWorkspace .project-timeline-chart .project-gantt-scale {
+    background-image:var(--timeline-week-grid,none);
   }
   #projectWorkspace[data-project-view] .project-timeline-chart button.project-gantt-bar {
     border:0;
@@ -579,12 +589,17 @@
   }
   #projectWorkspace[data-project-view] .project-timeline-chart .project-timeline-group button.project-gantt-bar {block-size:16px}
   #projectWorkspace[data-project-view] .project-timeline-chart button.project-gantt-bar.is-milestone {block-size:12px;background:#eeb350}
-  #projectWorkspace .project-timeline-chart [data-timeline-status="done"] {--gantt-fill:#14ba99;--gantt-rest:#56c7ac}
-  #projectWorkspace .project-timeline-chart [data-timeline-status="doing"] {--gantt-fill:#308ce4;--gantt-rest:#8fbcef}
-  #projectWorkspace .project-timeline-chart [data-timeline-status="todo"] {--gantt-fill:#647290;--gantt-rest:#8792aa}
-  #projectWorkspace .project-timeline-chart [data-timeline-status="late"] {--gantt-fill:#d96977;--gantt-rest:#e89aa3}
-  #projectWorkspace .project-timeline-chart .project-gantt-subtask .project-gantt-bar {opacity:.78}
-  #projectWorkspace .project-timeline-chart .project-gantt-dependencies g {--dependency-color:var(--vt-muted)}
+  #projectWorkspace .project-timeline-chart .project-gantt-row {
+    --gantt-fill:hsl(var(--gantt-hue) 72% 54%);
+    --gantt-rest:hsl(var(--gantt-hue) 59% 68%);
+  }
+  #projectWorkspace .project-timeline-chart .project-gantt-subtask {
+    --gantt-fill:hsl(var(--gantt-hue) 60% 72%);
+    --gantt-rest:hsl(var(--gantt-hue) 48% 82%);
+  }
+  html:not([data-theme="light"]) #projectWorkspace .project-timeline-chart .project-gantt-dependencies g {
+    --dependency-color:hsl(var(--dependency-hue) 62% 72%);
+  }
   #projectWorkspace .project-timeline-chart .project-gantt-dependencies path {stroke-width:1.35}
   #projectWorkspace .project-timeline-chart .project-gantt-dependencies circle {stroke:var(--vt-surface)}
   #projectWorkspace .project-timeline-chart .project-gantt-has-today :is(.project-gantt-scale,.project-gantt-track)::after {

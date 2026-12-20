@@ -54,6 +54,7 @@
       const positions = new Map([...this.parentElement.querySelectorAll('.project-gantt-bar')].map(bar => [bar, bar.getBoundingClientRect()]));
       const obstacles = [...positions.values()];
       const lanes = [];
+      const departures = new Map();
       for (const edge of this.edges) {
         const source = this.bars.get(String(edge.prerequisite_id));
         const from = positions.get(source);
@@ -86,8 +87,14 @@
         const tip = b.x;
         const base = tip+b.outward*7;
         const path = document.createElementNS(svg.namespaceURI,'path');
-        path.setAttribute('d',`M${a.x},${a.y} H${ax} V${ay} H${lane} V${by} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
+        const key = edge.prerequisite_id + ':' + type[0];
+        const existing = this.groupDepartures && departures.get(key);
+        path.setAttribute('d',`${existing ? `M${ax},${a.y}` : `M${a.x},${a.y} H${ax}`} V${ay} H${lane} V${by} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
         path.dataset.dependencyType=type;
+        if (existing) {
+          existing.append(path);
+          continue;
+        }
         const connection = document.createElementNS(svg.namespaceURI, 'g');
         connection.style.setProperty('--dependency-hue', source.closest('.project-gantt-row').style.getPropertyValue('--gantt-hue'));
         const node = document.createElementNS(svg.namespaceURI, 'circle');
@@ -96,6 +103,7 @@
         node.setAttribute('r', 3);
         connection.append(path, node);
         svg.append(connection);
+        if (this.groupDepartures) departures.set(key, connection);
       }
       this.replaceChildren(svg);
     }
@@ -202,6 +210,13 @@
       });
       if (divisions.length) grid.style.setProperty('--timeline-month-grid',`linear-gradient(to left, transparent, ${divisions.join(', ')})`);
     }
+    if (timeline) {
+      const week = 7 / span * 100;
+      const firstSaturday = ((2 - first) % 7 + 7) % 7 / span * 100;
+      grid.style.setProperty('--timeline-week-grid',`repeating-linear-gradient(to left,
+        var(--timeline-week-line) ${firstSaturday - week}% calc(${firstSaturday - week}% + 1px),
+        transparent calc(${firstSaturday - week}% + 1px) ${firstSaturday}%)`);
+    }
     const today=localToday();
     if(today>=first&&today<=last){
       grid.classList.add('project-gantt-has-today');
@@ -253,7 +268,7 @@
       const line = make('div', 'project-gantt-row' + (row.phase ? ' project-gantt-phase' : '') + (row.subtask ? ' project-gantt-subtask' : ''));
       const status = presentationStatus(row.status,row.end);
       const majorRow = row.phase || (row.depth===0 && !row.milestone) || row.children.length>0;
-      line.style.setProperty('--gantt-hue', timeline ? ({done:164,doing:209,todo:224,late:353}[status] ?? 224) : row.hue);
+      line.style.setProperty('--gantt-hue',row.hue);
       if (timeline) {
         line.dataset.timelineStatus = status;
         if (majorRow) line.classList.add('project-timeline-group');
@@ -326,6 +341,7 @@
       const layer=make('vira-gantt-dependencies','project-gantt-dependencies');
       layer.edges=structure.dependencies;
       layer.bars=bars;
+      layer.groupDepartures=Boolean(timeline);
       grid.append(layer);
     }
     const tools=make('div','project-gantt-desktop-tools');
@@ -467,7 +483,7 @@
     }
     const chart = timelineNode('div',null,'project-timeline-frame');
     const state = {
-      expanded:new Set(), dependencies:true, zoom:1,
+      expanded:new Set(structure.phases.map(phase=>'phase:'+phase.id)), dependencies:true, zoom:1,
       details(row) {
         heading.textContent = row.title;
         fields.replaceChildren();

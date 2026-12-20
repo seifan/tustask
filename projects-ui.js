@@ -1665,11 +1665,12 @@ async function showProject(project, initialTab=0) {
     const stages=el('div',{class:'project-detail-stages'});
     const tabs=el('div',{class:'project-detail-tabs',role:'group','aria-label':'بخش‌های پروژه'});
     const timeline=el('section',{class:'project-timeline-pane'});
+    overview.append(timeline);
     const phasePane=el('section',{class:'project-timeline-register'});
     const milestonePane=el('section',{class:'project-timeline-register'});
     const reportPane=el('section',{class:'project-timeline-register'});
     const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.'),
-      timeline,phasePane,milestonePane,reportPane];
+      null,phasePane,milestonePane,reportPane];
     const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها','روند پروژه','فازها','نقاط عطف','گزارشات'].map((label,index)=>
       shellButton(label,['tasks','reports','projects','team','activity','calendar','projects','priority','reports'][index],()=>activate(index))
     );
@@ -1684,18 +1685,22 @@ async function showProject(project, initialTab=0) {
     let activeTab=initialTab;
     function activate(index){
       const desktop=desktopProject.matches;
-      index = !desktop && index>=5 ? 1 : index;
+      index = index===5 || (!desktop && index>=6) ? 1 : index;
       ganttHost.hidden=desktop;
+      timeline.hidden=!desktop;
       activeTab=index;
       rememberWorkspace('projects', project_id, index);
-      panel.classList.toggle('project-timeline-active',index===5);
-      panes.forEach((pane,i)=>{pane.hidden=i!==index;tabButtons[i].setAttribute('aria-pressed',String(i===index));});
+      panel.classList.toggle('project-timeline-active',desktop && index===1);
+      panes.forEach((pane,i)=>{
+        if(pane) pane.hidden=i!==index;
+        tabButtons[i].setAttribute('aria-pressed',String(i===index));
+      });
       const gantt=window.ViraProjectGantt;
       if(index===1&&!desktop&&!ganttHost.firstChild){
         ganttHost.append(structure&&gantt ? gantt.render(structure,members)
           : node('p','زمان‌بندی پروژه دریافت نشد.'));
       }
-      if(index===5&&!timeline.firstChild){
+      if(index===1&&desktop&&!timeline.firstChild){
         timeline.append(structure&&gantt ? gantt.renderTimeline(structure,members,(id,edit)=>{
           activate(0);
           const match=revealStage?.(id);
@@ -1708,6 +1713,11 @@ async function showProject(project, initialTab=0) {
       if(index===6&&!phasePane.firstChild){
         renderRegister(phasePane,'فازها',(structure?.phases||[]).map(phase=>({...phase,end:phase.end_on})),
           structure ? 'فازی ثبت نشده است.' : 'فازها دریافت نشدند.');
+        if (structure) {
+          const unphased=structure.tasks.filter(task=>task.parent_id==null && task.phase_id==null);
+          renderRegister(phasePane,'مراحل بدون فاز',unphased.map(task=>({...task,end:task.effective_end,progress:task.effective_progress})),
+            'همهٔ مراحل در فازهای پروژه قرار دارند.');
+        }
       }
       if(index===7&&!milestonePane.firstChild){
         const milestones=(structure?.tasks||[]).filter(task=>Number(task.is_milestone)===1);
@@ -1721,7 +1731,7 @@ async function showProject(project, initialTab=0) {
     function syncTabs() {
       if(current!==view)return;
       const desktop=desktopProject.matches;
-      const order=desktop?[1,5,6,7,4,2,8,0,3]:[0,1,2,3,4];
+      const order=desktop?[1,6,7,4,2,8,0,3]:[0,1,2,3,4];
       const attachmentLabel=desktop?'مستندات':'پیوست‌ها';
       tabButtons[2].querySelector('.vt-label').textContent=attachmentLabel;
       tabButtons[2].setAttribute('aria-label',attachmentLabel);
