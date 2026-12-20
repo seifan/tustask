@@ -44,6 +44,7 @@ function restoreSync(){try{
 if(token)restoreSync();
   var filter='',focus='all',openId=null,adding=false,newT='',newC='',newPri=0,newReminderAt='',newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
+var completedGroupOpen=false;
 var ERR={bad_login:'نام کاربری یا رمز اشتباه است',rate_limit:'تلاش‌های ناموفق زیاد بود. حدود یک ساعت دیگر دوباره امتحان کن.',password_long:'رمز حداکثر ۷۲ بایت است (۷۲ حرف انگلیسی یا حدود ۳۶ حرف فارسی).',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'نام کاربری باید ۳ تا ۶۴ حرف انگلیسی، عدد یا . _ - باشد',short:'رمز باید حداقل ۸ کاراکتر باشد',db:'اتصال به دیتابیس هاست برقرار نیست (config.php را چک کن)',server:'خطای سرور',schema_required:'ساختار دیتابیس به‌روز نیست؛ اسکریپت‌های نصب را بررسی کنید.',config_required:'فایل تنظیمات اتصال به دیتابیس وجود ندارد.',php_version:'نسخه PHP هاست باید ۸ یا بالاتر باشد.'};
 function $(id){return document.getElementById(id)}
 function setServerOnline(online){
@@ -802,7 +803,7 @@ function taskStatIcon(kind){
 function render(){
   var cs=cats();
   if(filter&&!cs.some(function(c){return c.name===filter}))filter='';
-  
+
   var ch=$('chips');ch.innerHTML='';
   var chip=function(name,n){
     var selected=!assignedFilter&&filter===name;
@@ -825,7 +826,12 @@ function render(){
   [{k:'all',l:'همه وظایف'},{k:'todo',l:'در انتظار'},...STAT.filter(function(s){return s.k!=='todo'})].forEach(function(s){
     var n=tasks.filter(function(t){return inView(t,s.k)}).length;
     var on=focus===s.k;
-    tabs.appendChild(el('button',{class:'tab s-'+s.k+(on?' on':''),'aria-pressed':on?'true':'false',onclick:function(){focus=s.k;assignedFilter=false;render()}},[
+    tabs.appendChild(el('button',{class:'tab s-'+s.k+(on?' on':''),'aria-pressed':on?'true':'false',onclick:function(){
+      focus=s.k;
+      if(s.k==='done')completedGroupOpen=true;
+      assignedFilter=false;
+      render();
+    }},[
       taskStatIcon(s.k),el('span',{class:'lb'},[el('b',{text:fa(n)}),el('span',{text:s.l})])
     ]));
   });
@@ -839,7 +845,17 @@ function render(){
     var col=el('div',{class:'col'});
     list.forEach(function(t){col.appendChild(card(t))});
     var section=el('section',{class:'task-group'});
-    if(group.l)section.appendChild(el('h3',{class:'task-group-heading',text:group.l+' · '+fa(list.length)+' وظیفه'}));
+    if(group.k==='done'){
+      col.id='completedTaskGroup';
+      col.hidden=!completedGroupOpen;
+      var toggle=el('button',{type:'button',class:'task-group-toggle','aria-controls':col.id,
+        'aria-expanded':String(completedGroupOpen),text:'تکمیل شده · '+fa(list.length)+' وظیفه',onclick:function(){
+          completedGroupOpen=!completedGroupOpen;
+          col.hidden=!completedGroupOpen;
+          toggle.setAttribute('aria-expanded',String(completedGroupOpen));
+        }});
+      section.appendChild(el('h3',{class:'task-group-heading'},[toggle]));
+    }else if(group.l)section.appendChild(el('h3',{class:'task-group-heading',text:group.l+' · '+fa(list.length)+' وظیفه'}));
     section.appendChild(col);board.appendChild(section);
   });
   if(!shown)board.appendChild(el('p',{class:'none',text:'وظیفه‌ای در این بخش وجود ندارد.'}));
@@ -850,6 +866,7 @@ function render(){
 
 /* ---------- auth ---------- */
 function show(app){
+  completedGroupOpen=false;
   $('app').hidden=!app;$('auth').hidden=app;$('fab').hidden=!app;
   document.dispatchEvent(new Event('viratask-session'));
 }

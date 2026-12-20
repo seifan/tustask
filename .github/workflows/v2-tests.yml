@@ -1,0 +1,49 @@
+name: ViraTask V2 checks
+on:
+  push:
+    branches: [v2-development]
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-only
+          MYSQL_DATABASE: viratest
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - run: php -l api.php && php -l projects-api.php && php -l support-api.php
+      - run: php -l tests/router.php
+      - run: node --check projects-ui.js && node --check support-ui.js
+      - run: php -l reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
+      - run: php -l focus-api.php && node --check focus-ui.js && node --test tests/focus-core.mjs
+      - run: node --check personal-sync.js && node --test tests/personal-sync.mjs
+      - name: Apply the schema twice and test the multi-user HTTP API
+        env:
+          MYSQL_PWD: test-only
+          VIRATASK_TEST_MODE: '1'
+          VIRATASK_TEST_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=viratest;charset=utf8mb4'
+          VIRATASK_TEST_DB_USER: root
+          VIRATASK_TEST_DB_PASSWORD: test-only
+          PHP_CLI_SERVER_WORKERS: '4'
+        run: |
+          mysql -h127.0.0.1 -uroot viratest < tests/legacy-fixture.sql
+          mysql -h127.0.0.1 -uroot viratest < database/upgrade-existing.sql
+          mysql -h127.0.0.1 -uroot viratest < database/upgrade-existing.sql
+          php -S 127.0.0.1:8082 tests/router.php > /tmp/viratask-php.log 2>&1 &
+          trap 'cat /tmp/viratask-php.log' ERR
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8082/ -o /dev/null
+          node tests/projects.mjs
+          node tests/focus-api.mjs
+          node tests/personal-sync-api.mjs
+          node tests/team-management-completion.mjs
+          php tests/reminders.php

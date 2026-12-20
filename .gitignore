@@ -18,3 +18,7 @@
 /backup/
 /node_modules/
 /CLAUDE.md
+
+# Generated browser regression screenshots
+/team-review/
+/vira-design/audit-evidence/stabilization/after/

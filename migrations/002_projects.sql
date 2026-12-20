@@ -1,0 +1,53 @@
+-- Historical prototype schema. The V2 API expects database/v2.sql.
+-- Existing installations of this prototype need a separate data migration.
+-- Back up database first. Existing personal userdata is untouched.
+CREATE TABLE IF NOT EXISTS user_profiles (
+ user_id INT PRIMARY KEY, username VARCHAR(64) NOT NULL UNIQUE,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS projects (
+ id INT AUTO_INCREMENT PRIMARY KEY, owner_id INT NOT NULL, title VARCHAR(190) NOT NULL,
+ description TEXT, due_at DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(owner_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS project_members (
+ project_id INT NOT NULL, user_id INT NOT NULL, role ENUM('admin','member','viewer') NOT NULL DEFAULT 'member',
+ PRIMARY KEY(project_id,user_id), FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS project_tasks (
+ id INT AUTO_INCREMENT PRIMARY KEY, project_id INT NOT NULL, title VARCHAR(190) NOT NULL,
+ description TEXT, status ENUM('todo','doing','done') NOT NULL DEFAULT 'todo',
+ priority ENUM('normal','important','urgent') NOT NULL DEFAULT 'normal', due_at DATETIME NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY project_task(project_id,id),
+ FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS task_assignees (
+ task_id INT NOT NULL, user_id INT NOT NULL, acceptance ENUM('pending','accepted','declined') DEFAULT 'pending',
+ PRIMARY KEY(task_id,user_id), KEY(user_id), FOREIGN KEY(task_id) REFERENCES project_tasks(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS task_dependencies (
+ project_id INT NOT NULL, task_id INT NOT NULL, prerequisite_id INT NOT NULL,
+ PRIMARY KEY(task_id,prerequisite_id),
+ FOREIGN KEY(project_id,task_id) REFERENCES project_tasks(project_id,id) ON DELETE CASCADE,
+ FOREIGN KEY(project_id,prerequisite_id) REFERENCES project_tasks(project_id,id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS invitations (
+ id INT AUTO_INCREMENT PRIMARY KEY, project_id INT NOT NULL, invited_by INT NOT NULL, target_user_id INT NULL,
+ token_hash CHAR(64) UNIQUE, role ENUM('admin','member','viewer') NOT NULL DEFAULT 'member',
+ expires_at DATETIME NOT NULL, accepted_at DATETIME NULL, revoked_at DATETIME NULL,
+ FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE,
+ FOREIGN KEY(invited_by) REFERENCES users(id), FOREIGN KEY(target_user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS notifications (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, kind VARCHAR(40) NOT NULL,
+ payload TEXT NOT NULL, read_at DATETIME NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ KEY(user_id,read_at), FOREIGN KEY(user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS activity_logs (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, project_id INT NOT NULL, actor_id INT NOT NULL,
+ action VARCHAR(64) NOT NULL, payload TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE, FOREIGN KEY(actor_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- API must enforce roles, invitation expiry, dependency acyclicity and transactional state changes.
