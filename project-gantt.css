@@ -149,6 +149,7 @@
 .project-gantt-desktop-cell,
 .project-gantt-months,
 .project-gantt-tick-desktop,
+.project-gantt-dependencies,
 .project-gantt-today-label {display:none}
 #projectWorkspace .project-detail-identity .project-desktop-description {display:none}
 #projectWorkspace .project-gantt-tick > span {padding:0}
@@ -312,8 +313,26 @@
   #projectWorkspace .project-gantt-zoom button[aria-pressed="true"] {background:var(--vt-accent);color:#fff}
   #projectWorkspace .project-gantt-zoom button:focus-visible {outline-offset:-3px}
   #projectWorkspace .project-gantt-grid {
+    position:relative;
     --gantt-name:clamp(365px,37vw,630px);
     min-inline-size:calc(var(--gantt-name) + var(--gantt-desktop-width));
+  }
+  #projectWorkspace .project-gantt-dependencies {
+    position:absolute;
+    inset-block:0;
+    inset-inline:var(--gantt-name) 0;
+    z-index:1;
+    display:block;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  #projectWorkspace .project-gantt-dependencies svg {display:block;width:100%;height:100%}
+  #projectWorkspace .project-gantt-dependencies path {
+    fill:none;
+    stroke:#505d74;
+    stroke-width:1.75;
+    stroke-linejoin:round;
+    stroke-linecap:round;
   }
   #projectWorkspace .project-gantt-row {
     grid-template-columns:var(--gantt-name) minmax(var(--gantt-desktop-width),1fr);

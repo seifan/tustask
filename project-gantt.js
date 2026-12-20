@@ -7,6 +7,56 @@
   const dayFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', day:'numeric'});
   const numberFormat = new Intl.NumberFormat('fa-IR');
 
+  class DependencyLayer extends HTMLElement {
+    connectedCallback() {
+      this.observer = new ResizeObserver(() => this.draw());
+      this.observer.observe(this);
+    }
+
+    disconnectedCallback() {
+      this.observer?.disconnect();
+    }
+
+    draw() {
+      if (!matchMedia('(min-width:901px)').matches) return;
+      const bounds = this.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+      svg.setAttribute('role','img');
+      svg.setAttribute('aria-label','وابستگی‌های زمان‌بندی وظایف');
+      const positions=new Map();
+      const boxFor=id=>{
+        const key=String(id), bar=this.bars.get(key);
+        if(!positions.has(key)&&bar) positions.set(key,bar.getBoundingClientRect());
+        return positions.get(key);
+      };
+      for (const edge of this.edges) {
+        const from = boxFor(edge.prerequisite_id);
+        const to = boxFor(edge.task_id);
+        if (!from || !to) continue;
+        const type = /^(FS|SS|FF|SF)$/.test(edge.dependency_type) ? edge.dependency_type : 'FS';
+        const point = (box, end) => {
+          const outward = end === 'S' ? 1 : -1;
+          const x = Math.max(8,Math.min(bounds.width-8,(outward===1?box.right:box.left)-bounds.left));
+          return {x,y:box.top+box.height/2-bounds.top,outward};
+        };
+        const a = point(from,type[0]), b = point(to,type[1]);
+        const ax = Math.max(2,Math.min(bounds.width-2,a.x+a.outward*12));
+        const bx = Math.max(2,Math.min(bounds.width-2,b.x+b.outward*12));
+        const midY = (a.y+b.y)/2;
+        const tip = b.x;
+        const base = tip+b.outward*7;
+        const path = document.createElementNS(svg.namespaceURI,'path');
+        path.setAttribute('d',`M${a.x},${a.y} H${ax} V${midY} H${bx} V${b.y} H${tip} M${base},${b.y-4} L${tip},${b.y} L${base},${b.y+4}`);
+        path.dataset.dependencyType=type;
+        svg.append(path);
+      }
+      this.replaceChildren(svg);
+    }
+  }
+  customElements.define('vira-gantt-dependencies', DependencyLayer);
+
   function day(value) {
     const iso = String(value || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
@@ -40,7 +90,7 @@
     let groupIndex = 0;
     const nextHue = () => Math.round((215 + groupIndex++ * 137.508) % 360);
     const addTask = (task, depth, hue = nextHue()) => {
-      rows.push({title:task.title, owners:taskOwners.get(String(task.id)), start:day(task.effective_start), end:day(task.effective_end), progress:task.effective_progress, depth, hue, subtask:task.parent_id!=null, milestone:Number(task.is_milestone) === 1});
+      rows.push({id:task.id,title:task.title, owners:taskOwners.get(String(task.id)), start:day(task.effective_start), end:day(task.effective_end), progress:task.effective_progress, depth, hue, subtask:task.parent_id!=null, milestone:Number(task.is_milestone) === 1});
       for (const child of children.get(String(task.id)) || []) addTask(child, depth + 1, hue);
     };
     const children = new Map(), roots = new Map();
@@ -107,6 +157,7 @@
     if(today>=first&&today<=last)scale.append(make('span','project-gantt-today-label','امروز'));
     header.append(detailsHeader, scale);
     grid.append(header);
+    const bars = new Map();
     for (const row of rows) {
       const line = make('div', 'project-gantt-row' + (row.phase ? ' project-gantt-phase' : '') + (row.subtask ? ' project-gantt-subtask' : ''));
       line.style.setProperty('--gantt-hue', row.hue);
@@ -139,12 +190,19 @@
         bar.setAttribute('role', 'img');
         bar.setAttribute('aria-label', row.title + '، ' + label);
         if (!row.milestone) bar.append(make('span', '', numberFormat.format(progress) + '٪'));
+        if (row.id!=null) bars.set(String(row.id),bar);
         track.append(bar);
       } else {
         track.append(make('span', 'project-gantt-undated', 'بدون تاریخ'));
       }
       line.append(name, track);
       grid.append(line);
+    }
+    if(structure.dependencies?.length){
+      const layer=make('vira-gantt-dependencies','project-gantt-dependencies');
+      layer.edges=structure.dependencies;
+      layer.bars=bars;
+      grid.append(layer);
     }
     const tools=make('div','project-gantt-desktop-tools');
     const zoom=make('div','project-gantt-zoom');

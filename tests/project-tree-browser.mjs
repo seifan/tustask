@@ -29,7 +29,9 @@ await create('subtask',{title:'زیرکار نمونه',parent_id:parent.id,star
 const completedChild=await create('subtask',{title:'زیرکار تکمیل‌شده',parent_id:parent.id,start_date:'2027-01-03',end_date:'2027-01-06'});
 const snapshot=await api('project_structure_get',token,{project_id});
 await api('project_task_progress',token,{project_id,revision:snapshot.project.schedule_revision,task_id:completedChild.id,status:'done'});
-await create('task',{title:'مرحله دوم',start_date:'2027-01-03',end_date:'2027-01-06'});
+const second=await create('task',{title:'مرحله دوم',start_date:'2027-01-07',end_date:'2027-01-10'});
+const scheduled=await api('project_structure_get',token,{project_id});
+await api('project_dependency_save',token,{project_id,revision:scheduled.project.schedule_revision,task_id:second.id,prerequisite_id:completedChild.id});
 const port=await new Promise((ok,fail)=>{
   const server=createServer();server.once('error',fail);
   server.listen(0,'127.0.0.1',()=>{const p=server.address().port;server.close(()=>ok(p));});
@@ -91,6 +93,8 @@ try {
     assert.equal(await visible('.project-desktop-summary'),desktop);
     assert.equal(await visible('.project-gantt-desktop-tools'),desktop);
     assert.equal(await visible('.project-gantt-desktop-cell'),desktop);
+    assert.equal(await visible('.project-gantt-dependencies'),desktop);
+    if(desktop) await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
     const hues=await evaluate('[...document.querySelectorAll(".project-gantt-row:not(.project-gantt-header)")].map(e=>({label:e.querySelector("strong").textContent,hue:e.style.getPropertyValue("--gantt-hue")}))');
     const parentHue=hues.find(row=>row.label==='وظیفه نمونه').hue;
     assert.ok(hues.filter(row=>row.label.startsWith('زیرکار')).every(row=>row.hue===parentHue));
@@ -99,6 +103,7 @@ try {
     if(desktop){
       await click('.project-gantt-zoom [data-unit="7"]');
       assert.equal(await exists('.project-gantt-zoom [data-unit="7"][aria-pressed="true"]'),true);
+      await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
     }
     if(process.env.VIRATASK_SCREENSHOTS){
       const shot=await send('Page.captureScreenshot',{format:'png'});
