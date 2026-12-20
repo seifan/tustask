@@ -1528,9 +1528,10 @@ async function showProject(project, initialTab=0) {
   const selectedIds = control => Array.from(control.querySelectorAll('input:checked'), input => input.value);
   const dateInput = (label, current) => el('input', {type:'date','aria-label': label,value:current?.slice(0,10) || ''});
   const navigation = isProject ? el('div', {class:'project-actions project-detail-actions'}) : panel;
-  const menu = el('details',{class:'project-detail-menu'},[
+  // در فضاهای غیرپروژه navigation همان panel است؛ قرار دادن آن در منو، فضای کار را از صفحه جدا می‌کند.
+  const menu = isProject ? el('details',{class:'project-detail-menu'},[
     el('summary',{'aria-label':'مدیریت پروژه',title:'مدیریت پروژه'},[shellIcon('more')]),navigation
-  ]);
+  ]) : null;
   const attachments=el('div',{class:'project-detail-attachments'});
   const actionButton = isProject ? projectButton : button;
   const back=actionButton('بازگشت به '+workspaceNames[project.kind],()=>home(project.kind));
