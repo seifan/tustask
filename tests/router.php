@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
     if (in_array($path, ['/', '/index.html', '/projects-ui.js', '/support-ui.js', '/ui-v2.css', '/personal-sync.js',
-        '/focus-core.js', '/focus-ui.js', '/focus-ui.css', '/sw.js', '/manifest.json',
+        '/focus-core.js', '/focus-ui.js', '/focus-ui.css', '/project-gantt.js', '/project-gantt.css', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
         '/icons/apple-touch-icon.png', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png'], true)) {
         return false;

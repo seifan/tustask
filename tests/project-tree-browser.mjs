@@ -19,6 +19,13 @@ async function api(action,token,extra={}) {
 const email=randomBytes(10).toString('hex')+'@example.test';
 const {token}=await api('register',null,{email,password:randomBytes(24).toString('hex')});
 const {id}=await api('v2_create_project',token,{title:'پروژه آزمون درخت',description:'آزمون محلی'});
+const project_id=id;
+async function create(entity,data) {
+  const snapshot=await api('project_structure_get',token,{project_id});
+  return api('project_structure_save',token,{project_id,revision:snapshot.project.schedule_revision,entity,data});
+}
+const parent=await create('task',{title:'وظیفه نمونه'});
+await create('subtask',{title:'زیرکار نمونه',parent_id:parent.id,start_date:'2027-01-03',end_date:'2027-01-06'});
 const port=await new Promise((ok,fail)=>{
   const server=createServer();server.once('error',fail);
   server.listen(0,'127.0.0.1',()=>{const p=server.address().port;server.close(()=>ok(p));});
@@ -47,15 +54,6 @@ const exists=selector=>evaluate('Boolean(document.querySelector('+JSON.stringify
 const wait=selector=>until(()=>exists(selector),selector);
 const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
 const textClick=(selector,label)=>evaluate('(()=>{const e=[...document.querySelectorAll('+JSON.stringify(selector)+')].find(x=>x.textContent.trim()==='+JSON.stringify(label)+');if(!e)throw Error("missing "+'+JSON.stringify(label)+');e.click()})()');
-const action=(title,label)=>evaluate('(()=>{const row=[...document.querySelectorAll(".project-tree-row")].find(x=>x.querySelector(".project-tree-identity strong")?.textContent==='+JSON.stringify(title)+');if(!row)throw Error("row missing");row.querySelector("summary").click();const b=[...row.querySelectorAll("button")].find(x=>x.textContent.trim()==='+JSON.stringify(label)+');if(!b)throw Error("action missing");b.click()})()');
-async function submitTitle(title) {
-  await wait('dialog.project-sheet[open] input[type=text]');
-  await evaluate('document.querySelector("dialog.project-sheet input[type=text]").value='+JSON.stringify(title));
-  await click('dialog.project-sheet button[type=submit]');
-  await until(async()=>!await exists('dialog.project-sheet[open]'),'dialog close');
-  await wait('.project-tree-root');
-}
-const hasTitle=title=>until(()=>evaluate('[...document.querySelectorAll(".project-tree-identity strong")].some(x=>x.textContent==='+JSON.stringify(title)+')'),title);
 try {
   const target=await until(async()=>(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page'),'Chrome');
   ws=new WebSocket(target.webSocketDebuggerUrl);
@@ -71,36 +69,23 @@ try {
   await send('Page.reload');
   await wait('.vt-nav [data-vt-route="projects"]');
   await click('.vt-nav [data-vt-route="projects"]');await wait('.project-card');await click('.project-card');
-  await wait('.project-detail-tabs');await textClick('.project-detail-tabs button','ساختار پروژه');await wait('.project-tree-root');
-  await textClick('.project-tree-tools button','افزودن فاز');await submitTitle('فاز طراحی');await hasTitle('فاز طراحی');
-  await textClick('.project-tree-tools button','افزودن وظیفه');await submitTitle('وظیفه نمونه');await hasTitle('وظیفه نمونه');
-  await action('وظیفه نمونه','انتقال به فاز');await wait('dialog.project-sheet[open] select');
-  await evaluate('(()=>{const s=document.querySelector("dialog.project-sheet select");s.selectedIndex=1})()');
-  await click('dialog.project-sheet button[type=submit]');await until(async()=>!await exists('dialog.project-sheet[open]'),'move');await hasTitle('وظیفه نمونه');
-  await action('وظیفه نمونه','افزودن زیرکار');await submitTitle('زیرکار نمونه');await hasTitle('وظیفه نمونه');
-  await action('وظیفه نمونه','افزودن مورد چک‌لیست');await submitTitle('بررسی نمونه');
-  await evaluate('(()=>{const r=[...document.querySelectorAll(".project-tree-row")].find(x=>x.querySelector("strong")?.textContent==="وظیفه نمونه");if(r.querySelector("button[aria-expanded=false]"))r.querySelector("button[aria-expanded=false]").click()})()');
-  await hasTitle('بررسی نمونه');await action('بررسی نمونه','تبدیل به زیرکار');
-  await until(async()=>!await exists('.project-tree-check'),'promote');
-  await action('وظیفه نمونه','تبدیل به فاز');await wait('dialog.project-sheet[open]');
-  await click('dialog.project-sheet button[type=submit]');await until(async()=>!await exists('dialog.project-sheet[open]'),'convert');
-  await hasTitle('وظیفه نمونه');
-  await action('فاز طراحی','ویرایش فاز');await wait('dialog.project-sheet[open]');
-  const structure=await api('project_structure_get',token,{project_id:id});
-  const phase=structure.phases.find(p=>p.title==='فاز طراحی');
-  await api('project_structure_save',token,{project_id:id,revision:structure.project.schedule_revision,entity:'phase',id:phase.id,data:{title:'فاز تازه'}});
-  await evaluate('document.querySelector("dialog.project-sheet input[type=text]").value="تغییر قدیمی"');
-  await click('dialog.project-sheet button[type=submit]');
-  await until(()=>evaluate('document.querySelector("dialog.project-sheet .msg")?.textContent.includes("تغییر کرده")'),'conflict');
-  await click('dialog.project-sheet [aria-label="بستن"]');await hasTitle('فاز تازه');
-  for(const width of [360,390,768,1440]) {
+  await wait('.project-stage-subtask-toggle');
+  assert.equal(await evaluate('[...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="ساختار پروژه")'),false);
+  for(const width of [1440,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
-    const dimensions=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');
-    assert.ok(dimensions.scroll<=dimensions.width+1,'tree overflow '+width);
-    await textClick('.project-detail-tabs button','نمای کلی');await wait('.project-detail-pane:not([hidden])');
-    await textClick('.project-detail-tabs button','ساختار پروژه');await wait('.project-tree-root');
+    assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),true);
+    await click('.project-stage-subtask-toggle');
+    assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),false);
+    assert.match(await evaluate('document.querySelector(".project-stage-subtasks").textContent'),/زیرکار نمونه.*در انتظار/);
+    await click('.project-stage-subtask-toggle');
+    await textClick('.project-detail-tabs button','نمای کلی');
+    await wait('.project-gantt-bar');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
+    await textClick('.project-detail-tabs button','اعضا');
+    assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
+    await textClick('.project-detail-tabs button','مراحل پروژه');
   }
-  console.log('Project tree browser flows, conflict and responsive layout passed.');
+  console.log('Project stage disclosure, overview Gantt and members tab passed.');
 } finally {
   if(ws)ws.close();
   chrome.kill();
