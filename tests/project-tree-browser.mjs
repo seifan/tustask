@@ -18,7 +18,7 @@ async function api(action,token,extra={}) {
 }
 const email=randomBytes(10).toString('hex')+'@example.test';
 const {token}=await api('register',null,{email,password:randomBytes(24).toString('hex')});
-const {id}=await api('v2_create_project',token,{title:'پروژه آزمون درخت',description:'آزمون محلی'});
+const {id}=await api('v2_create_project',token,{title:'بازطراحی وب‌سایت سازمانی',description:'آزمون محلی'});
 const project_id=id;
 async function create(entity,data) {
   const snapshot=await api('project_structure_get',token,{project_id});
@@ -133,7 +133,12 @@ try {
     }
     await textClick('.project-detail-tabs button','نمای کلی');
     const desktop=width>=901;
+    const labels=()=>evaluate('[...document.querySelectorAll(".project-detail-tabs .vt-label")].map(e=>e.textContent)');
     if (desktop) {
+      assert.deepEqual((await labels()).slice(0,2),['نمای کلی','مراحل پروژه']);
+      assert.ok((await labels()).every(label=>!['گزارشات','نقاط عطف'].includes(label)));
+      await wait('.vt-header .project-detail-breadcrumb');
+      assert.equal(await exists('.project-detail-identity .project-desktop-description'),false);
       assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),true);
       await wait('.project-timeline-chart .project-gantt-bar');
       assert.equal(await evaluate('document.querySelector(".project-timeline-metrics").children.length'),5);
@@ -183,7 +188,8 @@ try {
     } else {
       await wait('.project-gantt-host:not([hidden]) .project-gantt-bar');
       assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),false);
-      await until(()=>evaluate('![...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="روند پروژه")'),'mobile keeps its original tabs');
+      await until(async()=>JSON.stringify(await labels())===JSON.stringify(['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها']),'mobile keeps its original tabs');
+      await wait('#projectWorkspace .project-detail-breadcrumb');
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-gantt-host .project-gantt-dependencies")).display'),'none');
     }
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
@@ -208,6 +214,23 @@ try {
     }
     await textClick('.project-detail-tabs button','اعضا');
     assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
+    if(width===1440){
+      assert.equal(await exists('.project-detail-members .project-demo-portrait'),false);
+      await evaluate(`(() => {
+        const marker=document.createElement('meta');
+        marker.name='viratask-local-demo-project';
+        marker.content=${JSON.stringify(String(project_id))};
+        document.head.append(marker);
+      })()`);
+      await click('.vt-header .project-detail-back');
+      await wait('.project-card');
+      assert.equal(await exists('.vt-header .project-detail-breadcrumb'),false);
+      await click('.project-card');
+      await wait('.project-detail-tabs');
+      await textClick('.project-detail-tabs button','اعضا');
+      await wait('.project-detail-members .project-demo-portrait');
+      assert.match(await evaluate('getComputedStyle(document.querySelector(".project-detail-members .project-demo-portrait")).backgroundImage'),/demo-member-portraits\.png/);
+    }
     if(width===390){
       await reload();
       await wait('.project-detail-members');
