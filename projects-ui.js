@@ -71,6 +71,9 @@ function shellButton(label,icon,action,cls=''){
   b.onclick=action;return b;
 }
 let shellNav, currentShellRoute='dashboard';
+const desktopProject = matchMedia('(min-width:901px)');
+let syncProjectTabs;
+desktopProject.addEventListener('change',()=>syncProjectTabs?.());
 const workspaceStateKey = 'viratask-workspace';
 function rememberWorkspace(route, projectId, tab) {
   if (!token || previewMode || !email || $('app').hidden) return;
@@ -360,6 +363,8 @@ function reset(title, pendingProject) {
   panel.classList.add('vt-workspace');
   delete panel.dataset.projectView;
   delete panel.dataset.teamView;
+  panel.classList.remove('project-timeline-active');
+  syncProjectTabs=null;
   panel.replaceChildren(node('h2', title));
   const route=routeForTitle(title);if(route)activateShell(route);
   rememberWorkspace(currentShellRoute, pendingProject?.projectId, pendingProject?.tab);
@@ -1443,6 +1448,14 @@ function projectStageTable(table,members,name,addStage) {
   for(const control of [status,priority,owner,deadline,sort])control.onchange=update;
   table.before(el('div',{class:'project-stage-tools'},[search,el('div',{class:'project-stage-sort'},[shellIcon('sort'),sort]),filter]));
   update();
+  return id=>{
+    const selector=`[data-timeline-task="${id}"]`;
+    if (!table.querySelector(selector)) {
+      for (const control of [search,status,priority,owner,deadline]) control.value='';
+      update();
+    }
+    return table.querySelector(selector);
+  };
 }
 async function showProject(project, initialTab=0) {
   const current = reset(project.title);
@@ -1595,6 +1608,7 @@ async function showProject(project, initialTab=0) {
   const percentage = structure?.project.progress ?? (stageTasks.length ? Math.round(completed / stageTasks.length * 100) : 0);
   const progress = node('p', 'پیشرفت پروژه: ' + fa(percentage) + '٪ · ' + fa(completed) + ' از ' + fa(tasks.length));
   const stageList=el('section',{class:'project-stage-table','aria-label':'مراحل پروژه'});
+  let revealStage;
   if (isProject) {
     const heading=panel.querySelector('h2');
     const status=el('span',{class:'project-detail-status',text:access.archived?'بایگانی‌شده':'فعال'});
@@ -1650,31 +1664,85 @@ async function showProject(project, initialTab=0) {
       .map(task=>node('li','تکمیل «'+task.title+'» · '+projectDateLabel(task.completed_at))));
     const stages=el('div',{class:'project-detail-stages'});
     const tabs=el('div',{class:'project-detail-tabs',role:'group','aria-label':'بخش‌های پروژه'});
-    const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.')];
-    const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها'].map((label,index)=>{
-      const tab=shellButton(label,['tasks','reports','projects','team','activity'][index],()=>activate(index));
-      return tab;
-    });
+    const timeline=el('section',{class:'project-timeline-pane'});
+    const phasePane=el('section',{class:'project-timeline-register'});
+    const milestonePane=el('section',{class:'project-timeline-register'});
+    const reportPane=el('section',{class:'project-timeline-register'});
+    const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.'),
+      timeline,phasePane,milestonePane,reportPane];
+    const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها','روند پروژه','فازها','نقاط عطف','گزارشات'].map((label,index)=>
+      shellButton(label,['tasks','reports','projects','team','activity','calendar','projects','priority','reports'][index],()=>activate(index))
+    );
+    function renderRegister(pane,title,items,empty) {
+      pane.append(node('h3',title));
+      if (!items.length) pane.append(node('p',empty));
+      else pane.append(el('ul',{},items.map(item=>el('li',{},[
+        node('strong',item.title),node('span',item.end ? projectDateLabel(item.end) : 'بدون تاریخ'),
+        node('span',item.progress == null ? 'نامشخص' : fa(item.progress)+'٪')
+      ]))));
+    }
+    let activeTab=initialTab;
     function activate(index){
+      const desktop=desktopProject.matches;
+      index = !desktop && index>=5 ? 1 : index;
+      ganttHost.hidden=desktop;
+      activeTab=index;
       rememberWorkspace('projects', project_id, index);
+      panel.classList.toggle('project-timeline-active',index===5);
       panes.forEach((pane,i)=>{pane.hidden=i!==index;tabButtons[i].setAttribute('aria-pressed',String(i===index));});
-      if(index===1&&!ganttHost.firstChild){
-        ganttHost.append(structure&&window.ViraProjectGantt ? window.ViraProjectGantt.render(structure,members)
+      const gantt=window.ViraProjectGantt;
+      if(index===1&&!desktop&&!ganttHost.firstChild){
+        ganttHost.append(structure&&gantt ? gantt.render(structure,members)
           : node('p','زمان‌بندی پروژه دریافت نشد.'));
       }
+      if(index===5&&!timeline.firstChild){
+        timeline.append(structure&&gantt ? gantt.renderTimeline(structure,members,(id,edit)=>{
+          activate(0);
+          const match=revealStage?.(id);
+          const editButton=match?.querySelector('button[aria-label="ویرایش"]');
+          if (edit && editButton && editButton.getAttribute('aria-expanded')!=='true') editButton.click();
+          match?.scrollIntoView({block:'center'});
+          if (!editButton || !edit) match?.querySelector('button')?.focus({preventScroll:true});
+        },canEdit) : node('p','زمان‌بندی پروژه دریافت نشد.'));
+      }
+      if(index===6&&!phasePane.firstChild){
+        renderRegister(phasePane,'فازها',(structure?.phases||[]).map(phase=>({...phase,end:phase.end_on})),
+          structure ? 'فازی ثبت نشده است.' : 'فازها دریافت نشدند.');
+      }
+      if(index===7&&!milestonePane.firstChild){
+        const milestones=(structure?.tasks||[]).filter(task=>Number(task.is_milestone)===1);
+        renderRegister(milestonePane,'نقاط عطف',milestones.map(task=>({...task,end:task.effective_end,progress:task.effective_progress})),
+          structure ? 'نقطهٔ عطفی ثبت نشده است.' : 'نقاط عطف دریافت نشدند.');
+      }
+      if(index===8&&!reportPane.firstChild){
+        reportPane.append(node('h3','گزارش پروژه'),structure&&gantt ? gantt.timelineMetrics(structure) : node('p','گزارش دریافت نشد.'));
+      }
     }
-    tabs.append(...tabButtons);
-    activate(initialTab);
+    function syncTabs() {
+      if(current!==view)return;
+      const desktop=desktopProject.matches;
+      const order=desktop?[1,5,6,7,4,2,8,0,3]:[0,1,2,3,4];
+      const attachmentLabel=desktop?'مستندات':'پیوست‌ها';
+      tabButtons[2].querySelector('.vt-label').textContent=attachmentLabel;
+      tabButtons[2].setAttribute('aria-label',attachmentLabel);
+      tabButtons[2].title=attachmentLabel;
+      tabs.replaceChildren(...order.map(index=>tabButtons[index]));
+      if(!desktop) timeline.querySelector('dialog[open]')?.close();
+      activate(activeTab);
+    }
+    syncProjectTabs=syncTabs;
+    panel.prepend(breadcrumb,toolbar,summary,meter,desktopSummary,tabs,...panes);
+    syncTabs();
     if(!structure&&tasks.some(task=>task.parent_id!=null)){
       stages.append(node('p','زیرکارها دریافت نشدند.'),projectButton('تلاش دوباره',()=>showProject(project)));
     }
     stages.append(stageList);
-    panel.prepend(breadcrumb,toolbar,summary,meter,desktopSummary,tabs,...panes);
   } else panel.append(progress);
   for (const task of stageTasks) {
     const row = node('section');
     if (isProject) row.className = 'project-task';
     const task_id = task.id;
+    if(isProject) row.dataset.timelineTask=task_id;
     const children=childTasks.get(String(task_id))||[];
     const structureTask=structureTasks.get(String(task_id));
     const stageStatus=structureTask?.effective_status||task.status;
@@ -1829,7 +1897,7 @@ async function showProject(project, initialTab=0) {
     if (edit !== row) row.append(edit);
     (isProject?stageList:panel).append(row);
   }
-  if(isProject) projectStageTable(stageList,members,name,addStage);
+  if(isProject) revealStage=projectStageTable(stageList,members,name,addStage);
 }
 async function manage(project, members, name) {
   const current = reset('دعوت و دسترسی اعضا');
@@ -1961,7 +2029,7 @@ function sessionChanged() {
   }
   const saved = savedWorkspace();
   if (saved?.route === 'projects') {
-    const tab = Number.isInteger(saved.tab) && saved.tab >= 0 && saved.tab < 5 ? saved.tab : 0;
+    const tab = Number.isInteger(saved.tab) && saved.tab >= 0 && saved.tab < 9 ? saved.tab : 0;
     void projectHome({projectId: saved.projectId, tab});
     return;
   }

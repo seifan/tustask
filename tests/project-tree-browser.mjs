@@ -32,6 +32,7 @@ await api('project_task_progress',token,{project_id,revision:snapshot.project.sc
 await create('task',{title:'مرحلهٔ میانی',start_date:'2027-01-03',end_date:'2027-01-10'});
 const second=await create('task',{title:'مرحله دوم',start_date:'2027-01-07',end_date:'2027-01-10'});
 await create('task',{title:'بازهٔ مرجع محور زمان',start_date:'2026-12-10',end_date:'2027-02-01'});
+await create('task',{title:'انتشار آزمایشی',start_date:'2027-01-15',end_date:'2027-01-15',is_milestone:true,priority:'urgent'});
 const scheduled=await api('project_structure_get',token,{project_id});
 await api('project_dependency_save',token,{project_id,revision:scheduled.project.schedule_revision,task_id:second.id,prerequisite_id:completedChild.id});
 const port=await new Promise((ok,fail)=>{
@@ -121,19 +122,58 @@ try {
     assert.match(await evaluate('document.querySelector(".project-stage-subtasks").textContent'),/زیرکار نمونه.*در انتظار/);
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".project-stage-subtask-check")].map(e=>e.textContent).sort()'),['','✓']);
     await click('.project-stage-subtask-toggle');
+    if(width===1440) {
+      await evaluate(`(() => {
+        const search = document.querySelector('.project-stage-tools input[type="search"]');
+        search.value = 'وظیفه نمونه';
+        search.dispatchEvent(new Event('input'));
+      })()`);
+    }
     await textClick('.project-detail-tabs button','نمای کلی');
-    await wait('.project-gantt-bar');
     const desktop=width>=901;
-    const visible=selector=>evaluate('getComputedStyle(document.querySelector('+JSON.stringify(selector)+')).display !== "none"');
-    assert.equal(await visible('.project-desktop-summary'),desktop);
-    assert.equal(await visible('.project-gantt-desktop-tools'),desktop);
-    assert.equal(await visible('.project-gantt-desktop-cell'),desktop);
-    assert.equal(await visible('.project-gantt-dependencies'),desktop);
-    if(desktop) await checkDependencyRoute();
-    const hues=await evaluate('[...document.querySelectorAll(".project-gantt-row:not(.project-gantt-header)")].map(e=>({label:e.querySelector("strong").textContent,hue:e.style.getPropertyValue("--gantt-hue")}))');
-    const parentHue=hues.find(row=>row.label==='وظیفه نمونه').hue;
-    assert.ok(hues.filter(row=>row.label.startsWith('زیرکار')).every(row=>row.hue===parentHue));
-    assert.notEqual(hues.find(row=>row.label==='مرحله دوم').hue,parentHue);
+    if (desktop) {
+      assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),true);
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-overview-description")).display !== "none"'),true);
+      await textClick('.project-detail-tabs button','روند پروژه');
+      await wait('.project-timeline-chart .project-gantt-bar');
+      assert.equal(await evaluate('document.querySelector(".project-timeline-metrics").children.length'),5);
+      await click('[data-timeline-action="close"]');
+      assert.equal(await exists('.project-timeline-chart .project-gantt-subtask'),false);
+      await click('[data-timeline-action="open"]');
+      await checkDependencyRoute();
+      await click('[data-timeline-action="dependencies"]');
+      assert.equal(await exists('.project-timeline-chart .project-gantt-dependencies'),false);
+      await click('[data-timeline-action="dependencies"]');
+      await click('.project-timeline-chart .is-milestone');
+      assert.equal(await evaluate('document.querySelector(".project-timeline-details").open'),true);
+      assert.equal(await evaluate('document.querySelector("#project-timeline-detail-title").textContent'),'انتشار آزمایشی');
+      assert.match(await evaluate('document.querySelector(".project-timeline-details dl").textContent'),/اولویتضروری/);
+      if(width===1440){
+        await textClick('.project-timeline-details button','ویرایش مرحله');
+        assert.ok(await evaluate('[...document.querySelectorAll(".project-edit")].some(form=>!form.hidden)'));
+        await textClick('.project-detail-tabs button','روند پروژه');
+      } else await textClick('.project-timeline-details button','بستن');
+      if(width===1440){
+        const sizes=await evaluate(`(() => {
+          const empty = {project:{}, phases:[],tasks:[],dependencies:[]};
+          const missing = ViraProjectGantt.renderTimeline(empty,[]);
+          const large = ViraProjectGantt.renderTimeline({...empty,tasks:Array.from({length:500},(_,id)=>({
+            id,title:'مرحله '+id,parent_id:null,effective_status:'todo',effective_progress:0
+          }))},[]);
+          const longSpan = ViraProjectGantt.renderTimeline({...empty,tasks:[{
+            id:1,title:'بازهٔ طولانی',parent_id:null,effective_status:'todo',effective_start:'2000-01-01',effective_end:'2090-01-01'
+          }]},[]);
+          return [missing.querySelectorAll('.project-gantt-bar').length,large.querySelectorAll('.project-gantt-undated').length,
+            longSpan.querySelectorAll('.project-gantt-tick').length <= 120];
+        })()`);
+        assert.deepEqual(sizes,[0,500,true]);
+      }
+    } else {
+      await wait('.project-gantt-host:not([hidden]) .project-gantt-bar');
+      assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),false);
+      await until(()=>evaluate('![...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="روند پروژه")'),'mobile keeps its original tabs');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-gantt-host .project-gantt-dependencies")).display'),'none');
+    }
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
     if(desktop){
       await click('.project-gantt-zoom [data-unit="7"]');
@@ -142,13 +182,17 @@ try {
     }
     if(width===1440){
       await reload();
-      await wait('.project-gantt-bar');
-      assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'نمای کلی');
-      await checkDependencyRoute();
+      await wait('.project-timeline-chart .project-gantt-bar');
+      assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'روند پروژه');
+      await click('.project-timeline-disclosure');
     }
-    if(process.env.VIRATASK_SCREENSHOTS){
-      const shot=await send('Page.captureScreenshot',{format:'png'});
-      await writeFile(join(process.env.VIRATASK_SCREENSHOTS,'gantt-'+width+'.png'),Buffer.from(shot.data,'base64'));
+    if(process.env.VIRATASK_SCREENSHOTS && width!==1024){
+      for (const theme of ['dark','light']) {
+        await evaluate(`document.documentElement.dataset.theme = "${theme}"`);
+        const shot=await send('Page.captureScreenshot',{format:'png'});
+        await writeFile(join(process.env.VIRATASK_SCREENSHOTS,'timeline-'+width+'-'+theme+'.png'),Buffer.from(shot.data,'base64'));
+      }
+      await evaluate('delete document.documentElement.dataset.theme');
     }
     await textClick('.project-detail-tabs button','اعضا');
     assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
