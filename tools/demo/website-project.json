@@ -1,0 +1,1781 @@
+{
+  "project": [
+    {
+      "id": 41,
+      "owner_id": 47,
+      "title": "بازطراحی وب‌سایت سازمانی",
+      "description": "بازطراحی مسیرهای اصلی وب‌سایت و بهبود تجربه بازدیدکنندگان",
+      "due_at": null,
+      "start_on": null,
+      "created_at": "2026-11-19 13:30:00"
+    }
+  ],
+  "options": [
+    {
+      "category": "طراحی",
+      "priority": "normal"
+    }
+  ],
+  "phases": [
+    {
+      "id": 2,
+      "creator_id": 47,
+      "title": "نیازسنجی",
+      "description": null,
+      "priority": "normal",
+      "color": null,
+      "sort_order": 10,
+      "created_at": "2026-12-20 16:10:29"
+    },
+    {
+      "id": 3,
+      "creator_id": 47,
+      "title": "تهیهٔ پیش‌نویس",
+      "description": null,
+      "priority": "normal",
+      "color": null,
+      "sort_order": 20,
+      "created_at": "2026-12-20 16:10:29"
+    },
+    {
+      "id": 4,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح",
+      "description": null,
+      "priority": "normal",
+      "color": null,
+      "sort_order": 30,
+      "created_at": "2026-12-20 16:10:29"
+    },
+    {
+      "id": 5,
+      "creator_id": 47,
+      "title": "آزمون نهایی",
+      "description": null,
+      "priority": "normal",
+      "color": null,
+      "sort_order": 40,
+      "created_at": "2026-12-20 16:10:29"
+    }
+  ],
+  "tasks": [
+    {
+      "id": 541,
+      "creator_id": 47,
+      "title": "بررسی نیازهای صفحه اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود. پس از جمع‌آوری بازخورد، جزئیات اصلاحات و معیارهای پذیرش در جلسه بعد مرور شوند.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-19 23:59:59",
+      "created_at": "2026-11-23 22:00:00",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-15",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 542,
+      "creator_id": 47,
+      "title": "بررسی نیازهای صفحات خدمات",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-19 23:59:59",
+      "created_at": "2026-11-20 02:55:45",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-15",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 543,
+      "creator_id": 47,
+      "title": "بررسی نیازهای منوی اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-24 23:59:59",
+      "created_at": "2026-11-24 22:49:05",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-20",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 544,
+      "creator_id": 47,
+      "title": "بررسی نیازهای نسخه موبایل",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-29 23:59:59",
+      "created_at": "2026-12-07 00:00:51",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-25",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 545,
+      "creator_id": 47,
+      "title": "بررسی نیازهای فرم تماس",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-29 23:59:59",
+      "created_at": "2026-11-23 01:43:03",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-25",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 546,
+      "creator_id": 47,
+      "title": "بررسی نیازهای راهنمای سبک",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-03 23:59:59",
+      "created_at": "2026-11-27 10:21:10",
+      "phase_id": 2,
+      "parent_id": null,
+      "start_on": "2026-10-30",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 547,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس صفحه اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-08 23:59:59",
+      "created_at": "2026-11-25 14:07:34",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-04",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 548,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس صفحات خدمات",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود. پس از جمع‌آوری بازخورد، جزئیات اصلاحات و معیارهای پذیرش در جلسه بعد مرور شوند.",
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-08 23:59:59",
+      "created_at": "2026-11-22 12:42:16",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-04",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 549,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس منوی اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-13 23:59:59",
+      "created_at": "2026-12-12 09:06:56",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-09",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 550,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس نسخه موبایل",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-18 23:59:59",
+      "created_at": "2026-12-07 05:48:08",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-14",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 551,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس فرم تماس",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-18 23:59:59",
+      "created_at": "2026-12-04 20:41:56",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-14",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 552,
+      "creator_id": 47,
+      "title": "تهیه پیش‌نویس راهنمای سبک",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-23 23:59:59",
+      "created_at": "2026-11-21 19:14:45",
+      "phase_id": 3,
+      "parent_id": null,
+      "start_on": "2026-11-19",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 553,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح صفحه اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-28 23:59:59",
+      "created_at": "2026-12-07 05:20:42",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-11-24",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 554,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح صفحات خدمات",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-28 23:59:59",
+      "created_at": "2026-12-09 05:41:36",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-11-24",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 555,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح منوی اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود. پس از جمع‌آوری بازخورد، جزئیات اصلاحات و معیارهای پذیرش در جلسه بعد مرور شوند.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-03 23:59:59",
+      "created_at": "2026-11-30 22:48:53",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-11-29",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 556,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح نسخه موبایل",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-08 23:59:59",
+      "created_at": "2026-11-21 10:15:20",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-12-04",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 557,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح فرم تماس",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-08 23:59:59",
+      "created_at": "2026-11-24 07:18:56",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-12-04",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 558,
+      "creator_id": 47,
+      "title": "بازبینی و اصلاح راهنمای سبک و هماهنگی نتیجه با اعضای تیم پیش از انتشار نسخه نهایی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-13 23:59:59",
+      "created_at": "2026-12-09 19:53:33",
+      "phase_id": 4,
+      "parent_id": null,
+      "start_on": "2026-12-09",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 559,
+      "creator_id": 47,
+      "title": "آزمون نهایی صفحه اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-18 23:59:59",
+      "created_at": "2026-12-13 21:18:26",
+      "phase_id": 5,
+      "parent_id": null,
+      "start_on": "2026-12-14",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 560,
+      "creator_id": 47,
+      "title": "آزمون نهایی صفحات خدمات",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "doing",
+      "priority": "important",
+      "due_at": "2026-12-23 23:59:59",
+      "created_at": "2026-12-03 22:25:12",
+      "phase_id": 5,
+      "parent_id": null,
+      "start_on": "2026-12-19",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 561,
+      "creator_id": 47,
+      "title": "آزمون نهایی منوی اصلی",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "doing",
+      "priority": "normal",
+      "due_at": "2026-12-23 23:59:59",
+      "created_at": "2026-11-21 00:55:25",
+      "phase_id": 5,
+      "parent_id": null,
+      "start_on": "2026-12-19",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 562,
+      "creator_id": 47,
+      "title": "آزمون نهایی نسخه موبایل",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود. پس از جمع‌آوری بازخورد، جزئیات اصلاحات و معیارهای پذیرش در جلسه بعد مرور شوند.",
+      "status": "todo",
+      "priority": "normal",
+      "due_at": "2026-12-28 23:59:59",
+      "created_at": "2026-12-06 02:23:49",
+      "phase_id": 5,
+      "parent_id": null,
+      "start_on": "2026-12-24",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 563,
+      "creator_id": 47,
+      "title": "آزمون نهایی فرم تماس",
+      "description": "نتیجه بررسی ثبت شود و موارد نیازمند پیگیری با اعضای تیم هماهنگ شود.",
+      "status": "todo",
+      "priority": "important",
+      "due_at": "2027-01-02 23:59:59",
+      "created_at": "2026-12-11 14:30:06",
+      "phase_id": 5,
+      "parent_id": null,
+      "start_on": "2026-12-29",
+      "sort_order": 0,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 734,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-18 23:59:59",
+      "created_at": "2026-11-23 22:00:00",
+      "phase_id": 2,
+      "parent_id": 541,
+      "start_on": "2026-10-15",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 735,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-19 23:59:59",
+      "created_at": "2026-11-23 22:00:00",
+      "phase_id": 2,
+      "parent_id": 541,
+      "start_on": "2026-10-16",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 736,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-18 23:59:59",
+      "created_at": "2026-11-23 22:00:00",
+      "phase_id": 2,
+      "parent_id": 541,
+      "start_on": "2026-10-15",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 737,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-19 23:59:59",
+      "created_at": "2026-11-20 02:55:45",
+      "phase_id": 2,
+      "parent_id": 542,
+      "start_on": "2026-10-16",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 738,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-18 23:59:59",
+      "created_at": "2026-11-20 02:55:45",
+      "phase_id": 2,
+      "parent_id": 542,
+      "start_on": "2026-10-15",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 739,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-19 23:59:59",
+      "created_at": "2026-11-20 02:55:45",
+      "phase_id": 2,
+      "parent_id": 542,
+      "start_on": "2026-10-16",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 740,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-23 23:59:59",
+      "created_at": "2026-11-24 22:49:05",
+      "phase_id": 2,
+      "parent_id": 543,
+      "start_on": "2026-10-20",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 741,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-10-24 23:59:59",
+      "created_at": "2026-11-24 22:49:05",
+      "phase_id": 2,
+      "parent_id": 543,
+      "start_on": "2026-10-21",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 742,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-28 23:59:59",
+      "created_at": "2026-12-07 00:00:51",
+      "phase_id": 2,
+      "parent_id": 544,
+      "start_on": "2026-10-25",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 743,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-29 23:59:59",
+      "created_at": "2026-12-07 00:00:51",
+      "phase_id": 2,
+      "parent_id": 544,
+      "start_on": "2026-10-26",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 744,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-28 23:59:59",
+      "created_at": "2026-12-07 00:00:51",
+      "phase_id": 2,
+      "parent_id": 544,
+      "start_on": "2026-10-25",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 745,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-29 23:59:59",
+      "created_at": "2026-11-23 01:43:03",
+      "phase_id": 2,
+      "parent_id": 545,
+      "start_on": "2026-10-26",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 746,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-28 23:59:59",
+      "created_at": "2026-11-23 01:43:03",
+      "phase_id": 2,
+      "parent_id": 545,
+      "start_on": "2026-10-25",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 747,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-10-29 23:59:59",
+      "created_at": "2026-11-23 01:43:03",
+      "phase_id": 2,
+      "parent_id": 545,
+      "start_on": "2026-10-26",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 748,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-02 23:59:59",
+      "created_at": "2026-11-27 10:21:10",
+      "phase_id": 2,
+      "parent_id": 546,
+      "start_on": "2026-10-30",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 749,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-03 23:59:59",
+      "created_at": "2026-11-27 10:21:10",
+      "phase_id": 2,
+      "parent_id": 546,
+      "start_on": "2026-10-31",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 750,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-07 23:59:59",
+      "created_at": "2026-11-25 14:07:34",
+      "phase_id": 3,
+      "parent_id": 547,
+      "start_on": "2026-11-04",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 751,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-08 23:59:59",
+      "created_at": "2026-11-25 14:07:34",
+      "phase_id": 3,
+      "parent_id": 547,
+      "start_on": "2026-11-05",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 752,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-07 23:59:59",
+      "created_at": "2026-11-22 12:42:16",
+      "phase_id": 3,
+      "parent_id": 548,
+      "start_on": "2026-11-04",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 753,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-08 23:59:59",
+      "created_at": "2026-11-22 12:42:16",
+      "phase_id": 3,
+      "parent_id": 548,
+      "start_on": "2026-11-05",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 754,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-07 23:59:59",
+      "created_at": "2026-11-22 12:42:16",
+      "phase_id": 3,
+      "parent_id": 548,
+      "start_on": "2026-11-04",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 755,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-13 23:59:59",
+      "created_at": "2026-12-12 09:06:56",
+      "phase_id": 3,
+      "parent_id": 549,
+      "start_on": "2026-11-10",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 756,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-12 23:59:59",
+      "created_at": "2026-12-12 09:06:56",
+      "phase_id": 3,
+      "parent_id": 549,
+      "start_on": "2026-11-09",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 757,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-18 23:59:59",
+      "created_at": "2026-12-07 05:48:08",
+      "phase_id": 3,
+      "parent_id": 550,
+      "start_on": "2026-11-15",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 758,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-17 23:59:59",
+      "created_at": "2026-12-07 05:48:08",
+      "phase_id": 3,
+      "parent_id": 550,
+      "start_on": "2026-11-14",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 759,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-18 23:59:59",
+      "created_at": "2026-12-07 05:48:08",
+      "phase_id": 3,
+      "parent_id": 550,
+      "start_on": "2026-11-15",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 760,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-17 23:59:59",
+      "created_at": "2026-12-04 20:41:56",
+      "phase_id": 3,
+      "parent_id": 551,
+      "start_on": "2026-11-14",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 761,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-11-18 23:59:59",
+      "created_at": "2026-12-04 20:41:56",
+      "phase_id": 3,
+      "parent_id": 551,
+      "start_on": "2026-11-15",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 762,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-22 23:59:59",
+      "created_at": "2026-11-21 19:14:45",
+      "phase_id": 3,
+      "parent_id": 552,
+      "start_on": "2026-11-19",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 763,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-23 23:59:59",
+      "created_at": "2026-11-21 19:14:45",
+      "phase_id": 3,
+      "parent_id": 552,
+      "start_on": "2026-11-20",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 764,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-27 23:59:59",
+      "created_at": "2026-12-07 05:20:42",
+      "phase_id": 4,
+      "parent_id": 553,
+      "start_on": "2026-11-24",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 765,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-11-28 23:59:59",
+      "created_at": "2026-12-07 05:20:42",
+      "phase_id": 4,
+      "parent_id": 553,
+      "start_on": "2026-11-25",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 766,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-27 23:59:59",
+      "created_at": "2026-12-09 05:41:36",
+      "phase_id": 4,
+      "parent_id": 554,
+      "start_on": "2026-11-24",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 767,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-28 23:59:59",
+      "created_at": "2026-12-09 05:41:36",
+      "phase_id": 4,
+      "parent_id": 554,
+      "start_on": "2026-11-25",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 768,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "urgent",
+      "due_at": "2026-11-27 23:59:59",
+      "created_at": "2026-12-09 05:41:36",
+      "phase_id": 4,
+      "parent_id": 554,
+      "start_on": "2026-11-24",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 769,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-03 23:59:59",
+      "created_at": "2026-11-30 22:48:53",
+      "phase_id": 4,
+      "parent_id": 555,
+      "start_on": "2026-11-30",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 770,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-02 23:59:59",
+      "created_at": "2026-11-30 22:48:53",
+      "phase_id": 4,
+      "parent_id": 555,
+      "start_on": "2026-11-29",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 771,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-08 23:59:59",
+      "created_at": "2026-11-21 10:15:20",
+      "phase_id": 4,
+      "parent_id": 556,
+      "start_on": "2026-12-05",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 772,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-07 23:59:59",
+      "created_at": "2026-11-21 10:15:20",
+      "phase_id": 4,
+      "parent_id": 556,
+      "start_on": "2026-12-04",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 773,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-08 23:59:59",
+      "created_at": "2026-11-24 07:18:56",
+      "phase_id": 4,
+      "parent_id": 557,
+      "start_on": "2026-12-05",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 774,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-07 23:59:59",
+      "created_at": "2026-11-24 07:18:56",
+      "phase_id": 4,
+      "parent_id": 557,
+      "start_on": "2026-12-04",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 775,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-13 23:59:59",
+      "created_at": "2026-12-09 19:53:33",
+      "phase_id": 4,
+      "parent_id": 558,
+      "start_on": "2026-12-10",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 776,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-12 23:59:59",
+      "created_at": "2026-12-09 19:53:33",
+      "phase_id": 4,
+      "parent_id": 558,
+      "start_on": "2026-12-09",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 777,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "important",
+      "due_at": "2026-12-13 23:59:59",
+      "created_at": "2026-12-09 19:53:33",
+      "phase_id": 4,
+      "parent_id": 558,
+      "start_on": "2026-12-10",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 778,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-17 23:59:59",
+      "created_at": "2026-12-13 21:18:26",
+      "phase_id": 5,
+      "parent_id": 559,
+      "start_on": "2026-12-14",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 779,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-18 23:59:59",
+      "created_at": "2026-12-13 21:18:26",
+      "phase_id": 5,
+      "parent_id": 559,
+      "start_on": "2026-12-15",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 780,
+      "creator_id": 47,
+      "title": "بازبینی و تأیید نتیجه",
+      "description": null,
+      "status": "done",
+      "priority": "normal",
+      "due_at": "2026-12-17 23:59:59",
+      "created_at": "2026-12-13 21:18:26",
+      "phase_id": 5,
+      "parent_id": 559,
+      "start_on": "2026-12-14",
+      "sort_order": 3,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 781,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "doing",
+      "priority": "important",
+      "due_at": "2026-12-23 23:59:59",
+      "created_at": "2026-12-03 22:25:12",
+      "phase_id": 5,
+      "parent_id": 560,
+      "start_on": "2026-12-20",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 782,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "doing",
+      "priority": "important",
+      "due_at": "2026-12-22 23:59:59",
+      "created_at": "2026-12-03 22:25:12",
+      "phase_id": 5,
+      "parent_id": 560,
+      "start_on": "2026-12-19",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 783,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "doing",
+      "priority": "normal",
+      "due_at": "2026-12-23 23:59:59",
+      "created_at": "2026-11-21 00:55:25",
+      "phase_id": 5,
+      "parent_id": 561,
+      "start_on": "2026-12-20",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 784,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "doing",
+      "priority": "normal",
+      "due_at": "2026-12-22 23:59:59",
+      "created_at": "2026-11-21 00:55:25",
+      "phase_id": 5,
+      "parent_id": 561,
+      "start_on": "2026-12-19",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 785,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "todo",
+      "priority": "normal",
+      "due_at": "2026-12-28 23:59:59",
+      "created_at": "2026-12-06 02:23:49",
+      "phase_id": 5,
+      "parent_id": 562,
+      "start_on": "2026-12-25",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 786,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "todo",
+      "priority": "normal",
+      "due_at": "2026-12-27 23:59:59",
+      "created_at": "2026-12-06 02:23:49",
+      "phase_id": 5,
+      "parent_id": 562,
+      "start_on": "2026-12-24",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 787,
+      "creator_id": 47,
+      "title": "آماده‌سازی و بررسی نیازمندی‌ها",
+      "description": null,
+      "status": "todo",
+      "priority": "important",
+      "due_at": "2027-01-02 23:59:59",
+      "created_at": "2026-12-11 14:30:06",
+      "phase_id": 5,
+      "parent_id": 563,
+      "start_on": "2026-12-30",
+      "sort_order": 1,
+      "progress": null,
+      "is_milestone": 0
+    },
+    {
+      "id": 788,
+      "creator_id": 47,
+      "title": "انجام کار و ثبت نتیجه",
+      "description": null,
+      "status": "todo",
+      "priority": "important",
+      "due_at": "2027-01-01 23:59:59",
+      "created_at": "2026-12-11 14:30:06",
+      "phase_id": 5,
+      "parent_id": 563,
+      "start_on": "2026-12-29",
+      "sort_order": 2,
+      "progress": null,
+      "is_milestone": 0
+    }
+  ],
+  "members": [
+    {
+      "user_id": 47,
+      "role": "admin"
+    }
+  ],
+  "assignments": [
+    {
+      "task_id": 541,
+      "user_id": 47
+    },
+    {
+      "task_id": 541,
+      "user_id": 51
+    },
+    {
+      "task_id": 542,
+      "user_id": 51
+    },
+    {
+      "task_id": 543,
+      "user_id": 52
+    },
+    {
+      "task_id": 544,
+      "user_id": 53
+    },
+    {
+      "task_id": 545,
+      "user_id": 47
+    },
+    {
+      "task_id": 546,
+      "user_id": 51
+    },
+    {
+      "task_id": 546,
+      "user_id": 52
+    },
+    {
+      "task_id": 547,
+      "user_id": 52
+    },
+    {
+      "task_id": 548,
+      "user_id": 53
+    },
+    {
+      "task_id": 549,
+      "user_id": 47
+    },
+    {
+      "task_id": 550,
+      "user_id": 51
+    },
+    {
+      "task_id": 551,
+      "user_id": 52
+    },
+    {
+      "task_id": 551,
+      "user_id": 53
+    },
+    {
+      "task_id": 552,
+      "user_id": 53
+    },
+    {
+      "task_id": 553,
+      "user_id": 47
+    },
+    {
+      "task_id": 554,
+      "user_id": 51
+    },
+    {
+      "task_id": 555,
+      "user_id": 52
+    },
+    {
+      "task_id": 556,
+      "user_id": 47
+    },
+    {
+      "task_id": 556,
+      "user_id": 53
+    },
+    {
+      "task_id": 557,
+      "user_id": 47
+    },
+    {
+      "task_id": 558,
+      "user_id": 51
+    },
+    {
+      "task_id": 559,
+      "user_id": 52
+    },
+    {
+      "task_id": 560,
+      "user_id": 53
+    },
+    {
+      "task_id": 561,
+      "user_id": 47
+    },
+    {
+      "task_id": 561,
+      "user_id": 51
+    },
+    {
+      "task_id": 562,
+      "user_id": 47
+    },
+    {
+      "task_id": 563,
+      "user_id": 47
+    }
+  ],
+  "dependencies": [
+    {
+      "task_id": 543,
+      "prerequisite_id": 541,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 543,
+      "prerequisite_id": 542,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 544,
+      "prerequisite_id": 543,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 545,
+      "prerequisite_id": 543,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 546,
+      "prerequisite_id": 544,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 546,
+      "prerequisite_id": 545,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 547,
+      "prerequisite_id": 546,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 548,
+      "prerequisite_id": 546,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 549,
+      "prerequisite_id": 547,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 549,
+      "prerequisite_id": 548,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 550,
+      "prerequisite_id": 549,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 551,
+      "prerequisite_id": 549,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 552,
+      "prerequisite_id": 550,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 552,
+      "prerequisite_id": 551,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 553,
+      "prerequisite_id": 552,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 554,
+      "prerequisite_id": 552,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 555,
+      "prerequisite_id": 553,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 555,
+      "prerequisite_id": 554,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 556,
+      "prerequisite_id": 555,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 557,
+      "prerequisite_id": 555,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 558,
+      "prerequisite_id": 556,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 558,
+      "prerequisite_id": 557,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 559,
+      "prerequisite_id": 558,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 560,
+      "prerequisite_id": 559,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 561,
+      "prerequisite_id": 559,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 562,
+      "prerequisite_id": 560,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 562,
+      "prerequisite_id": 561,
+      "dependency_type": "FS"
+    },
+    {
+      "task_id": 563,
+      "prerequisite_id": 562,
+      "dependency_type": "FS"
+    }
+  ],
+  "completions": [
+    {
+      "task_id": 541,
+      "completed_at": "2026-11-25 19:30:00"
+    },
+    {
+      "task_id": 542,
+      "completed_at": "2026-11-23 00:25:45"
+    },
+    {
+      "task_id": 543,
+      "completed_at": "2026-11-27 20:19:05"
+    },
+    {
+      "task_id": 544,
+      "completed_at": "2026-12-08 21:30:51"
+    },
+    {
+      "task_id": 545,
+      "completed_at": "2026-11-24 23:13:03"
+    },
+    {
+      "task_id": 546,
+      "completed_at": "2026-11-30 07:51:10"
+    },
+    {
+      "task_id": 547,
+      "completed_at": "2026-11-27 11:37:34"
+    },
+    {
+      "task_id": 548,
+      "completed_at": "2026-11-25 10:12:16"
+    },
+    {
+      "task_id": 549,
+      "completed_at": "2026-12-14 06:36:56"
+    },
+    {
+      "task_id": 550,
+      "completed_at": "2026-12-10 03:18:08"
+    },
+    {
+      "task_id": 551,
+      "completed_at": "2026-12-05 18:11:56"
+    },
+    {
+      "task_id": 552,
+      "completed_at": "2026-11-24 16:44:45"
+    },
+    {
+      "task_id": 553,
+      "completed_at": "2026-12-10 02:50:42"
+    },
+    {
+      "task_id": 554,
+      "completed_at": "2026-12-10 03:11:36"
+    },
+    {
+      "task_id": 555,
+      "completed_at": "2026-12-02 20:18:53"
+    },
+    {
+      "task_id": 556,
+      "completed_at": "2026-11-22 07:45:20"
+    },
+    {
+      "task_id": 557,
+      "completed_at": "2026-11-27 04:48:56"
+    },
+    {
+      "task_id": 558,
+      "completed_at": "2026-12-10 17:23:33"
+    },
+    {
+      "task_id": 559,
+      "completed_at": "2026-12-14 18:48:26"
+    }
+  ],
+  "comments": [
+    {
+      "task_id": 541,
+      "user_id": 47,
+      "body": "جزئیات این مرحله در هماهنگی بعدی مرور شود.",
+      "created_at": "2026-11-23 22:02:00"
+    },
+    {
+      "task_id": 548,
+      "user_id": 47,
+      "body": "جزئیات این مرحله در هماهنگی بعدی مرور شود.",
+      "created_at": "2026-11-22 12:44:16"
+    },
+    {
+      "task_id": 555,
+      "user_id": 47,
+      "body": "جزئیات این مرحله در هماهنگی بعدی مرور شود.",
+      "created_at": "2026-11-30 22:50:53"
+    },
+    {
+      "task_id": 562,
+      "user_id": 47,
+      "body": "جزئیات این مرحله در هماهنگی بعدی مرور شود.",
+      "created_at": "2026-12-06 02:25:49"
+    }
+  ],
+  "categories": [
+    {
+      "task_id": 541,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 542,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 543,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 544,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 545,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 546,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 547,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 548,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 549,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 550,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 551,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 552,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 553,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 554,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 555,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 556,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 557,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 558,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 559,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 560,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 561,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 562,
+      "category": "طراحی"
+    },
+    {
+      "task_id": 563,
+      "category": "طراحی"
+    }
+  ],
+  "project_files": [
+    {
+      "filename": "sample-01.txt",
+      "base64": "2YbZhdmI2YbZhyDYotiy2YXYp9uM2LTbjCAxCtmF2YjYttmI2Lk6INi32LHYp9it24wK2YjYtti5\n24zYqjog2b7bjNi04oCM2YbZiNuM2LMK2KfbjNmGINmB2KfbjNmEINmB2YLYtyDYqNix2KfbjCDY\notiy2YXYp9uM2LQgVmlyYVRhc2sg2KrZh9uM2Ycg2LTYr9mHINin2LPYqi4K"
+    }
+  ],
+  "phase_assignments": [],
+  "checklist": [],
+  "conversions": [],
+  "task_files": []
+}

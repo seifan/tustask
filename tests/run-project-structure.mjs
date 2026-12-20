@@ -1,6 +1,6 @@
 // Windows integration runner. All databases and servers are temporary and loopback-only.
 import {spawn, spawnSync} from 'node:child_process';
-import {mkdtempSync, readFileSync, realpathSync, rmSync} from 'node:fs';
+import {mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join, relative, resolve, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -97,6 +97,27 @@ try {
       throw new Error(f+' failed');
     }
   }
+  const releaseDb='viratest_release';
+  requireSuccess(sql(`CREATE DATABASE ${releaseDb} CHARACTER SET utf8mb4;`),'Create release fixture database');
+  for (const file of ['database/install.sql','migrations/005_project_structure.sql']) {
+    requireSuccess(sql(readFileSync(join(root,file),'utf8'),releaseDb),'Apply release '+file);
+  }
+  requireSuccess(sql("INSERT INTO users(email,pass) VALUES('fixture_owner','!disabled!');",releaseDb),'Create fixture owner');
+  const importConfig=join(temp,'demo-config.php');
+  writeFileSync(importConfig,`<?php
+    define('DB_HOST','127.0.0.1'); define('DB_PORT',${dbPort});
+    define('DB_NAME','${releaseDb}'); define('DB_USER','root'); define('DB_PASS','');
+  `);
+  const importArgs=['-d','extension_dir='+ext,'-d','extension=pdo_mysql',join(root,'tools/demo/import-website.php'),
+    '--owner=fixture_owner','--config='+importConfig];
+  requireSuccess(run(php,importArgs),'Preview demo import');
+  requireSuccess(run(php,[...importArgs,'--apply']),'Import website demo');
+  const imported=sql('SELECT (SELECT COUNT(*) FROM projects),(SELECT COUNT(*) FROM project_phases),(SELECT COUNT(*) FROM project_tasks),(SELECT COUNT(*) FROM task_dependencies),(SELECT COUNT(*) FROM project_attachments);',releaseDb);
+  requireSuccess(imported,'Verify imported project');
+  const counts=imported.stdout.trim().split(/\r?\n/).at(-1);
+  if(counts!=='1\t4\t78\t28\t1') throw new Error('Demo import counts did not match: '+counts);
+  if(run(php,[...importArgs,'--apply']).status===0) throw new Error('Duplicate demo import was allowed');
+  console.log('Website demo import, attachment, and duplicate guard passed.');
   console.log('Migration replay, guarded rollback, API and legacy regression tests passed.');
 } finally {
   if(web && web.exitCode===null) web.kill();

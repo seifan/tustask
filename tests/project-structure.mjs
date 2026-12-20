@@ -168,6 +168,10 @@ await test('task attachments and access control',async()=>{
 await test('team visibility, portfolio filtering and revocation',async()=>{
   const team=(await call('v2_create_project','owner',{kind:'team',title:'Gantt team',
     members:[{user_id:4,role:'Viewer'}]})).id;
+  const {invitations}=await call('v2_invitations','outside');
+  const invite=invitations.find(item=>item.kind==='team' && item.title==='Gantt team');
+  assert.ok(invite);
+  await call('v2_accept','outside',{invitation_id:Number(invite.id)});
   await call('v2_team_link','owner',{team_id:team,project_id:project});
   await read(project,'outside');
   await write('project_structure_save',project,{entity:'phase',data:{title:'No'}},'outside',403);

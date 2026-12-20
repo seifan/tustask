@@ -1634,8 +1634,9 @@ async function showProject(project, initialTab=0) {
   const progress = node('p', 'پیشرفت پروژه: ' + fa(percentage) + '٪ · ' + fa(completed) + ' از ' + fa(tasks.length));
   const stageList=el('section',{class:'project-stage-table','aria-label':'مراحل پروژه'});
   const demoPortraits=new Map();
-  if (String(project_id)===document.querySelector('meta[name="viratask-local-demo-project"]')?.content
-      && project.title==='بازطراحی وب‌سایت سازمانی') {
+  const demoPortraitProject=access?.website_demo_portraits===true ||
+    String(project_id)===document.querySelector('meta[name="viratask-local-demo-project"]')?.content;
+  if (demoPortraitProject && project.title==='بازطراحی وب‌سایت سازمانی') {
     [...members].sort((a,b)=>a.user_id-b.user_id).forEach((member,index)=>demoPortraits.set(String(member.user_id),index%9));
   }
   const person=member=>projectPerson(member,name,demoPortraits.get(String(member.user_id)));

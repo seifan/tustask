@@ -310,7 +310,8 @@ function v2dispatch($db,$in,$act){
  $db->commit();out(['ok'=>true]);
  case 'v2_project_access':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
- out(['permissions'=>v2permissionMask($db,$p,$u),'archived'=>(bool)v2query($db,'SELECT 1 FROM project_archives WHERE project_id=?',[$p])->fetchColumn()]);
+ out(['permissions'=>v2permissionMask($db,$p,$u),'archived'=>(bool)v2query($db,'SELECT 1 FROM project_archives WHERE project_id=?',[$p])->fetchColumn(),
+  'website_demo_portraits'=>defined('VIRATASK_WEBSITE_DEMO_PROJECT_ID') && (int)VIRATASK_WEBSITE_DEMO_PROJECT_ID===$p]);
  case 'v2_project_archive':
  $db->beginTransaction();
  if(!v2query($db,'SELECT id FROM projects WHERE id=? FOR UPDATE',[$p])->fetchColumn())out(['error'=>'not_found'],404);
