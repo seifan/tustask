@@ -252,6 +252,17 @@ html:root[data-theme=light] {
 #personalWorkspace .task-group-heading {
   margin:0; color:var(--vt-muted); font-size:15px; font-weight:700;
 }
+#personalWorkspace .task-group-toggle {
+  display:inline-flex; align-items:center; gap:9px;
+  min-block-size:44px; padding:0 4px; background:none; border:0;
+  color:inherit; font:inherit; text-align:start;
+}
+#personalWorkspace .task-group-toggle::before {
+  content:""; inline-size:7px; block-size:7px;
+  border:solid currentColor; border-width:0 0 2px 2px;
+  transform:rotate(45deg);
+}
+#personalWorkspace .task-group-toggle[aria-expanded="true"]::before { transform:rotate(-45deg); }
 #personalWorkspace .board .card {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px;
   min-height:64px; padding:8px 12px; border:1px solid var(--vt-border);

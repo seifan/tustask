@@ -18,6 +18,10 @@ async function api(action,token,extra={}) {
 }
 const email=randomBytes(10).toString('hex')+'@example.test';
 const {token}=await api('register',null,{email,password:randomBytes(24).toString('hex')});
+await api('save',token,{rev:0,data:[
+  {id:'personal_open',title:'وظیفهٔ شخصی در انتظار',status:'todo',pri:0,steps:[]},
+  {id:'personal_done',title:'وظیفهٔ شخصی تکمیل‌شده',status:'done',pri:0,steps:[]}
+]});
 const {id}=await api('v2_create_project',token,{title:'بازطراحی وب‌سایت سازمانی',description:'آزمون محلی'});
 const project_id=id;
 async function create(entity,data) {
@@ -260,14 +264,29 @@ try {
     await textClick('.project-detail-tabs button','مراحل پروژه');
   }
   await click('.vt-nav [data-vt-route="tasks"]');
-  await reload();
-  await wait('.vt-nav [data-vt-route="tasks"][aria-current="page"]');
+  for (const width of [1440,390]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
+    await reload();
+    await wait('.vt-nav [data-vt-route="tasks"][aria-current="page"]');
+    await wait('.task-group-toggle[aria-expanded="false"]');
+    assert.equal(await exists('#completedTaskGroup[hidden]'),true);
+    assert.equal(await exists('#board .col:not([hidden]) .card'),true);
+    await click('.task-group-toggle');
+    assert.equal(await exists('.task-group-toggle[aria-expanded="true"]'),true);
+    assert.equal(await exists('#completedTaskGroup:not([hidden]) .card'),true);
+    await click('.task-group-toggle');
+    assert.equal(await exists('#completedTaskGroup[hidden]'),true);
+    await click('#tabs .s-done');
+    assert.equal(await exists('#tabs .s-done[aria-pressed="true"]'),true);
+    assert.equal(await exists('.task-group-toggle[aria-expanded="true"]'),true);
+    assert.equal(await exists('#completedTaskGroup:not([hidden]) .card'),true);
+  }
   await evaluate(`sessionStorage.setItem('viratask-workspace', JSON.stringify({
     account: ${JSON.stringify(email)}, route: 'projects', projectId: -1, tab: 1
   }))`);
   await reload();
   await wait('#projectWorkspace[data-project-view="list"] .project-card');
-  console.log('Project stage disclosure, overview Gantt and members tab passed.');
+  console.log('Project tabs, desktop Gantt, and completed task disclosure on desktop and mobile passed.');
 } finally {
   if(ws)ws.close();
   chrome.kill();
