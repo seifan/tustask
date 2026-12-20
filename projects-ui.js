@@ -1659,13 +1659,6 @@ async function showProject(project, initialTab=0) {
       node('strong','پیشرفت کلی پروژه'),node('b',fa(percentage)+'٪'),
       el('progress',{value:percentage,max:100,'aria-label':'پیشرفت پروژه'})
     ]);
-    const desktopRing=el('span',{class:'project-desktop-ring',role:'img','aria-label':'پیشرفت '+fa(percentage)+' درصد',text:fa(percentage)+'٪'});
-    desktopRing.style.setProperty('--project-percent',percentage+'%');
-    const desktopSummary=el('aside',{class:'project-desktop-summary'},[
-      el('div',{},[node('strong','پیشرفت پروژه'),node('p',fa(completed)+' از '+fa(stageTasks.length)+' مرحله تکمیل شده'),
-        ...(project.due_at?[el('p',{},[shellIcon('calendar'),node('span',projectDateLabel(project.due_at))])]:[])]),
-      desktopRing
-    ]);
     const overview=el('div',{class:'project-detail-pane'},[
       el('h3',{class:'project-overview-description',text:'توضیحات پروژه'}),
       el('p',{class:'project-description project-overview-description',text:project.description||'توضیحی ثبت نشده است.'})
@@ -1750,7 +1743,7 @@ async function showProject(project, initialTab=0) {
       activate(activeTab);
     }
     syncProjectTabs=syncTabs;
-    panel.prepend(toolbar,summary,meter,desktopSummary,tabs,...panes.filter(Boolean));
+    panel.prepend(toolbar,summary,meter,tabs,...panes.filter(Boolean));
     syncTabs();
     if(!structure&&tasks.some(task=>task.parent_id!=null)){
       stages.append(node('p','زیرکارها دریافت نشدند.'),projectButton('تلاش دوباره',()=>showProject(project)));

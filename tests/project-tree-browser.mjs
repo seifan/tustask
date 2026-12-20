@@ -33,6 +33,9 @@ await create('task',{title:'مرحلهٔ میانی',start_date:'2027-01-03',end
 const second=await create('task',{title:'مرحله دوم',start_date:'2027-01-07',end_date:'2027-01-10'});
 await create('task',{title:'بازهٔ مرجع محور زمان',start_date:'2026-12-10',end_date:'2027-02-01'});
 const milestone=await create('task',{title:'انتشار آزمایشی',start_date:'2027-01-15',end_date:'2027-01-15',is_milestone:true,priority:'urgent'});
+const phase=await create('phase',{title:'فاز آزمایشی'});
+const phasedStage=await create('task',{title:'مرحلهٔ داخل فاز',phase_id:phase.id});
+await create('subtask',{title:'زیرکار داخل فاز',parent_id:phasedStage.id,start_date:'2027-01-18',end_date:'2027-01-21'});
 const scheduled=await api('project_structure_get',token,{project_id});
 await api('project_dependency_save',token,{project_id,revision:scheduled.project.schedule_revision,task_id:second.id,prerequisite_id:completedChild.id});
 const linked=await api('project_structure_get',token,{project_id});
@@ -122,7 +125,7 @@ try {
     await click('.project-stage-subtask-toggle');
     assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),false);
     assert.match(await evaluate('document.querySelector(".project-stage-subtasks").textContent'),/زیرکار نمونه.*در انتظار/);
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".project-stage-subtask-check")].map(e=>e.textContent).sort()'),['','✓']);
+    assert.deepEqual(await evaluate(`[...document.querySelectorAll('[data-timeline-task="${parent.id}"] .project-stage-subtask-check')].map(e=>e.textContent).sort()`),['','✓']);
     await click('.project-stage-subtask-toggle');
     if(width===1440) {
       await evaluate(`(() => {
@@ -139,9 +142,16 @@ try {
       assert.ok((await labels()).every(label=>!['گزارشات','نقاط عطف'].includes(label)));
       await wait('.vt-header .project-detail-breadcrumb');
       assert.equal(await exists('.project-detail-identity .project-desktop-description'),false);
+      assert.equal(await exists('.project-desktop-summary'),false);
       assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),true);
       await wait('.project-timeline-chart .project-gantt-bar');
       assert.equal(await evaluate('document.querySelector(".project-timeline-metrics").children.length'),5);
+      if(width===1440){
+        const expanded=key=>evaluate(`document.querySelector('[data-timeline-key="${key}"]').getAttribute('aria-expanded')`);
+        assert.equal(await expanded('phase:'+phase.id),'true');
+        assert.equal(await expanded('task:'+phasedStage.id),'false');
+        assert.equal(await exists('.project-timeline-chart .project-gantt-subtask'),false);
+      }
       await click('[data-timeline-action="close"]');
       assert.equal(await exists('.project-timeline-chart .project-gantt-subtask'),false);
       await click('[data-timeline-action="open"]');
@@ -149,8 +159,8 @@ try {
       assert.ok(await evaluate(`(() => {
         const chart=document.querySelector('.project-timeline-chart');
         const links=chart.querySelector('.project-gantt-dependencies g');
-        const parent=chart.querySelector('.project-timeline-group');
-        const child=chart.querySelector('.project-gantt-subtask');
+        const parent=chart.querySelector('[data-timeline-key="task:${phasedStage.id}"]').closest('.project-gantt-row');
+        const child=parent.nextElementSibling;
         return links.querySelectorAll('path').length===2 && links.querySelectorAll('circle').length===1
           && parent.style.getPropertyValue('--gantt-hue')===child.style.getPropertyValue('--gantt-hue')
           && getComputedStyle(child).getPropertyValue('--gantt-fill')!==getComputedStyle(parent).getPropertyValue('--gantt-fill')
@@ -190,6 +200,7 @@ try {
       assert.equal(await evaluate('document.querySelector(".project-gantt-host").hidden'),false);
       await until(async()=>JSON.stringify(await labels())===JSON.stringify(['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها']),'mobile keeps its original tabs');
       await wait('#projectWorkspace .project-detail-breadcrumb');
+      assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-detail-progress")).display !== "none"'),true);
       assert.equal(await evaluate('getComputedStyle(document.querySelector(".project-gantt-host .project-gantt-dependencies")).display'),'none');
     }
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
@@ -202,7 +213,7 @@ try {
       await reload();
       await wait('.project-timeline-chart .project-gantt-bar');
       assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'نمای کلی');
-      await click('.project-timeline-disclosure');
+      await click(`[data-timeline-key="task:${parent.id}"]`);
     }
     if(process.env.VIRATASK_SCREENSHOTS && width!==1024){
       for (const theme of ['dark','light']) {

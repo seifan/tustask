@@ -144,7 +144,6 @@
   transform:translateY(-50%) rotate(45deg);
 }
 #projectWorkspace .project-gantt-undated {color:var(--vt-muted);padding:8px;display:inline-block}
-.project-desktop-summary,
 .vt-header-project-path,
 .project-gantt-desktop-tools,
 .project-gantt-desktop-cell,
@@ -226,7 +225,7 @@
     --project-border:var(--vt-border);
     color:var(--vt-text);
     color-scheme:light;
-    grid-template-columns:minmax(0,1fr) minmax(240px,30%);
+    grid-template-columns:minmax(0,1fr);
     gap:10px 24px;
     margin-block-start:12px;
   }
@@ -244,26 +243,6 @@
     flex-wrap:wrap;
   }
   #projectWorkspace[data-project-view="detail"] > :is(.project-detail-stats,.project-detail-progress) {display:none}
-  #projectWorkspace[data-project-view="detail"] > .project-desktop-summary {
-    grid-area:1 / 2;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    padding:13px;
-    background:#fff;
-    border:1px solid var(--vt-border);
-    border-radius:14px;
-    box-shadow:0 3px 14px #1824400b;
-  }
-  #projectWorkspace .project-desktop-summary p {
-    display:flex;
-    align-items:center;
-    gap:5px;
-    color:var(--vt-muted);
-    font-size:12px;
-  }
-  #projectWorkspace .project-desktop-summary svg {width:17px;height:17px;fill:none;stroke:currentColor}
   #projectWorkspace .project-detail-avatar.project-demo-portrait {
     color:transparent;
     background-image:url("./demo-member-portraits.png");
@@ -477,7 +456,6 @@
     --timeline-grid:#dce4ef;
     --timeline-week-line:#e9edf4;
     --timeline-warning:#a96700;
-    grid-template-columns:minmax(0,1fr);
   }
   html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"].project-timeline-active {
     --vt-bg:#121829;
@@ -497,9 +475,6 @@
   }
   html:not([data-theme="light"]) #app:has(#projectWorkspace.project-timeline-active:not([hidden])) > :is(.vt-sidebar,.vt-header) {
     background:#0e1424;
-  }
-  #projectWorkspace[data-project-view="detail"].project-timeline-active > .project-desktop-summary {
-    display:none;
   }
   #projectWorkspace.project-timeline-active .project-overview-description {display:none}
   #projectWorkspace .project-detail-tabs {
