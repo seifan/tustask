@@ -483,7 +483,7 @@
     }
     const chart = timelineNode('div',null,'project-timeline-frame');
     const state = {
-      expanded:new Set(structure.phases.map(phase=>'phase:'+phase.id)), dependencies:true, zoom:1,
+      expanded:new Set(), dependencies:true, zoom:1,
       details(row) {
         heading.textContent = row.title;
         fields.replaceChildren();

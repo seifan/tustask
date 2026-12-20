@@ -148,9 +148,18 @@ try {
       assert.equal(await evaluate('document.querySelector(".project-timeline-metrics").children.length'),5);
       if(width===1440){
         const expanded=key=>evaluate(`document.querySelector('[data-timeline-key="${key}"]').getAttribute('aria-expanded')`);
+        const phaseToggle=`[data-timeline-key="phase:${phase.id}"]`;
+        const stageToggle=`[data-timeline-key="task:${phasedStage.id}"]`;
+        assert.equal(await expanded('phase:'+phase.id),'false');
+        assert.equal(await exists(stageToggle),false);
+        assert.ok(await exists(`[data-timeline-key="task:${parent.id}"]`));
+        await click(phaseToggle);
         assert.equal(await expanded('phase:'+phase.id),'true');
         assert.equal(await expanded('task:'+phasedStage.id),'false');
         assert.equal(await exists('.project-timeline-chart .project-gantt-subtask'),false);
+        await click(stageToggle);
+        assert.equal(await expanded('task:'+phasedStage.id),'true');
+        assert.ok(await exists('.project-timeline-chart .project-gantt-subtask'));
       }
       await click('[data-timeline-action="close"]');
       assert.equal(await exists('.project-timeline-chart .project-gantt-subtask'),false);
@@ -213,6 +222,7 @@ try {
       await reload();
       await wait('.project-timeline-chart .project-gantt-bar');
       assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'نمای کلی');
+      assert.equal(await exists(`[data-timeline-key="phase:${phase.id}"][aria-expanded="false"]`),true);
       await click(`[data-timeline-key="task:${parent.id}"]`);
     }
     if(process.env.VIRATASK_SCREENSHOTS && width!==1024){
