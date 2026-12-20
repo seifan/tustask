@@ -1709,15 +1709,21 @@ async function showProject(project, initialTab=0) {
         const list=el('ul',{class:'project-stage-subtasks',id:'project-stage-subtasks-'+task_id,hidden:''},
           children.map(child=>{
             const state=child.effective_status||child.status;
-            return el('li',{},[node('span',child.title),
+            return el('li',{},[el('span',{class:'project-stage-subtask-name'},[
+              el('span',{class:'project-stage-subtask-check','data-done':String(state==='done'),'aria-hidden':'true',text:state==='done'?'✓':''}),
+              node('span',child.title)
+            ]),
               el('span',{class:'project-stage-state','data-state':state,text:state==='todo'?'در انتظار':statusNames[state]})]);
           }));
-        const toggle=projectButton(fa(children.length)+' زیرکار',()=>{
+        const toggle=projectButton(fa(children.length),()=>{
           list.hidden=!list.hidden;
           toggle.setAttribute('aria-expanded',String(!list.hidden));
         });
         toggle.prepend(el('span',{class:'project-stage-subtask-arrow','aria-hidden':'true',text:'‹'}));
         toggle.classList.add('project-stage-subtask-toggle');
+        const subtaskLabel=fa(children.length)+' زیرکار برای '+task.title;
+        toggle.setAttribute('aria-label',subtaskLabel);
+        toggle.title=subtaskLabel;
         toggle.setAttribute('aria-expanded','false');
         toggle.setAttribute('aria-controls',list.id);
         identity.append(toggle);

@@ -35,9 +35,11 @@
     }
     const taskOwners = assignees(structure.assignments || [], 'task_id');
     const phaseOwners = assignees(structure.phase_assignments || [], 'phase_id');
-    const addTask = (task, depth) => {
-      rows.push({title:task.title, owners:taskOwners.get(String(task.id)), start:day(task.effective_start), end:day(task.effective_end), progress:task.effective_progress, depth, milestone:Number(task.is_milestone) === 1});
-      for (const child of children.get(String(task.id)) || []) addTask(child, depth + 1);
+    let groupIndex = 0;
+    const nextHue = () => Math.round((215 + groupIndex++ * 137.508) % 360);
+    const addTask = (task, depth, hue = nextHue()) => {
+      rows.push({title:task.title, owners:taskOwners.get(String(task.id)), start:day(task.effective_start), end:day(task.effective_end), progress:task.effective_progress, depth, hue, subtask:task.parent_id!=null, milestone:Number(task.is_milestone) === 1});
+      for (const child of children.get(String(task.id)) || []) addTask(child, depth + 1, hue);
     };
     const children = new Map(), roots = new Map();
     const phases = new Set(structure.phases.map(phase => String(phase.id)));
@@ -48,7 +50,7 @@
       map.get(key).push(task);
     }
     for (const phase of structure.phases) {
-      rows.push({title:phase.title, owners:phaseOwners.get(String(phase.id)), start:day(phase.start_on), end:day(phase.end_on), progress:phase.progress, depth:0, phase:true});
+      rows.push({title:phase.title, owners:phaseOwners.get(String(phase.id)), start:day(phase.start_on), end:day(phase.end_on), progress:phase.progress, depth:0, hue:nextHue(), phase:true});
       for (const task of roots.get(String(phase.id)) || []) addTask(task, 1);
     }
     for (const task of roots.get('') || []) addTask(task, 0);
@@ -80,7 +82,8 @@
     header.append(make('strong', 'project-gantt-name', 'فعالیت'), scale);
     grid.append(header);
     for (const row of rows) {
-      const line = make('div', 'project-gantt-row' + (row.phase ? ' project-gantt-phase' : ''));
+      const line = make('div', 'project-gantt-row' + (row.phase ? ' project-gantt-phase' : '') + (row.subtask ? ' project-gantt-subtask' : ''));
+      line.style.setProperty('--gantt-hue', row.hue);
       const name = make('div', 'project-gantt-name');
       const text = make('div');
       text.append(make('strong', '', row.title));

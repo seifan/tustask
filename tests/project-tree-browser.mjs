@@ -26,6 +26,10 @@ async function create(entity,data) {
 }
 const parent=await create('task',{title:'وظیفه نمونه'});
 await create('subtask',{title:'زیرکار نمونه',parent_id:parent.id,start_date:'2027-01-03',end_date:'2027-01-06'});
+const completedChild=await create('subtask',{title:'زیرکار تکمیل‌شده',parent_id:parent.id,start_date:'2027-01-03',end_date:'2027-01-06'});
+const snapshot=await api('project_structure_get',token,{project_id});
+await api('project_task_progress',token,{project_id,revision:snapshot.project.schedule_revision,task_id:completedChild.id,status:'done'});
+await create('task',{title:'مرحله دوم',start_date:'2027-01-03',end_date:'2027-01-06'});
 const port=await new Promise((ok,fail)=>{
   const server=createServer();server.once('error',fail);
   server.listen(0,'127.0.0.1',()=>{const p=server.address().port;server.close(()=>ok(p));});
@@ -74,12 +78,18 @@ try {
   for(const width of [1440,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),true);
+    assert.equal(await evaluate('document.querySelector(".project-stage-subtask-toggle").textContent.trim()'),'‹۲');
     await click('.project-stage-subtask-toggle');
     assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),false);
     assert.match(await evaluate('document.querySelector(".project-stage-subtasks").textContent'),/زیرکار نمونه.*در انتظار/);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".project-stage-subtask-check")].map(e=>e.textContent).sort()'),['','✓']);
     await click('.project-stage-subtask-toggle');
     await textClick('.project-detail-tabs button','نمای کلی');
     await wait('.project-gantt-bar');
+    const hues=await evaluate('[...document.querySelectorAll(".project-gantt-row:not(.project-gantt-header)")].map(e=>({label:e.querySelector("strong").textContent,hue:e.style.getPropertyValue("--gantt-hue")}))');
+    const parentHue=hues.find(row=>row.label==='وظیفه نمونه').hue;
+    assert.ok(hues.filter(row=>row.label.startsWith('زیرکار')).every(row=>row.hue===parentHue));
+    assert.notEqual(hues.find(row=>row.label==='مرحله دوم').hue,parentHue);
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
     await textClick('.project-detail-tabs button','اعضا');
     assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
