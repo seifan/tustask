@@ -1,4 +1,6 @@
 -- Apply after existing V1 users table exists. Back up database first.
+-- Then apply migrations/003_team_management.sql, 004_focus_sessions.sql
+-- and 005_project_structure.sql in order.
 CREATE TABLE IF NOT EXISTS reminder_subscriptions (
  endpoint_hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, session_hash CHAR(64) NOT NULL,
  endpoint VARCHAR(2048) NOT NULL, KEY(user_id)

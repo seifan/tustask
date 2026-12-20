@@ -79,7 +79,17 @@ function v2lockProject($db,$p){
  if(!v2query($db,'SELECT id FROM projects WHERE id=? FOR UPDATE',[$p])->fetchColumn()){
   $db->rollBack();out(['error'=>'not_found'],404);
  }
- if(v2query($db,'SELECT 1 FROM project_archives WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'archived'],409);
+ if(v2query($db,'SELECT 1 FROM project_archives WHERE project_id=? LOCK IN SHARE MODE',[$p])->fetchColumn())out(['error'=>'archived'],409);
+}
+function v2touchProject($db,$p){
+ v2query($db,'UPDATE projects SET schedule_revision=schedule_revision+1 WHERE id=?',[$p]);
+}
+function v2activeTask($db,$p,$id){
+ return (bool)v2query($db,'SELECT 1 FROM project_tasks t WHERE t.project_id=? AND t.id=?
+  AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)',[$p,$id])->fetchColumn();
+}
+function v2requireActiveTask($db,$p,$id){
+ if(!v2activeTask($db,$p,$id))out(['error'=>'not_found'],404);
 }
 function v2notify($db,$user,$kind,$payload){
  v2query($db,'INSERT INTO notifications(user_id,kind,payload) VALUES(?,?,?)',[$user,$kind,json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
@@ -218,6 +228,7 @@ function v2notifyReady($db,$condition,$id){
   JOIN task_assignees a ON a.task_id=t.id
   JOIN project_members m ON m.project_id=t.project_id AND m.user_id=a.user_id
   WHERE $condition AND t.status='todo' AND m.role IN ('admin','member')
+  AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)
   AND NOT EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id
                   WHERE d.task_id=t.id AND pre.status<>'done')",[$id])->fetchAll(PDO::FETCH_ASSOC);
  foreach($assignees as $a)v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
@@ -272,6 +283,9 @@ function v2dispatch($db,$in,$act){
  case 'v2_create_project':
  $title=v2text($in,'title');$due=v2due($in);$kind=$in['kind']??'project';
  if(!in_array($kind,['project','team','workflow'],true))out(['error'=>'invalid_kind'],400);
+  if($kind!=='project'&&(array_key_exists('structure',$in)||array_key_exists('start_date',$in)))out(['error'=>'invalid_kind'],400);
+  if(isset($in['structure'])&&!empty($in['stages']))out(['error'=>'duplicate_structure'],400);
+  [$start]=pgRange($in['start_date']??null,$due?substr($due,0,10):null);
  $teamOptions=$kind==='team'?teamCreateOptions($db,$in,$u):null;
  $db->beginTransaction();
  $description=$kind==='project'?v2optionalText($in,'description',2000):($teamOptions['description']??'');
@@ -283,6 +297,8 @@ function v2dispatch($db,$in,$act){
  if($kind==='project'){
   v2projectDraft($db,$in,$p,$u);
   v2storeProjectAttachment($db,$p,$in['attachment']??null);
+   if($start!==null)v2query($db,'UPDATE projects SET start_on=? WHERE id=?',[$start,$p]);
+   if(array_key_exists('structure',$in))pgInitialize($db,$p,$u,$in['structure']);
  }
  $db->commit();out(['id'=>$p]);
  case 'v2_project_description':
@@ -290,6 +306,7 @@ function v2dispatch($db,$in,$act){
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,'edit_project');
  if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
  v2query($db,'UPDATE projects SET description=? WHERE id=?',[$description,$p]);
+  v2touchProject($db,$p);
  $db->commit();out(['ok'=>true]);
  case 'v2_project_access':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
@@ -324,11 +341,11 @@ function v2dispatch($db,$in,$act){
  case 'v2_tasks':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  out([
-  'tasks'=>v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC),
+   'tasks'=>v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=t.id) ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC),
   'dependencies'=>v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
-  'assignments'=>v2query($db,'SELECT a.task_id,a.user_id,UNIX_TIMESTAMP(stamp.accepted_at) AS accepted_at FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=a.task_id AND stamp.user_id=a.user_id WHERE t.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
-  'declined_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND (i.status IN ('rejected','revoked') OR (i.status='pending' AND i.expires_at<=NOW()))",[$p])->fetchAll(PDO::FETCH_ASSOC):[],
-  'pending_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND i.status='pending' AND i.expires_at>NOW()",[$p])->fetchAll(PDO::FETCH_ASSOC):[]
+   'assignments'=>v2query($db,'SELECT a.task_id,a.user_id,UNIX_TIMESTAMP(stamp.accepted_at) AS accepted_at FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=a.task_id AND stamp.user_id=a.user_id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)',[$p])->fetchAll(PDO::FETCH_ASSOC),
+   'declined_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=a.task_id) AND (i.status IN ('rejected','revoked') OR (i.status='pending' AND i.expires_at<=NOW()))",[$p])->fetchAll(PDO::FETCH_ASSOC):[],
+   'pending_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=a.task_id) AND i.status='pending' AND i.expires_at>NOW()",[$p])->fetchAll(PDO::FETCH_ASSOC):[]
  ]);
  case 'v2_stage_edit':
  case 'v2_stage_comments':
@@ -341,13 +358,19 @@ function v2dispatch($db,$in,$act){
  if($act==='v2_stage_comment')v2requirePermission($db,$p,$u,'comment');
  if(!v2query($db,'SELECT 1 FROM project_tasks t LEFT JOIN workspace_kinds w ON w.project_id=t.project_id WHERE t.id=? AND t.project_id=? AND w.project_id IS NULL',[$id,$p])->fetchColumn())out(['error'=>'not_found'],404);
  if($act==='v2_stage_comments')out(['comments'=>array_reverse(v2query($db,"SELECT c.body,COALESCE(f.username,CONCAT('کاربر ',c.user_id)) AS username FROM project_stage_comments c LEFT JOIN user_profiles f ON f.user_id=c.user_id WHERE c.task_id=? ORDER BY c.id DESC LIMIT 100",[$id])->fetchAll(PDO::FETCH_ASSOC))]);
- if($act==='v2_stage_comment')v2query($db,'INSERT INTO project_stage_comments(task_id,user_id,body) VALUES(?,?,?)',[$id,$u,v2text($in,'body',2000)]);
+  if($act==='v2_stage_comment'){
+   v2requireActiveTask($db,$p,$id);
+   v2query($db,'INSERT INTO project_stage_comments(task_id,user_id,body) VALUES(?,?,?)',[$id,$u,v2text($in,'body',2000)]);
+  }
  else {
+   v2requireActiveTask($db,$p,$id);
+   $due=v2due($in);pgLegacyDue($db,$p,$id,$due);
   v2query($db,'UPDATE project_tasks SET title=?,priority=?,description=?,due_at=? WHERE id=? AND project_id=?',
-   [v2text($in,'title'),v2priority($in),v2optionalText($in,'description',2000),v2due($in),$id,$p]);
+    [v2text($in,'title'),v2priority($in),v2optionalText($in,'description',2000),$due,$id,$p]);
   if(array_key_exists('assignee_ids',$in)||array_key_exists('assignee_id',$in)){
    v2requirePermission($db,$p,$u,'assign');v2assign($db,$in,$p,$id);
   }
+   v2touchProject($db,$p);
  }
  $db->commit();out(['ok'=>true]);
  case 'v2_members':
@@ -365,13 +388,15 @@ function v2dispatch($db,$in,$act){
  if(!empty($in['assignee_ids'])||!empty($in['assignee_id']))v2requirePermission($db,$p,$u,'assign');
  $id=v2insertTask($db,$in,$p,$u);
  v2assign($db,$in,$p,$id);
+  v2touchProject($db,$p);
  $db->commit();out(['id'=>$id]);
  case 'v2_task_note':
  $id=(int)($in['task_id']??0);
  $description=($in['description']??'')===''?'':v2text($in,'description',2000);
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,'edit_others');
- if(!v2query($db,'SELECT 1 FROM project_tasks WHERE id=? AND project_id=?',[$id,$p])->fetchColumn())out(['error'=>'not_found'],404);
+  v2requireActiveTask($db,$p,$id);
  v2query($db,'UPDATE project_tasks SET description=? WHERE id=?',[$description,$id]);
+  v2touchProject($db,$p);
  $db->commit();out(['ok'=>true]);
  case 'v2_member_access':
  $member=(int)($in['user_id']??0);$role=$in['role']??'';
@@ -384,48 +409,60 @@ function v2dispatch($db,$in,$act){
  if(!$previous||$previous==='admin')out(['error'=>'forbidden'],403);
  if($role!=='member'){
   v2query($db,'DELETE a FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=? AND a.user_id=?',[$p,$member]);
+   v2query($db,'DELETE a FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id=?',[$p,$member]);
   v2query($db,"UPDATE invitations SET status='revoked' WHERE project_id=? AND recipient_id=? AND status='pending'",[$p,$member]);
  }
  if($role==='remove')v2query($db,'DELETE FROM project_members WHERE project_id=? AND user_id=?',[$p,$member]);
  else v2query($db,'UPDATE project_members SET role=? WHERE project_id=? AND user_id=?',[$role,$p,$member]);
- $db->commit();out(['ok'=>true]);
+  v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
  case 'v2_assign':
  $id=(int)($in['task_id']??0);
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,'assign');
- if(!v2query($db,'SELECT id FROM project_tasks WHERE project_id=? AND id=?',[$p,$id])->fetchColumn())out(['error'=>'not_found'],404);
+  v2requireActiveTask($db,$p,$id);
  v2assign($db,$in,$p,$id);
+  v2touchProject($db,$p);
  $db->commit();out(['ok'=>true]);
  case 'v2_schedule':
  $id=(int)($in['task_id']??0);$due=v2due($in);
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,$id?'edit_others':'edit_project');
  if($id){
-  if(!v2query($db,'SELECT 1 FROM project_tasks WHERE id=? AND project_id=?',[$id,$p])->fetchColumn())out(['error'=>'not_found'],404);
+   v2requireActiveTask($db,$p,$id);pgLegacyDue($db,$p,$id,$due);
   v2query($db,'UPDATE project_tasks SET due_at=? WHERE id=? AND project_id=?',[$due,$id,$p]);
  }
- else v2query($db,'UPDATE projects SET due_at=? WHERE id=?',[$due,$p]);
+  else {
+   $start=v2query($db,'SELECT start_on FROM projects WHERE id=?',[$p])->fetchColumn();
+   pgRange($start?:null,$due?substr($due,0,10):null);
+   v2query($db,'UPDATE projects SET due_at=? WHERE id=?',[$due,$p]);
+  }
+  v2touchProject($db,$p);
  $db->commit();out(['ok'=>true]);
  case 'v2_my_tasks':
  $tasks=v2query($db,"SELECT t.*,p.title AS project_title,
   EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked
-  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id WHERE a.user_id=?",[$u])->fetchAll(PDO::FETCH_ASSOC);
+  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id WHERE a.user_id=?
+  AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
  $roles=v2roles($db,array_column($tasks,'project_id'),$u);
  out(['tasks'=>array_values(array_filter($tasks,fn($t)=>in_array($roles[(int)$t['project_id']],['admin','member'],true)))]);
  case 'v2_dependency':
  case 'v2_remove_dependency':
  $id=(int)($in['task_id']??0);$pre=(int)($in['prerequisite_id']??0);
  v2lockProject($db,$p);v2admin($db,$p,$u);
- if($id===$pre || (int)v2query($db,'SELECT COUNT(*) FROM project_tasks WHERE project_id=? AND id IN (?,?)',[$p,$id,$pre])->fetchColumn()!==2){$db->rollBack();out(['error'=>'invalid_dependency'],400);}
+  if($id===$pre || (int)v2query($db,'SELECT COUNT(*) FROM project_tasks WHERE project_id=? AND id IN (?,?)',[$p,$id,$pre])->fetchColumn()!==2){$db->rollBack();out(['error'=>'invalid_dependency'],400);}
+  v2requireActiveTask($db,$p,$id);v2requireActiveTask($db,$p,$pre);
+  $parents=v2query($db,'SELECT id,parent_id FROM project_tasks WHERE project_id=? AND id IN (?,?)',[$p,$id,$pre])->fetchAll(PDO::FETCH_ASSOC);
+  foreach($parents as $node)if($node['parent_id']!==null&&in_array((int)$node['parent_id'],[$id,$pre],true))out(['error'=>'invalid_dependency'],400);
  if($act==='v2_remove_dependency'){
   $removed=v2query($db,"DELETE d FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.project_id=? AND d.task_id=? AND d.prerequisite_id=? AND pre.status<>'done'",[$p,$id,$pre])->rowCount();
   if($removed)v2notifyReady($db,'t.id=?',$id);
   else v2query($db,'DELETE FROM task_dependencies WHERE project_id=? AND task_id=? AND prerequisite_id=?',[$p,$id,$pre]);
-  $db->commit();out(['ok'=>true]);
+   v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
  }
  if(v2query($db,"SELECT 1 FROM project_tasks t JOIN project_tasks pre ON pre.id=? WHERE t.id=? AND t.status<>'todo' AND pre.status<>'done'",[$pre,$id])->fetchColumn())out(['error'=>'blocked'],409);
- $edges=v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
+  $edges=pgDependencyGraph($db,$p);
  $stack=[$pre];$seen=[];
  while($stack){$x=array_pop($stack);if($x===$id){$db->rollBack();out(['error'=>'cycle'],409);}if(isset($seen[$x]))continue;$seen[$x]=true;foreach($edges as $e)if((int)$e['task_id']===$x)$stack[]=(int)$e['prerequisite_id'];}
- v2query($db,'INSERT IGNORE INTO task_dependencies VALUES(?,?,?)',[$p,$id,$pre]);$db->commit();out(['ok'=>true]);
+  v2query($db,"INSERT IGNORE INTO task_dependencies(project_id,task_id,prerequisite_id,dependency_type) VALUES(?,?,?,'FS')",[$p,$id,$pre]);
+  pgRebuild($db,$p);v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
  case 'v2_notifications':
  out(['notifications'=>v2query($db,'SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100',[$u])->fetchAll(PDO::FETCH_ASSOC)]);
  case 'v2_read_notification':
@@ -445,8 +482,10 @@ function v2dispatch($db,$in,$act){
  $t=v2query($db,'SELECT project_id FROM project_tasks WHERE id=?',[$id])->fetchColumn();
  if(!$t||!v2role($db,$t,$u))out(['error'=>'forbidden'],403);
  v2lockProject($db,$t);
+  v2requireActiveTask($db,$t,$id);
  $role=v2role($db,$t,$u);
  if(!v2permission($db,$t,$u,'edit_others')&&(!v2permission($db,$t,$u,'complete')||!v2query($db,'SELECT 1 FROM task_assignees WHERE task_id=? AND user_id=?',[$id,$u])->fetchColumn())){$db->rollBack();out(['error'=>'forbidden'],403);}
+  if(pgHasChildren($db,$t,$id))out(['error'=>'derived_progress'],409);
  if($status!=='todo'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.prerequisite_id WHERE d.task_id=? AND t.status<>'done' LIMIT 1",[$id])->fetchColumn()){$db->rollBack();out(['error'=>'blocked'],409);}
  if($status!=='done'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.task_id WHERE d.prerequisite_id=? AND t.status<>'todo' LIMIT 1",[$id])->fetchColumn())out(['error'=>'blocked'],409);
  $changed=v2query($db,'UPDATE project_tasks SET status=? WHERE id=? AND status<>?',[$status,$id,$status])->rowCount();
@@ -454,6 +493,7 @@ function v2dispatch($db,$in,$act){
   v2query($db,'INSERT INTO task_completions(task_id,completed_at) VALUES(?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE completed_at=VALUES(completed_at)',[$id]);
   v2notifyReady($db,'EXISTS (SELECT 1 FROM task_dependencies d WHERE d.task_id=t.id AND d.prerequisite_id=?)',$id);
  }elseif($changed)v2query($db,'DELETE FROM task_completions WHERE task_id=?',[$id]);
+  if($changed){pgLegacyStatus($db,$t,$id,$status);v2touchProject($db,$t);}
  $db->commit();out(['ok'=>true]);
  case 'v2_invite':
  $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn();
@@ -511,7 +551,7 @@ function v2dispatch($db,$in,$act){
   }
  }
  $kind=v2query($db,'SELECT kind FROM workspace_kinds WHERE project_id=?',[$i['project_id']])->fetchColumn()?:'project';
- v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);$db->commit();out(['ok'=>true,'kind'=>$kind]);
+  v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);v2touchProject($db,$i['project_id']);$db->commit();out(['ok'=>true,'kind'=>$kind]);
  default:out(['error'=>'unknown_action'],400);
  }
 }

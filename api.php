@@ -53,12 +53,14 @@ function auth($db, $in) {
 
 try {
   require_once __DIR__ . '/projects-api.php';
+  require_once __DIR__ . '/project-structure-api.php';
   require_once __DIR__ . '/support-api.php';
   require_once __DIR__ . '/reminders.php';
   require_once __DIR__ . '/focus-api.php';
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
+  pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
   if ($act === 'register') {
     if (!defined('ALLOW_REGISTER') || !ALLOW_REGISTER) out(['error' => 'closed'], 403);
@@ -131,6 +133,8 @@ try {
   }
   out(['error' => 'bad_request'], 400);
 } catch (Throwable $e) {
+  if ($e instanceof PDOException && (in_array((int)($e->errorInfo[1] ?? 0), [1205,1213], true) || $e->getCode()==='40001'))
+    out(['error'=>'conflict'],409);
   viraLogFailure($e, $act, $requestId);
   if (viraSchemaError($e)) out(['error' => 'schema_required', 'request_id' => $requestId], 503);
   out(['error' => 'server', 'request_id' => $requestId], 500);
