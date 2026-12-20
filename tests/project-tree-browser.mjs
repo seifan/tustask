@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createServer} from 'node:net';
@@ -75,7 +75,7 @@ try {
   await click('.vt-nav [data-vt-route="projects"]');await wait('.project-card');await click('.project-card');
   await wait('.project-stage-subtask-toggle');
   assert.equal(await evaluate('[...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="ساختار پروژه")'),false);
-  for(const width of [1440,390]) {
+  for(const width of [1440,1024,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
     assert.equal(await evaluate('document.querySelector(".project-stage-subtasks").hidden'),true);
     assert.equal(await evaluate('document.querySelector(".project-stage-subtask-toggle").textContent.trim()'),'‹۲');
@@ -86,11 +86,24 @@ try {
     await click('.project-stage-subtask-toggle');
     await textClick('.project-detail-tabs button','نمای کلی');
     await wait('.project-gantt-bar');
+    const desktop=width>=901;
+    const visible=selector=>evaluate('getComputedStyle(document.querySelector('+JSON.stringify(selector)+')).display !== "none"');
+    assert.equal(await visible('.project-desktop-summary'),desktop);
+    assert.equal(await visible('.project-gantt-desktop-tools'),desktop);
+    assert.equal(await visible('.project-gantt-desktop-cell'),desktop);
     const hues=await evaluate('[...document.querySelectorAll(".project-gantt-row:not(.project-gantt-header)")].map(e=>({label:e.querySelector("strong").textContent,hue:e.style.getPropertyValue("--gantt-hue")}))');
     const parentHue=hues.find(row=>row.label==='وظیفه نمونه').hue;
     assert.ok(hues.filter(row=>row.label.startsWith('زیرکار')).every(row=>row.hue===parentHue));
     assert.notEqual(hues.find(row=>row.label==='مرحله دوم').hue,parentHue);
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));
+    if(desktop){
+      await click('.project-gantt-zoom [data-unit="7"]');
+      assert.equal(await exists('.project-gantt-zoom [data-unit="7"][aria-pressed="true"]'),true);
+    }
+    if(process.env.VIRATASK_SCREENSHOTS){
+      const shot=await send('Page.captureScreenshot',{format:'png'});
+      await writeFile(join(process.env.VIRATASK_SCREENSHOTS,'gantt-'+width+'.png'),Buffer.from(shot.data,'base64'));
+    }
     await textClick('.project-detail-tabs button','اعضا');
     assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
     await textClick('.project-detail-tabs button','مراحل پروژه');

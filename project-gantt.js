@@ -3,6 +3,8 @@
   const dayMs = 86400000;
   const dateFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', month:'long', day:'numeric'});
   const fullDate = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', year:'numeric', month:'numeric', day:'numeric'});
+  const monthFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', year:'numeric', month:'long'});
+  const dayFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'UTC', day:'numeric'});
   const numberFormat = new Intl.NumberFormat('fa-IR');
 
   function day(value) {
@@ -12,7 +14,7 @@
     return Number.isFinite(stamp) ? stamp / dayMs : null;
   }
 
-  function render(structure, members) {
+  function render(structure, members, selectedScale=null) {
     const make = (tag, cls, label) => {
       const element = document.createElement(tag);
       if (cls) element.className = cls;
@@ -61,7 +63,7 @@
     }
     const first = Math.min(...bounds), last = Math.max(...bounds);
     const days = last - first + 1;
-    const cell = days > 90 ? Math.max(30, Math.ceil(days / 65)) : days > 28 ? 7 : days > 7 ? 2 : 1;
+    const cell = selectedScale ?? (days > 90 ? Math.max(30, Math.ceil(days / 65)) : days > 28 ? 7 : days > 7 ? 2 : 1);
     const ticks = Math.ceil(days / cell), span = ticks * cell;
     const scroll = make('div', 'project-gantt-scroll');
     scroll.tabIndex = 0;
@@ -69,26 +71,59 @@
     scroll.setAttribute('aria-label','جدول زمان‌بندی پروژه');
     const grid = make('div', 'project-gantt-grid');
     grid.style.setProperty('--gantt-width', Math.max(560, Math.min(ticks * 88, 6000)) + 'px');
+    grid.style.setProperty('--gantt-desktop-width', Math.max(560, Math.min(ticks * (cell===1?32:88), 12000)) + 'px');
     grid.style.setProperty('--gantt-cell', 100 / ticks + '%');
+    const clock=new Date();
+    const today=Date.UTC(clock.getFullYear(),clock.getMonth(),clock.getDate())/dayMs;
+    if(today>=first&&today<=last){
+      grid.classList.add('project-gantt-has-today');
+      grid.style.setProperty('--gantt-today',(today-first+0.5)/span*100+'%');
+    }
     const header = make('div', 'project-gantt-row project-gantt-header');
     const scale = make('div', 'project-gantt-scale');
     scale.style.gridTemplateColumns = `repeat(${ticks}, minmax(0, 1fr))`;
     const step = Math.max(1, Math.ceil(ticks / 65));
+    const months=make('div','project-gantt-months');
+    let activeMonth=null;
     for (let i = 0; i < ticks; i += step) {
-      const label = make('span', '', (days > 365 ? fullDate : dateFormat).format((first + i * cell) * dayMs));
+      const stamp=(first + i * cell) * dayMs;
+      const month=monthFormat.format(stamp);
+      if(month!==activeMonth?.textContent){
+        activeMonth=make('strong','',month);
+        activeMonth.style.gridColumnStart=i+1;
+        months.append(activeMonth);
+      }
+      activeMonth.style.gridColumnEnd=Math.min(i+step,ticks)+1;
+      const label = make('span', 'project-gantt-tick');
       label.style.gridColumn = (i + 1) + ' / span ' + Math.min(step, ticks - i);
+      label.append(make('span','project-gantt-tick-mobile',(days>365?fullDate:dateFormat).format(stamp)),
+        make('span','project-gantt-tick-desktop',dayFormat.format(stamp)));
       scale.append(label);
     }
-    header.append(make('strong', 'project-gantt-name', 'فعالیت'), scale);
+    scale.prepend(months);
+    const detailsHeader=make('div','project-gantt-name project-gantt-details');
+    detailsHeader.append(make('strong','project-gantt-mobile-heading','فعالیت'),make('strong','project-gantt-desktop-cell','نام کار'),
+      ...['مسئول','تاریخ شروع','تاریخ پایان','پیشرفت'].map(label=>make('span','project-gantt-desktop-cell',label)));
+    if(today>=first&&today<=last)scale.append(make('span','project-gantt-today-label','امروز'));
+    header.append(detailsHeader, scale);
     grid.append(header);
     for (const row of rows) {
       const line = make('div', 'project-gantt-row' + (row.phase ? ' project-gantt-phase' : '') + (row.subtask ? ' project-gantt-subtask' : ''));
       line.style.setProperty('--gantt-hue', row.hue);
-      const name = make('div', 'project-gantt-name');
+      const name = make('div', 'project-gantt-name project-gantt-details');
       const text = make('div');
       text.append(make('strong', '', row.title));
       if (row.owners?.length) text.append(make('small', '', row.owners.join('، ')));
-      name.append(text);
+      const owners=make('span','project-gantt-desktop-cell project-gantt-owner',row.owners?.join('، ')||'—');
+      owners.title=owners.textContent;
+      const dateCell=value=>make('span','project-gantt-desktop-cell',value==null?'—':(days>365?fullDate:dateFormat).format(value*dayMs));
+      const percent=make('span','project-gantt-desktop-cell project-gantt-percent',numberFormat.format(row.progress||0)+'٪');
+      const meter=make('progress');
+      meter.max=100;
+      meter.value=row.progress||0;
+      meter.setAttribute('aria-label','پیشرفت '+row.title);
+      percent.append(meter);
+      name.append(text,owners,dateCell(row.start),dateCell(row.end),percent);
       name.style.setProperty('--gantt-depth', row.depth);
       const track = make('div', 'project-gantt-track');
       if (row.start != null || row.end != null) {
@@ -111,7 +146,29 @@
       line.append(name, track);
       grid.append(line);
     }
+    const tools=make('div','project-gantt-desktop-tools');
+    const zoom=make('div','project-gantt-zoom');
+    zoom.setAttribute('role','group');
+    zoom.setAttribute('aria-label','مقیاس زمانی نمودار گانت');
+    for(const [label,unit] of [['روز',1],['هفته',7],['ماه',30],['سه‌ماه',90],['سال',365]]){
+      const control=make('button','',label);
+      control.type='button';
+      control.dataset.unit=unit;
+      control.setAttribute('aria-pressed',String(cell===unit));
+      if(Math.ceil(days/unit)>366){
+        control.disabled=true;
+        control.title='برای این بازه، مقیاس بزرگ‌تری انتخاب کنید.';
+      }
+      control.addEventListener('click',()=>{
+        const next=render(structure,members,unit);
+        section.replaceWith(next);
+        next.querySelector('[data-unit="'+unit+'"]').focus();
+      });
+      zoom.append(control);
+    }
+    tools.append(make('strong','','مقیاس زمان'),zoom);
     scroll.append(grid);
+    section.append(tools);
     section.append(scroll);
     return section;
   }

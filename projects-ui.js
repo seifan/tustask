@@ -1570,7 +1570,7 @@ async function showProject(project, initialTab=0) {
     const identity=el('div',{class:'project-detail-identity'},[
       shellIcon('projects'),el('div',{},[heading,el('p',{},[
         ...(project.category?[node('span',project.category)]:[]),status
-      ])])
+      ]),...(project.description?[el('p',{class:'project-desktop-description',text:project.description})]:[])])
     ]);
     back.classList.add('project-detail-back');
     back.textContent='پروژه‌ها';
@@ -1597,8 +1597,16 @@ async function showProject(project, initialTab=0) {
       node('strong','پیشرفت کلی پروژه'),node('b',fa(percentage)+'٪'),
       el('progress',{value:percentage,max:100,'aria-label':'پیشرفت پروژه'})
     ]);
+    const desktopRing=el('span',{class:'project-desktop-ring',role:'img','aria-label':'پیشرفت '+fa(percentage)+' درصد',text:fa(percentage)+'٪'});
+    desktopRing.style.setProperty('--project-percent',percentage+'%');
+    const desktopSummary=el('aside',{class:'project-desktop-summary'},[
+      el('div',{},[node('strong','پیشرفت پروژه'),node('p',fa(completed)+' از '+fa(stageTasks.length)+' مرحله تکمیل شده'),
+        ...(project.due_at?[el('p',{},[shellIcon('calendar'),node('span',projectDateLabel(project.due_at))])]:[])]),
+      desktopRing
+    ]);
     const overview=el('div',{class:'project-detail-pane'},[
-      node('h3','توضیحات پروژه'),el('p',{class:'project-description',text:project.description||'توضیحی ثبت نشده است.'})
+      el('h3',{class:'project-overview-description',text:'توضیحات پروژه'}),
+      el('p',{class:'project-description project-overview-description',text:project.description||'توضیحی ثبت نشده است.'})
     ]);
     const ganttHost=el('div',{class:'project-gantt-host'});
     overview.append(ganttHost);
@@ -1629,7 +1637,7 @@ async function showProject(project, initialTab=0) {
       stages.append(node('p','زیرکارها دریافت نشدند.'),projectButton('تلاش دوباره',()=>showProject(project)));
     }
     stages.append(stageList);
-    panel.prepend(breadcrumb,toolbar,summary,meter,tabs,...panes);
+    panel.prepend(breadcrumb,toolbar,summary,meter,desktopSummary,tabs,...panes);
   } else panel.append(progress);
   for (const task of stageTasks) {
     const row = node('section');
