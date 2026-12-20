@@ -71,6 +71,20 @@ function shellButton(label,icon,action,cls=''){
   b.onclick=action;return b;
 }
 let shellNav, currentShellRoute='dashboard';
+const workspaceStateKey = 'viratask-workspace';
+function rememberWorkspace(route, projectId, tab) {
+  if (!token || previewMode || !email || $('app').hidden) return;
+  try {
+    sessionStorage.setItem(workspaceStateKey, JSON.stringify({account: email, route, projectId, tab}));
+  } catch { /* Navigation still works when storage is disabled. */ }
+}
+function savedWorkspace() {
+  try {
+    const state = JSON.parse(sessionStorage.getItem(workspaceStateKey));
+    if (token && !previewMode && state?.account === email) return state;
+  } catch { /* Start on the default page if saved navigation is unavailable. */ }
+  return null;
+}
 function activateShell(route){
   if(route)currentShellRoute=route;
   for(const item of shellNav?.querySelectorAll('[data-vt-route]')||[]){
@@ -131,7 +145,8 @@ function initShell(){
 }
 function routeForTitle(title){
   return ({'مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
-    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar'})[title];
+    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar',
+    'جست‌وجوی وظایف':'search','اعلان‌ها':'notifications','دعوت‌نامه‌ها':'invites'})[title];
 }
 function scheduleDashboard(){
   if(!$('dashboard')||$('dashboard').hidden||$('app').hidden)return;
@@ -333,9 +348,10 @@ function showDashboard() {
   $('personalWorkspace').hidden = true;
   $('fab').hidden = true;
   activateShell('dashboard');
+  rememberWorkspace('dashboard');
   scheduleDashboard();
 }
-function reset(title) {
+function reset(title, pendingProject) {
   workspace(true);
   restoreAssignments();
   $('personalWorkspace').hidden = true;
@@ -346,6 +362,7 @@ function reset(title) {
   delete panel.dataset.teamView;
   panel.replaceChildren(node('h2', title));
   const route=routeForTitle(title);if(route)activateShell(route);
+  rememberWorkspace(currentShellRoute, pendingProject?.projectId, pendingProject?.tab);
   return ++view;
 }
 function showPersonal() {
@@ -356,6 +373,7 @@ function showPersonal() {
   $('personalWorkspace').hidden = false;
   $('fab').hidden = $('app').hidden;
   activateShell('tasks');
+  rememberWorkspace('tasks');
 }
 function openAssignments() {
   filter = '';
@@ -1315,8 +1333,8 @@ function newProject(current, teams) {
   });
   void loadTeams();
 }
-async function projectHome() {
-  const current = reset(workspaceNames.project);
+async function projectHome(restore) {
+  const current = reset(workspaceNames.project, restore);
   panel.dataset.projectView = 'list';
   let teams=[];
   const create = projectButton('پروژهٔ جدید',()=>newProject(current,teams),true);
@@ -1329,6 +1347,16 @@ async function projectHome() {
     teams=projects.filter(item=>item.kind==='team'&&['admin','member'].includes(item.role));
     create.disabled=false;
     const visible = projects.filter(project => project.kind === 'project');
+    const savedProject = restore && visible.find(project => String(project.id) === String(restore.projectId));
+    if (savedProject) {
+      try {
+        await showProject(savedProject, restore.tab);
+      } catch {
+        if (view === current + 1) return projectHome();
+      }
+      return;
+    }
+    rememberWorkspace('projects');
     const cards = visible.map(project => {
       const card = projectButton('', () => showProject(project));
       card.classList.add('project-card');
@@ -1346,7 +1374,7 @@ async function projectHome() {
     list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
   } catch (error) {
     if (current !== view) return;
-    list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', projectHome));
+    list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', () => projectHome(restore)));
   } finally { list.removeAttribute('aria-busy'); }
 }
 function statusControl(task, refresh) {
@@ -1417,10 +1445,13 @@ function projectStageTable(table,members,name,addStage) {
   update();
 }
 async function showProject(project, initialTab=0) {
-  if(project.kind==='project')activateShell('projects');
   const current = reset(project.title);
   const isProject = project.kind === 'project';
-  if (isProject) panel.dataset.projectView = 'detail';
+  if (isProject) {
+    activateShell('projects');
+    panel.dataset.projectView = 'detail';
+    rememberWorkspace('projects', project.id, initialTab);
+  }
   const project_id = project.id;
   let admin = project.role === 'admin';
   const [{tasks, dependencies, assignments, pending_assignments = [], declined_assignments = []}, {members}, structure] = await Promise.all([
@@ -1625,6 +1656,7 @@ async function showProject(project, initialTab=0) {
       return tab;
     });
     function activate(index){
+      rememberWorkspace('projects', project_id, index);
       panes.forEach((pane,i)=>{pane.hidden=i!==index;tabButtons[i].setAttribute('aria-pressed',String(i===index));});
       if(index===1&&!ganttHost.firstChild){
         ganttHost.append(structure&&window.ViraProjectGantt ? window.ViraProjectGantt.render(structure,members)
@@ -1917,9 +1949,34 @@ function sessionChanged() {
   ++dashboardRequest;
   $('dashboard').replaceChildren();
   updateNotificationBadge([]);
-  showDashboard();
+  if ($('app').hidden) {
+    try { sessionStorage.removeItem(workspaceStateKey); } catch { /* Storage is optional. */ }
+    showDashboard();
+    return;
+  }
   refreshAssigned();
-  if (linkToken() && token && !previewMode) launch.click();
+  if (linkToken() && token && !previewMode) {
+    launch.click();
+    return;
+  }
+  const saved = savedWorkspace();
+  if (saved?.route === 'projects') {
+    const tab = Number.isInteger(saved.tab) && saved.tab >= 0 && saved.tab < 5 ? saved.tab : 0;
+    void projectHome({projectId: saved.projectId, tab});
+    return;
+  }
+  const targets = new Map([
+    ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','accountOpen'],
+    ['workflow','workflowOpen'], ['assigned','assignedOpen'], ['calendar','taskCalendar'],
+    ['search','taskSearch'], ['notifications','notificationsOpen']
+  ]);
+  if (saved?.route === 'invites') {
+    void invites().catch(() => showDashboard());
+    return;
+  }
+  const target = targets.get(saved?.route);
+  if (target) $(target).click();
+  else showDashboard();
 }
 personal.onclick = () => {
   assignedFilter = false;

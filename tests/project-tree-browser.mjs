@@ -61,6 +61,11 @@ const exists=selector=>evaluate('Boolean(document.querySelector('+JSON.stringify
 const wait=selector=>until(()=>exists(selector),selector);
 const click=selector=>evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
 const textClick=(selector,label)=>evaluate('(()=>{const e=[...document.querySelectorAll('+JSON.stringify(selector)+')].find(x=>x.textContent.trim()==='+JSON.stringify(label)+');if(!e)throw Error("missing "+'+JSON.stringify(label)+');e.click()})()');
+async function reload() {
+  const previousNavigation = await evaluate('performance.timeOrigin');
+  await send('Page.reload');
+  await until(() => evaluate('performance.timeOrigin !== ' + previousNavigation + ' && document.readyState === "complete"'), 'fresh document');
+}
 try {
   const target=await until(async()=>(await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page'),'Chrome');
   ws=new WebSocket(target.webSocketDebuggerUrl);
@@ -73,14 +78,14 @@ try {
   await send('Page.navigate',{url:root.origin});
   await until(()=>evaluate('document.readyState==="complete" && location.origin==='+JSON.stringify(root.origin)),'origin');
   await evaluate('localStorage.setItem("my-tasks-token",'+JSON.stringify(token)+');localStorage.setItem("my-tasks-email",'+JSON.stringify(email)+')');
-  await send('Page.reload');
+  await reload();
   await wait('.vt-nav [data-vt-route="projects"]');
   await click('.vt-nav [data-vt-route="projects"]');await wait('.project-card');await click('.project-card');
   await wait('.project-stage-subtask-toggle');
   assert.equal(await evaluate('[...document.querySelectorAll(".project-detail-tabs button")].some(b=>b.textContent.trim()==="ساختار پروژه")'),false);
   async function checkDependencyRoute() {
     await wait('.project-gantt-dependencies path[data-dependency-type="FS"]');
-    assert.ok(await evaluate(`(() => {
+    await until(() => evaluate(`(() => {
       const layer = document.querySelector('.project-gantt-dependencies');
       const path = layer.querySelector('path');
       const origin = layer.getBoundingClientRect();
@@ -98,7 +103,7 @@ try {
         if (Math.abs(x - target.right) < 1 && Math.abs(y - (target.top + target.height / 2)) < 1) touchesTarget = true;
       }
       return touchesTarget;
-    })()`), 'The FS arrow joins the expected bars and clears the intervening bar');
+    })()`), 'FS arrow connects the expected bars and clears the intervening bar');
   }
   for(const width of [1440,1024,390]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<600});
@@ -128,14 +133,33 @@ try {
       assert.equal(await exists('.project-gantt-zoom [data-unit="7"][aria-pressed="true"]'),true);
       await checkDependencyRoute();
     }
+    if(width===1440){
+      await reload();
+      await wait('.project-gantt-bar');
+      assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'نمای کلی');
+      await checkDependencyRoute();
+    }
     if(process.env.VIRATASK_SCREENSHOTS){
       const shot=await send('Page.captureScreenshot',{format:'png'});
       await writeFile(join(process.env.VIRATASK_SCREENSHOTS,'gantt-'+width+'.png'),Buffer.from(shot.data,'base64'));
     }
     await textClick('.project-detail-tabs button','اعضا');
     assert.equal(await evaluate('document.querySelector(".project-detail-members").hidden'),false);
+    if(width===390){
+      await reload();
+      await wait('.project-detail-members');
+      assert.equal(await evaluate('document.querySelector(".project-detail-tabs [aria-pressed=true]").textContent.trim()'),'اعضا');
+    }
     await textClick('.project-detail-tabs button','مراحل پروژه');
   }
+  await click('.vt-nav [data-vt-route="tasks"]');
+  await reload();
+  await wait('.vt-nav [data-vt-route="tasks"][aria-current="page"]');
+  await evaluate(`sessionStorage.setItem('viratask-workspace', JSON.stringify({
+    account: ${JSON.stringify(email)}, route: 'projects', projectId: -1, tab: 1
+  }))`);
+  await reload();
+  await wait('#projectWorkspace[data-project-view="list"] .project-card');
   console.log('Project stage disclosure, overview Gantt and members tab passed.');
 } finally {
   if(ws)ws.close();
