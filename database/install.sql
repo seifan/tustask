@@ -218,3 +218,12 @@ CREATE INDEX IF NOT EXISTS idx_notification_user_id ON notifications(user_id,id)
 CREATE INDEX IF NOT EXISTS idx_team_member_user ON team_members(user_id,active,team_id);
 CREATE INDEX IF NOT EXISTS idx_team_recipients_user ON team_project_recipients(user_id,project_id,team_id);
 
+
+
+-- Account-owned avatar, independent of the personal-task document.
+CREATE TABLE IF NOT EXISTS user_avatars (
+ user_id INT PRIMARY KEY,
+ image MEDIUMBLOB NOT NULL,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

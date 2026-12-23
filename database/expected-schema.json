@@ -218,5 +218,10 @@
     "personal_task_id",
     "project_id",
     "task_id"
+  ],
+  "user_avatars": [
+    "user_id",
+    "image",
+    "updated_at"
   ]
 }

@@ -208,7 +208,8 @@ function mount(ctx){
  const originalOpenPersonal=ctx.openPersonal,originalOpenProject=ctx.openProject;
  ctx={...ctx,openPersonal:id=>{if(drawer.open)drawer.close();originalOpenPersonal(id);},openProject:p=>{if(drawer.open)drawer.close();originalOpenProject(p);}};
  const wrap=E('div','reports-page');ctx.panel.append(wrap);
- const state={tab:'personal',range:{personal:'all',project:'all'},from:{personal:'',project:''},to:{personal:'',project:''},category:'',project:'',team:''};
+ const prefs=ctx.preferences?.()||{},pm=prefs.personalMetrics||[true,true,true,true],qm=prefs.projectMetrics||[true,true,true,true];
+ const state={tab:prefs.reportTab==='project'?'project':'personal',range:{personal:prefs.reportRange||'all',project:prefs.reportRange||'all'},from:{personal:'',project:''},to:{personal:'',project:''},category:'',project:'',team:''};
  let remote=null,loading=false,error='',focusData=[],focusNotice='',focusRequest=0,lastRows=[],lastSummary=[];
  const drawer=E('dialog','rp-detail-dialog');drawer.setAttribute('aria-label','جزئیات گزارش');wrap.append(drawer);
  function drill(title,items){if(!ctx.active())return;drawer.replaceChildren(append(E('header'),E('h3','',title+' · '+fa(items.length)+' مورد'),btn('بستن',()=>drawer.close())),taskTable(ctx,items,state.tab==='project',30));drawer.showModal();}
@@ -267,9 +268,9 @@ function mount(ctx){
     const raw=ctx.personal(),items=raw.filter(t=>(!state.category||category(t)===state.category)&&matchTask(t,r)),c=counts(items);
     lastRows=items;lastSummary=[['بازه',state.range.personal],['دسته‌بندی',state.category||'همه'],['کل وظایف',items.length],...statusKeys.map(k=>[statusLabels[k],c[k]]),['زمان تمرکز (ساعت)',(focusData.filter(s=>s.phase==='focus'&&s.context_kind!=='project'&&inRange(date(Number(s.ended_at)),r)).reduce((sum,x)=>sum+Number(x.duration_seconds||0),0)/3600).toFixed(2)],['وضعیت دریافت تمرکز',focusNotice],...Array.from(new Set(items.map(category))).map(name=>{const group=items.filter(t=>category(t)===name);return ['دسته',name,'کل',group.length,'تکمیل',counts(group).done];})];
     [['کل وظایف',items.length,'teal','tasks',items],['تکمیل‌شده',c.done,'green','tasks',items.filter(t=>t.status==='done')],['در حال انجام',c.doing,'blue','activity',items.filter(t=>t.status==='doing')],['در انتظار',c.todo,'purple','calendar',items.filter(t=>t.status==='todo')]].forEach(([l,v,t,i,rows])=>stats.append(stat(ctx,l,fa(v),t,i,()=>drill(l,rows))));
-    main.append(stats,append(E('div','rp-grid rp-grid-wide'),columnChart(ctx,'روند انجام وظایف',items,r,drill),ring(ctx,items,drill,'وضعیت وظایف')),append(E('div','rp-grid rp-grid-equal'),categoryPanel(ctx,items,drill),focusPanel(ctx,focusData,r,focusNotice)));
+    main.append(stats);if(pm[3]||pm[0])main.append(append(E('div','rp-grid rp-grid-wide'),...(pm[3]?[columnChart(ctx,'روند انجام وظایف',items,r,drill)]:[]),...(pm[0]?[ring(ctx,items,drill,'وضعیت وظایف')]:[])));main.append(append(E('div','rp-grid rp-grid-equal'),categoryPanel(ctx,items,drill),...(pm[2]?[focusPanel(ctx,focusData,r,focusNotice)]:[])));
     const late=items.filter(t=>overdue(t)).sort((a,b)=>due(a)-due(b));
-    main.append(append(card(ctx,'وظایف سررسید گذشته','calendar'),taskTable(ctx,late,false,5)));
+    if(pm[1])main.append(append(card(ctx,'وظایف سررسید گذشته','calendar'),taskTable(ctx,late,false,5)));
     const missing=raw.filter(t=>!created(t)&&!completed(t)&&!due(t)).length;
     main.append(E('p','rp-foot','تاریخ‌ها بر اساس ایجاد، تکمیل یا موعد وظیفه هستند؛ وضعیت، وضعیت فعلی است. زمان تمرکز شخصی و آزاد مستقل از فیلتر دسته‌بندی است.'+(missing?' '+fa(missing)+' وظیفه بدون تاریخ فقط در «همه زمان‌ها» دیده می‌شود.':'')));
    }else {
@@ -278,12 +279,12 @@ function mount(ctx){
     const items=groups.flatMap(g=>g.items.filter(t=>matchTask(t,r,true))),c=counts(items),active=groups.filter(g=>!g.project.archived&&g.project.progress<100),progress=groups.length?Math.round(groups.reduce((a,g)=>a+g.project.progress,0)/groups.length):0;
     lastRows=items;lastSummary=[['بازه',state.range.project],['پروژه‌های فعال',active.length],['میانگین پیشرفت پروژه‌ها',progress+'%'],['وظایف پروژه',items.length],['تکمیل‌شده',c.done],...groups.map(g=>[g.project.title,g.project.progress+'%']),...groups.flatMap(g=>(g.structure.phases||[]).map(p=>['فاز',g.project.title,p.title,clamp(p.progress)+'%'])),...groups.flatMap(g=>g.members.map(m=>{const assigned=items.filter(t=>t.project===g.project&&t.owners.includes(String(m.user_id)));return ['عضو تیم',g.project.title,m.username||m.user_id,'کل',assigned.length,'تکمیل',counts(assigned).done];}))];
     [['پروژه‌های فعال',fa(active.length),'teal','projects',()=>{main.querySelector('.rp-project-progress')?.scrollIntoView({block:'center'});}],['پیشرفت کل',fa(progress)+'٪','green','reports',()=>{main.querySelector('.rp-project-progress')?.scrollIntoView({block:'center'});}],['وظایف پروژه',fa(items.length),'blue','tasks',()=>drill('وظایف پروژه',items)],['تکمیل‌شده',fa(c.done),'purple','tasks',()=>drill('تکمیل‌شده',items.filter(t=>t.status==='done'))]].forEach(([l,v,t,i,a])=>stats.append(stat(ctx,l,v,t,i,a)));
-    const parts=projectPanels(ctx,groups,items,drill);main.append(stats,append(E('div','rp-grid rp-grid-wide'),parts.p,ring(ctx,items,drill,'وضعیت وظایف پروژه')),append(E('div','rp-grid rp-grid-equal rp-project-secondary'),parts.phases,parts.persons),parts.overview);
+    const parts=projectPanels(ctx,groups,items,drill);main.append(stats,append(E('div','rp-grid rp-grid-wide'),...(qm[0]?[parts.p]:[]),ring(ctx,items,drill,'وضعیت وظایف پروژه')));if(qm[1]||qm[2])main.append(append(E('div','rp-grid rp-grid-equal rp-project-secondary'),...(qm[1]?[parts.phases]:[]),...(qm[2]?[parts.persons]:[])));if(qm[3])main.append(parts.overview);
     if(remote.warnings.length)main.prepend(append(E('div','rp-warning'),E('span','',remote.warnings.join(' ')),btn('تلاش دوباره',fetchProjects)));
     main.append(E('p','rp-foot','پیشرفت پروژه و فاز، مقدار فعلی محاسبه‌شده توسط سرور است؛ کارت «پیشرفت کل» میانگین پروژه‌های انتخابی است. شمار وظایف شامل مراحل و زیرمرحله‌هاست و چک‌لیست در محاسبه پیشرفت اثر دارد. عملکرد اعضا براساس وظایف تخصیص‌یافته است.'));
    }
  }
- root.ViraReportsRefresh=()=>{if(ctx.active()&&state.tab==='personal')draw();};draw();void fetchFocus();
+ root.ViraReportsRefresh=()=>{if(ctx.active()&&state.tab==='personal')draw();};draw();void fetchFocus();if(state.tab==='project')void fetchProjects();
 }
 root.TusTaskReports={mount,metrics};
 })(typeof window!=='undefined'?window:globalThis);

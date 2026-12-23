@@ -77,7 +77,7 @@
     }
     const revision=()=>Number(data.project.schedule_revision);
     const conflict=()=>Error('ساختار پروژه تغییر کرده است. پنجره را ببندید و اطلاعات تازه را بررسی کنید.');
-    async function write(action,payload,expected) {
+    async function write(action,payload,expected,afterWrite) {
       if(!data||expected!==revision())throw conflict();
       try {
         await request(action,{project_id:project.id,revision:expected,...payload});
@@ -85,6 +85,7 @@
         if(error.code==='conflict'){await load(true);throw conflict();}
         throw error;
       }
+      if(afterWrite)afterWrite();
       try {await onChange(state);}
       catch(error) {await load(true);throw Error('تغییر ثبت شد. برای دیدن نتیجه، صفحه را تازه کنید.');}
     }
@@ -209,14 +210,15 @@
     function editProgress(task) {
       const expected=revision(), value=input('number',task.effective_progress??task.progress??0);
       value.min='0';value.max='100';value.step='1';
-      const status=select([['todo','در انتظار'],['doing','در حال انجام'],['done','تکمیل‌شده']],task.status||'todo');
-      status.onchange=()=>{if(status.value==='done')value.value=100;else if(status.value==='todo')value.value=0;
-        else if(Number(value.value)===100)value.value=0;};
-      value.oninput=()=>{const n=Number(value.value);status.value=n===100?'done':n>0?'doing':'todo';};
+      const prefs=window.TusTaskPreferences, options=prefs?.flow('project:'+project.id)||[{id:'todo',name:'در انتظار',type:'todo'},{id:'doing',name:'در حال انجام',type:'doing'},{id:'done',name:'تکمیل‌شده',type:'done'}];
+      const selected=()=>options.find(o=>o.id===status.value)||options[0];
+      const status=select(options.map(o=>[o.id,o.name]),prefs?.projectItem(project.id,task)?.id||task.status||'todo');
+      status.onchange=()=>{const type=selected().type;if(type==='done')value.value=100;else if(type==='todo')value.value=0;else if(Number(value.value)===100)value.value=0;};
+      value.oninput=()=>{const n=Number(value.value),type=n===100?'done':n>0?'doing':'todo';if(selected().type!==type)status.value=options.find(o=>o.type===type).id;};
       dialog('تغییر وضعیت و پیشرفت','ذخیره',[field('وضعیت',status),field('درصد پیشرفت',value)],async()=>{
-        const progress=Number(value.value);
+        const progress=Number(value.value),choice=selected();
         if(value.value===''||!Number.isInteger(progress)||progress<0||progress>100)throw Error('درصدی بین صفر و صد وارد کنید.');
-        await write('project_task_progress',{task_id:task.id,status:status.value,progress},expected);
+        await write('project_task_progress',{task_id:task.id,status:choice.type,progress},expected,()=>{try{prefs?.setProjectItem(project.id,task.id,choice.id);}catch{alert('وضعیت پایه ذخیره شد؛ ذخیره برچسب محلی ناموفق بود.');}});
       });
     }
     function editDependencies(task) {
@@ -354,7 +356,7 @@
       const id=key(task.id), k='task:'+id, subs=model.children.get(id)||[], checks=model.checks.get(id)||[];
       const isSub=task.parent_id!=null, progress=Number(task.effective_progress??task.progress??0);
       const status=task.effective_status||task.status;
-      const statusLabel={todo:'در انتظار',doing:'در حال انجام',done:'تکمیل‌شده'}[status]||'';
+      const statusLabel=window.TusTaskPreferences?.projectItem(project.id,{...task,status})?.name||{todo:'در انتظار',doing:'در حال انجام',done:'تکمیل‌شده'}[status]||'';
       const blocked=model.blocked.has(id);
       const end=dateValue(task.effective_end||task.due_at);
       const row=rowBase(task.title,isSub?'subtask':'task',progress);
@@ -365,7 +367,7 @@
         check.disabled=blocked&&status!=='done';
         check.onchange=async()=>{
           check.disabled=true;
-          try{await write('project_task_progress',{task_id:task.id,status:check.checked?'done':'todo'},revision());}
+          try{const type=check.checked?'done':'todo';await write('project_task_progress',{task_id:task.id,status:type},revision(),()=>{try{const prefs=window.TusTaskPreferences;prefs?.setProjectItem(project.id,task.id,prefs.item('project:'+project.id,null,type).id);}catch{}});}
           catch(error){check.checked=status==='done';check.disabled=blocked&&status!=='done';alert(error.message);}
         };
         row.append(check);

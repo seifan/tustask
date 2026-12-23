@@ -495,6 +495,8 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 </style>
 <link rel="stylesheet" href="ui-v2.css">
 <link rel="stylesheet" href="reports-ui.css">
+<link rel="stylesheet" href="settings-ui.css">
+<link rel="stylesheet" href="settings-tabs.css">
 <link rel="stylesheet" href="project-gantt.css">
  <link rel="stylesheet" href="project-tree.css">
  <link rel="stylesheet" href="project-draft.css">
@@ -584,6 +586,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 </dialog>
 <dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
 <script src="personal-sync.js"></script>
+<script src="personal-backup.js"></script>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -779,9 +782,9 @@ function push(){
 function pull(){
   if(previewMode||!token)return;
   if(retryWhenVisible&&!document.hidden){retryWhenVisible=false;setSyncBlocked(false)}
-  if(dirty){push();return}
+  if(dirty){return push()}
   var session=token,seq=editSeq;
-  api('load').then(function(r){
+  return api('load').then(function(r){
     if(token!==session||previewMode||dirty||seq!==editSeq)return;
     if(r.status===401){logout(true);return}
     if(!r.ok||!Number.isInteger(r.j.rev)||(syncBase&&r.j.rev<syncBase.rev))return;
@@ -844,7 +847,7 @@ function nextOccurrence(date,repeat,anchor){
 }
 function setTaskStatus(t,s){
   if(t.status===s)return;
-  t.status=s;
+  t.status=s;delete t.customStatus;
   if(s!=='done'){delete t.completedAt;return}
   t.completedAt=new Date().toISOString();
   if(!['daily','weekly','monthly'].includes(t.repeat))return;
@@ -1244,6 +1247,13 @@ function card(t){
   if(t.pri)meta.appendChild(el('span',{class:'task-priority','data-priority':String(t.pri),text:t.pri===2?'بالا':'متوسط'}));
   if(t.reminderAt)meta.appendChild(el('span',{class:'task-reminder',text:'یادآوری',title:'یادآوری تنظیم شده'}));
   if(t.steps.length)meta.appendChild(el('span',{text:fa(d)+'/'+fa(t.steps.length)}));
+  if(window.TusTaskPreferences){
+    var options=TusTaskPreferences.flow(),chosen=TusTaskPreferences.item('personal',t.customStatus,t.status);
+    var statusSelect=el('select',{class:'task-custom-status','aria-label':'وضعیت '+t.title},options.map(function(o){return el('option',{value:o.id,text:o.name})}));
+    statusSelect.value=chosen?.id||t.status;statusSelect.style.borderColor=chosen?.color||'';
+    statusSelect.onchange=function(){var next=options.find(o=>o.id===statusSelect.value);if(!next)return;setTaskStatus(t,next.type);t.customStatus=next.id;save(Boolean(t.reminderAt));render();};
+    meta.appendChild(statusSelect);
+  }
   if(meta.childNodes.length)box.appendChild(meta);
   return box;
 }
@@ -1497,6 +1507,10 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <script src="project-tree.js"></script>
 <script src="project-draft.js"></script>
 <script src="reports-ui.js"></script>
+<script src="profile-avatar.js"></script>
+<script src="preferences.js"></script>
+<script src="settings-ui.js"></script>
+<script src="settings-tabs.js"></script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>
 <script src="focus-core.js"></script>

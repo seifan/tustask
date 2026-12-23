@@ -60,3 +60,10 @@
 - پیشرفت فاز و پروژه از API ساختار مجاز گرفته می‌شود؛ وضعیت‌ها فعلی هستند، نه بازسازی تاریخی. بازهٔ پیش‌فرض همه زمان‌هاست. نمودار تمرکز از endpoint احراز هویت‌شدهٔ جدید (حداکثر ۵۰۰۰ جلسه با اعلام محدودیت) خوانده می‌شود. 
 - ۱۴ آزمون واحد (۶ آزمون گزارش و ۸ آزمون قبلی) و اجرای شبیه‌سازی DOM موفق؛ بازبینی مستقل استاتیک انجام شد. تست بصری مرورگر دسکتاپ/موبایل و PHP/MySQL در محیط اجرا به‌علت نبود runtime تأیید نشده است. پیش‌نمایش توسط مالک تأیید شد؛ انتشار روی هاست هنوز انجام نشده است.
 
+
+### Settings tabs and personalization
+- Eight RTL tabs: account/security, appearance, start page, workflow, reports, notifications/focus, data/sync, help.
+- Private authenticated avatar upload/removal, migration `database/006_user_avatars.sql` for existing databases.
+- Appearance, start page and report display preferences are stored by account on the current browser. Report CSV remains a complete export.
+- Custom labels for personal tasks and project task progress are mapped to canonical todo/doing/done, preserving completion/dependency logic. Project labels are browser-local, not shared team workflow definitions. Deleting a label replaces it with the first same-type label; label type cannot be changed after creation.
+- No deployment or migration was executed. PHP/database and real browser integration still need staging validation.

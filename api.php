@@ -53,6 +53,7 @@ try {
   require_once __DIR__ . '/support-api.php';
   require_once __DIR__ . '/reminders.php';
   require_once __DIR__ . '/focus-api.php';
+  require_once __DIR__ . '/profile-avatar-api.php';
   require_once __DIR__ . '/email-auth.php';
   require_once __DIR__ . '/google-auth.php';
   viraGoogleDispatch($db, $in, $act);
@@ -62,6 +63,7 @@ try {
   v2dispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
+  tusAvatarDispatch($db, $in, $act);
   if ($act === 'login') {
     setup($db);
     $email = $in['email'] ?? '';

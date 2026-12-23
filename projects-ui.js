@@ -532,7 +532,7 @@ async function taskCalendar() {
 async function overview() {
   const current=reset('گزارش‌ها'), session=token, account=email;
   window.TusTaskReports.mount({
-    panel, icon:shellIcon, call, api, personal:()=>tasks.slice(),
+    panel, icon:shellIcon, call, api, personal:()=>tasks.slice(),preferences:()=>TusTaskPreferences.read(),
     active:()=>current===view && token===session && email===account && !$('app').hidden,
     signedIn:()=>Boolean(token&&!previewMode),
     avatar:applyDemoUserPortrait,
@@ -577,11 +577,42 @@ function currentDemoPortrait(className) {
   const avatar = el('span',{class:className,'aria-hidden':'true'});
   return applyDemoUserPortrait(avatar,email) ? avatar : null;
 }
+let profileAvatar=null,profileAvatarRequest=0,profileAvatarSession=null;
+function currentProfilePortrait(className) {
+  const src=profileAvatarSession===token&&window.TusTaskProfileAvatar?.source(profileAvatar);
+  if(src){return el('img',{class:className+' tus-custom-avatar',src,alt:'تصویر پروفایل'});}
+  return currentDemoPortrait(className);
+}
+function refreshProfileAvatar() {
+  refreshDemoAccountAvatar();
+  window.ViraSettingsPortraitRefresh?.();
+}
+async function loadProfileAvatar() {
+  const session=token,request=++profileAvatarRequest;
+  if(profileAvatarSession!==session){profileAvatar=null;profileAvatarSession=session;}
+  refreshProfileAvatar();
+  if(!session||previewMode)return;
+  try {
+    const result=await api('avatar_get');
+    if(request!==profileAvatarRequest||token!==session||!result.ok)return;
+    profileAvatar=window.TusTaskProfileAvatar.source(result.j.avatar)?result.j.avatar:null;
+    refreshProfileAvatar();
+  } catch(_){}
+}
+async function setProfileAvatar(value) {
+  if(!token||previewMode)throw Error('برای تغییر تصویر وارد حساب شوید.');
+  const session=token,request=++profileAvatarRequest;
+  const result=await api(value===null?'avatar_remove':'avatar_set',value===null?{}:{avatar:value});
+  if(session!==token||request!==profileAvatarRequest)throw Error('نشست تغییر کرده است.');
+  if(!result.ok)throw Error(result.j.error==='invalid_avatar'?'تصویر معتبر نیست.':'ذخیره تصویر انجام نشد؛ اتصال یا ساختار پایگاه داده را بررسی کنید.');
+  if(value!==null&&!window.TusTaskProfileAvatar.source(result.j.avatar))throw Error('تصویر ذخیره‌شده قابل تأیید نیست.');
+  profileAvatar=result.j.avatar||null;profileAvatarSession=session;refreshProfileAvatar();
+}
 function refreshDemoAccountAvatar() {
   const account=$('accountOpen');
   if (!account) return;
   account.querySelector('.demo-account-avatar')?.remove();
-  const avatar=currentDemoPortrait('demo-account-avatar');
+  const avatar=currentProfilePortrait('demo-account-avatar');
   account.classList.toggle('has-demo-account-avatar',Boolean(avatar));
   if (avatar) account.prepend(avatar);
 }
@@ -2083,7 +2114,8 @@ async function showNotifications() {
   }
 }
 function sessionChanged() {
-  refreshDemoAccountAvatar();
+  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);TusTaskPreferences.apply(document);
+  void loadProfileAvatar();
   ++dashboardRequest;
   $('dashboard').replaceChildren();
   updateNotificationBadge([]);
@@ -2112,7 +2144,9 @@ function sessionChanged() {
     void invites().catch(() => showDashboard());
     return;
   }
-  const target = targets.get(saved?.route);
+  const start=TusTaskPreferences.read().home;
+  if(!saved&&start==='projects'){void projectHome();return;}
+  const target = targets.get(saved?.route||(!saved&&start==='tasks'?'tasks':null));
   if (target) $(target).click();
   else showDashboard();
 }
@@ -2123,28 +2157,39 @@ personal.onclick = () => {
 };
 $('dashboardBack').onclick = showDashboard;
 $('accountOpen').onclick = () => {
-  reset('تنظیمات');
-  panel.append(node('p','مدیریت حساب کاربری و ظاهر برنامه'));
-  const profile=el('section',{class:'workspace-section'},[
-    node('h3','حساب کاربری'),node('p',email||'پیش‌نمایش')
-  ]);
-  const avatar=currentDemoPortrait('demo-profile-avatar');
-  if(avatar) profile.insertBefore(avatar,profile.children[1]||null);
-  window.ViraEmailAccount?.(profile);
-  const theme = select('پوسته', [['','پیش‌فرض دستگاه'],['dark','تاریک'],['light','روشن']]);
-  theme.value = document.documentElement.dataset.theme || '';
-  theme.onchange = () => {
-    if (theme.value) document.documentElement.dataset.theme = theme.value;
-    else delete document.documentElement.dataset.theme;
-    lset('viratask-theme', theme.value);
-  };
-  const appearance=el('section',{class:'workspace-section'},[
-    node('h3','ظاهر و نمایش'),el('label',{},[node('span','پوسته'),theme])
-  ]);
-  const session=el('section',{class:'workspace-section'},[
-    node('h3','نشست کاربری'),button('خروج از حساب',()=>$('bOut').click())
-  ]);
-  panel.append(profile,appearance,session);
+  const current=reset('تنظیمات'), session=token, account=email;
+  const active=()=>current===view && token===session && email===account && !$('app').hidden;
+  const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
+  const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
+  window.TusTaskSettings.mount({
+    panel,icon:shellIcon,active,account:account||'پیش‌نمایش',signedIn:Boolean(token&&!previewMode),
+    preferences:()=>TusTaskPreferences.read(),
+    savePreferences:patch=>{if(!active())throw Error('نشست تغییر کرده است.');TusTaskPreferences.save(patch);TusTaskPreferences.apply(document);},
+    projects:async()=> (await call('projects')).projects.filter(p=>p.kind==='project'&&['admin','member'].includes(p.role)),
+    replaceStatus:(scope,oldId,newId)=>{if(scope==='personal'){for(const t of tasks)if(t.customStatus===oldId)t.customStatus=newId;save(true);}else{const data=TusTaskPreferences.read(),prefix=scope.slice(8)+':';for(const k of Object.keys(data.projectLabels))if(k.startsWith(prefix)&&data.projectLabels[k]===oldId)data.projectLabels[k]=newId;TusTaskPreferences.save({projectLabels:data.projectLabels});}},
+
+    avatar:()=>currentProfilePortrait('demo-profile-avatar'),hasAvatar:()=>profileAvatarSession===token&&Boolean(profileAvatar),
+    chooseAvatar:async file=>{const data=await window.TusTaskProfileAvatar.encode(file);if(!active())throw Error('نشست کاربری تغییر کرد.');await setProfileAvatar(data);},removeAvatar:()=>setProfileAvatar(null),
+    watchAvatar:fn=>{window.ViraSettingsPortraitRefresh=()=>{if(active())fn();};},emailAccount:node=>window.ViraEmailAccount?.(node),
+    getTheme:()=>document.documentElement.dataset.theme||'',
+    setTheme:value=>{if(value)document.documentElement.dataset.theme=value;else delete document.documentElement.dataset.theme;lset('viratask-theme',value);},
+    resetPassword:()=>$('bForgot').click(),logout:()=>$('bOut').click(),confirm:message=>window.confirm(message),
+    notifications:()=>({description:!('Notification' in window)?'اعلان در این مرورگر پشتیبانی نمی‌شود.':Notification.permission==='denied'?'مجوز اعلان مسدود است؛ از تنظیمات مرورگر تغییر دهید.':Notification.permission==='granted'?(backgroundRemindersActive()?'اعلان پس‌زمینه فعال است.':'مجوز اعلان صادر شده؛ ارسال پس‌زمینه هنوز تأیید نشده است.'):'مجوز اعلان هنوز صادر نشده است.'}),
+    enableAlerts:async()=>{if(await enableNotifications())await connectBackgroundReminders();},
+    openFocus:()=>window.ViraFocus?.open(),support:()=>$('supportLink').click(),
+    syncState,sync:async()=>{if(conflictBlocked)setSyncBlocked(false);if(dirty)await push();else await pull();},
+    exportBackup:()=>{
+      if(!active()||!token||previewMode)throw Error('نشست کاربری معتبر نیست.');
+      const blob=new Blob([ViraPersonalBackup.encode(account,packedTasks())],{type:'application/json'});
+      const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download='TusTask-personal-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    },
+    inspectBackup,
+    restoreBackup:raw=>{
+      if(!active()||!token||previewMode)throw Error('نشست کاربری معتبر نیست.');
+      const result=inspectBackup(raw),ids=new Set(tasks.map(t=>String(t.id)));tasks=norm(result.data);
+      tasks.filter(t=>!ids.has(String(t.id))).forEach(scheduleReminder);save(true);render();return result;
+    }
+  });
 };
 const savedTheme = lget('viratask-theme');
 if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.dataset.theme = savedTheme;
