@@ -189,6 +189,35 @@ assert.deepEqual(acceptedTeam.assignments.map(item => Number(item.user_id)), [2]
 assert.equal(acceptedTeam.pending_assignments.length, 0);
 console.log('Passed: team assignment authorization, rollback, and a single invitation per recipient');
 
+const structured = {project_id: (await project('create_project', owner, {title:'Phase invitations', form_team_id:team.id})).id};
+const structure = async (action, account, input = {}, expected = 200) => {
+  const {status, data} = await request('project_' + action, account, {...structured, ...input});
+  assert.equal(status, expected, JSON.stringify({action, account, data}));
+  return data;
+};
+const readStructure = () => structure('structure_get', owner);
+const phaseDraft = {entity:'phase', data:{title:'Design', assignee_ids:[2]}};
+let revision = (await readStructure()).project.schedule_revision;
+const phase = await structure('structure_save', owner, {...phaseDraft, revision});
+await structure('structure_save', owner, {...phaseDraft, revision}, 409);
+const phaseTask = await structure('structure_save', owner, {entity:'task', revision:phase.revision,
+  data:{title:'Wireframes', phase_id:phase.id, start_date:'2027-01-02', end_date:'2027-01-05'}});
+await structure('structure_get', member, {}, 403);
+const phaseInvite = (await project('invitations', member)).invitations.find(item => item.title === 'Phase invitations');
+await project('accept', member, {invitation_id:phaseInvite.id});
+revision = (await readStructure()).project.schedule_revision;
+const checklist = await structure('checklist_save', owner, {revision, task_id:phaseTask.id, title:'Review', is_done:true});
+const tree = await readStructure();
+assert.equal(tree.form_team_id, team.id);
+assert.deepEqual(tree.phase_assignments.map(item => [Number(item.phase_id), Number(item.user_id)]), [[phase.id, 2]]);
+assert.deepEqual(tree.assignments.map(item => [Number(item.task_id), Number(item.user_id)]), [[phaseTask.id, 2]]);
+const phaseTaskRow = tree.tasks.find(item => Number(item.id) === phaseTask.id);
+assert.equal(Number(phaseTaskRow.phase_id), phase.id);
+assert.equal(Number(phaseTaskRow.auto_assign), 1);
+assert.equal(phaseTaskRow.start_on, '2027-01-02');
+assert.ok(tree.checklist.some(item => Number(item.id) === checklist.id));
+console.log('Passed: phases, revision conflicts, automatic owners, checklists and phase invitations');
+
 assert.equal((await request('support_list', null)).status, 401);
 assert.equal((await request('support_list', member)).status, 403);
 assert.equal((await request('support_access', member)).data.admin, false);

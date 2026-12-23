@@ -61,7 +61,9 @@
     "title",
     "description",
     "due_at",
-    "created_at"
+    "created_at",
+    "start_on",
+    "schedule_revision"
   ],
   "project_members": [
     "project_id",
@@ -81,7 +83,14 @@
     "status",
     "priority",
     "due_at",
-    "created_at"
+    "created_at",
+    "phase_id",
+    "parent_id",
+    "start_on",
+    "sort_order",
+    "progress",
+    "is_milestone",
+    "auto_assign"
   ],
   "task_assignees": [
     "task_id",
@@ -94,7 +103,8 @@
   "task_dependencies": [
     "project_id",
     "task_id",
-    "prerequisite_id"
+    "prerequisite_id",
+    "dependency_type"
   ],
   "invitations": [
     "id",
@@ -237,5 +247,54 @@
     "project_id",
     "task_id",
     "status_id"
+  ],
+  "project_phases": [
+    "id",
+    "project_id",
+    "creator_id",
+    "title",
+    "description",
+    "priority",
+    "color",
+    "sort_order",
+    "created_at"
+  ],
+  "phase_assignees": [
+    "phase_id",
+    "user_id"
+  ],
+  "task_checklist_items": [
+    "id",
+    "project_id",
+    "task_id",
+    "title",
+    "sort_order",
+    "is_done",
+    "completed_at",
+    "promoted_task_id"
+  ],
+  "project_phase_conversions": [
+    "project_id",
+    "source_task_id",
+    "phase_id",
+    "converted_by",
+    "created_at"
+  ],
+  "task_attachments": [
+    "id",
+    "project_id",
+    "task_id",
+    "uploaded_by",
+    "filename",
+    "content",
+    "created_at"
+  ],
+  "project_invitation_phases": [
+    "invitation_id",
+    "phase_id"
+  ],
+  "project_form_teams": [
+    "project_id",
+    "team_id"
   ]
 }
