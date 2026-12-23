@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-tustask-work-calendar-47';
+var CACHE = 'my-tasks-v2-tustask-workflow-navigation-48';
 var FILES = ['./', './index.html', './ui-v2.css', './project-gantt.css', './project-gantt.js', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 FILES.push('./project-drag.js','./project-tree.js','./project-tree.css','./project-draft.js','./project-draft.css');
 FILES.push('./icons/tustask-wordmark.svg','./icons/tustask-wordmark-on-dark.svg','./icons/tustask-icon.svg');

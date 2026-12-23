@@ -6,7 +6,7 @@ const launch = $('projectsOpen');
 const personal = $('personalOpen');
 const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
-const workspaceNames = {project: 'پروژه‌ها', team: 'مدیریت تیم', workflow: 'گردش کار'};
+const workspaceNames = {project: 'پروژه‌ها', team: 'مدیریت تیم', workflow: 'فرایندها'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
 const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.'};
 const url = new URL(location.href);
@@ -122,7 +122,7 @@ function initShell(){
     const b=shellButton(label,icon,()=>$(target).click());
     b.dataset.vtRoute=route;shellNav.append(b);
   }
-  const extraRoutes=[['تقویم','calendar','taskCalendar'],['گردش کار','activity','workflowOpen'],['ارجاع‌های من','tasks','assignedOpen']];
+  const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','tasks','assignedOpen']];
   for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());if(target==='taskCalendar')b.dataset.vtRoute='calendar';extras.append(b);}
   const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
   quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
@@ -158,7 +158,7 @@ function initShell(){
 }
 function routeForTitle(title){
   return ({'مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
-    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
+    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
     'جست‌وجوی وظایف':'search','اعلان‌ها':'notifications','دعوت‌نامه‌ها':'invites'})[title];
 }
 function scheduleDashboard(){
@@ -997,24 +997,7 @@ async function teamPage(team,section='overview') {
 }
 async function home(kind = 'project') {
   if(kind==='team')return teamManagement();
-  if (kind === 'project') return projectHome();
-  const current = reset(workspaceNames[kind]);
-  panel.append(button('دعوت‌نامه‌ها', invites));
-  const {projects} = await call('projects');
-  if (current !== view) return;
-  const newLabel = {project:'پروژهٔ جدید',team:'فضای کار تیمی جدید',workflow:'فرایند جدید'}[kind];
-  panel.append(button(newLabel, async () => {
-    const title = prompt('عنوان');
-    if (!title?.trim()) return;
-    const {id} = await call('create_project', {title, kind});
-    await showProject({id, title, kind, role:'admin'});
-  }), button('شناسهٔ کاربری برای دعوت', async () => {
-    const username = prompt('شناسهٔ انگلیسی، ۳ تا ۳۲ حرف، عدد یا زیرخط');
-    if (username?.trim()) await call('profile', {username});
-  }));
-  const visible = projects.filter(project => project.kind === kind);
-  if (!visible.length) panel.append(node('p', 'هنوز موردی در این بخش ثبت نشده است.'));
-  for (const project of visible) panel.append(node('hr'), button(project.title + ' · ' + roles[project.role], () => showProject(project)));
+  return projectHome(kind==='workflow'?{kind:'workflow'}:undefined);
 }
 function projectButton(text, action, primary = false) {
   const control = button(text, action);
@@ -1407,7 +1390,7 @@ async function projectHome(restore) {
     teams=projects.filter(item=>item.kind==='team'&&['admin','member'].includes(item.role));
     create.disabled=false;
     const visible = projects.filter(project => project.kind === 'project');
-    const savedProject = restore && visible.find(project => String(project.id) === String(restore.projectId));
+    const savedProject = restore && projects.find(project => ['project','workflow'].includes(project.kind) && String(project.id) === String(restore.projectId));
     if (savedProject) {
       try {
         await showProject(savedProject, restore.tab);
@@ -1432,6 +1415,27 @@ async function projectHome(restore) {
       return card;
     });
     list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
+    // Preserve legacy process workspaces without a separate main-navigation page.
+    const processes=projects.filter(project=>project.kind==='workflow');
+    const flowList=el('div',{class:'workspace-list'});
+    for(const process of processes)flowList.append(projectButton(process.title+' · '+roles[process.role],()=>showProject(process)));
+    if(!processes.length)flowList.append(node('p','هنوز فرایندی ثبت نشده است.'));
+    const flowActions=el('div',{class:'project-actions'},[
+      projectButton('فرایند جدید',async()=>{
+        const title=prompt('عنوان');
+        if(!title?.trim())return;
+        const {id}=await call('create_project',{title,kind:'workflow'});
+        if(current===view)await showProject({id,title,kind:'workflow',role:'admin'});
+      },true),
+      projectButton('دعوت‌نامه‌ها',invites),
+      projectButton('شناسهٔ کاربری برای دعوت',async()=>{
+        const username=prompt('شناسهٔ انگلیسی، ۳ تا ۳۲ حرف، عدد یا زیرخط');
+        if(username?.trim())await call('profile',{username});
+      })
+    ]);
+    const flows=el('details',{class:'project-processes'},[node('summary','فرایندها'),flowActions,flowList]);
+    flows.open=restore?.kind==='workflow';
+    panel.append(flows);
   } catch (error) {
     if (current !== view) return;
     list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', () => projectHome(restore)));
@@ -1529,6 +1533,9 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     activateShell('projects');
     panel.dataset.projectView = 'detail';
     rememberWorkspace('projects', project.id, initialTab);
+  } else if(project.kind==='workflow') {
+    activateShell('projects');
+    rememberWorkspace('projects',project.id,0);
   }
   const project_id = project.id;
   let admin = project.role === 'admin';
@@ -1572,9 +1579,9 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
   const selectedIds = control => Array.from(control.querySelectorAll('input:checked'), input => input.value);
   const dateInput = (label, current) => el('input', {type:'date','aria-label': label,value:current?.slice(0,10) || ''});
   const navigation = isProject ? el('div', {class:'project-actions project-detail-actions'}) : panel;
-  const menu = el('details',{class:'project-detail-menu'},[
+  const menu = isProject ? el('details',{class:'project-detail-menu'},[
     el('summary',{'aria-label':'مدیریت پروژه',title:'مدیریت پروژه'},[shellIcon('more')]),navigation
-  ]);
+  ]) : null;
   const attachments=el('div',{class:'project-detail-attachments'});
   const actionButton = isProject ? projectButton : button;
   const back=actionButton('بازگشت به '+workspaceNames[project.kind],()=>home(project.kind));
@@ -2186,9 +2193,10 @@ function restorePreferenceRoute(){
     void projectHome({projectId: saved.projectId, tab});
     return;
   }
+  if(saved?.route==='workflow'){void projectHome({kind:'workflow',projectId:saved.projectId,tab:0});return;}
   const targets = new Map([
     ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','accountOpen'],
-    ['workflow','workflowOpen'], ['assigned','assignedOpen'], ['calendar','taskCalendar'],
+    ['assigned','assignedOpen'], ['calendar','taskCalendar'],
     ['search','taskSearch'], ['notifications','notificationsOpen']
   ]);
   if (saved?.route === 'invites') {
@@ -2256,7 +2264,6 @@ $('accountOpen').onclick = async () => {
 };
 $('assignedOpen').onclick = openWorkspace('ارجاع‌های من', openAssignments);
 $('teamOpen').onclick = openWorkspace('مدیریت تیم', teamManagement);
-$('workflowOpen').onclick = openWorkspace('گردش کار', () => home('workflow'));
 $('reportsOpen').onclick = () => overview().catch(error=>alert(error.message));
 $('taskSearch').onclick = () => searchTasks().catch(error=>alert(error.message));
 $('taskCalendar').onclick = () => taskCalendar().catch(error=>alert(error.message));

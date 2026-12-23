@@ -24,6 +24,7 @@ jobs:
       - run: php -l api.php && php -l projects-api.php && php -l support-api.php
       - run: php -l tests/router.php
       - run: node --check projects-ui.js && node --check support-ui.js
+      - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs
       - run: php -l reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - run: php -l focus-api.php && node --check focus-ui.js && node --test tests/focus-core.mjs
       - run: node --check personal-sync.js && node --test tests/personal-sync.mjs
