@@ -497,6 +497,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 <link rel="stylesheet" href="reports-ui.css">
 <link rel="stylesheet" href="settings-ui.css">
 <link rel="stylesheet" href="settings-tabs.css">
+<link rel="stylesheet" href="calendar-ui.css">
 <link rel="stylesheet" href="project-gantt.css">
  <link rel="stylesheet" href="project-tree.css">
  <link rel="stylesheet" href="project-draft.css">
@@ -1401,6 +1402,7 @@ function render(){
   renderSheet();
   tasks.forEach(scheduleReminder);
   window.ViraDashboardRefresh?.();
+  window.ViraCalendarRefresh?.();
 }
 
 /* ---------- auth ---------- */
@@ -1511,6 +1513,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <script src="preferences.js"></script>
 <script src="settings-ui.js"></script>
 <script src="settings-tabs.js"></script>
+<script src="calendar-ui.js"></script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>
 <script src="focus-core.js"></script>

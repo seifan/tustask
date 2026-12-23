@@ -99,7 +99,7 @@ function savedWorkspace() {
 }
 function activateShell(route){
   if(route)currentShellRoute=route;
-  for(const item of shellNav?.querySelectorAll('[data-vt-route]')||[]){
+  for(const item of document.querySelectorAll('.vt-sidebar [data-vt-route]')){
     if(item.dataset.vtRoute===currentShellRoute)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
   }
@@ -123,7 +123,7 @@ function initShell(){
     b.dataset.vtRoute=route;shellNav.append(b);
   }
   const extraRoutes=[['تقویم','calendar','taskCalendar'],['گردش کار','activity','workflowOpen'],['ارجاع‌های من','tasks','assignedOpen']];
-  for(const [label,icon,target] of extraRoutes)extras.append(shellButton(label,icon,()=>$(target).click()));
+  for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());if(target==='taskCalendar')b.dataset.vtRoute='calendar';extras.append(b);}
   const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
   quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
   const collapse=shellButton('جمع‌کردن نوار','more',()=>{
@@ -158,7 +158,7 @@ function initShell(){
 }
 function routeForTitle(title){
   return ({'مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
-    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar',
+    'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','گردش کار':'workflow','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
     'جست‌وجوی وظایف':'search','اعلان‌ها':'notifications','دعوت‌نامه‌ها':'invites'})[title];
 }
 function scheduleDashboard(){
@@ -493,42 +493,36 @@ async function searchTasks() {
   draw();
 }
 async function taskCalendar() {
-  const current=reset('تقویم وظایف');
-  const calendar=el('section',{class:'calendar'},[node('p','در حال دریافت وظایف…')]);
-  const list=el('section',{'aria-live':'polite'});
-  panel.append(calendar,list);
-  const {items,unavailable}=await taskIndex();
-  if(current!==view)return;
-  const warning=indexWarning(unavailable);if(warning)calendar.before(warning);
-  let selected=localISO(new Date()),month=jalaliMonthStart(new Date());
-  function draw(){
-    const parts=jalaliParts(month),days=new Map();
-    for(const task of items){
-      const date=taskDeadline(task).slice(0,10);
-      if(!days.has(date))days.set(date,[]);
-      days.get(date).push(task);
-    }
-    const previous=el('button',{text:'‹','aria-label':'ماه قبل',onclick:()=>changeMonth(-1)});
-    const next=el('button',{text:'›','aria-label':'ماه بعد',onclick:()=>changeMonth(35)});
-    const grid=el('div',{class:'cal-grid'},['ش','ی','د','س','چ','پ','ج'].map(day=>node('span',day)));
-    for(let i=0;i<(month.getDay()+1)%7;i++)grid.append(node('span'));
-    for(let offset=0;offset<32;offset++){
-      const date=dayOffset(month,offset),p=jalaliParts(date),iso=localISO(date);
-      if(p.month!==parts.month)break;
-      const label=jalaliLabel(iso)+' · '+fa(days.get(iso)?.length||0)+' وظیفه';
-      grid.append(el('button',{text:fa(p.day),class:iso===selected?'selected':'','aria-pressed':String(iso===selected),
-        'aria-label':label,onclick:()=>{selected=iso;draw();gridFocus(label)}}));
-    }
-    function gridFocus(label){[...calendar.querySelectorAll('button')].find(item=>item.getAttribute('aria-label')===label)?.focus()}
-    function changeMonth(offset){month=jalaliMonthStart(dayOffset(month,offset));selected=localISO(month);draw();gridFocus(offset<0?'ماه قبل':'ماه بعد')}
-    calendar.replaceChildren(el('div',{class:'cal-head'},[previous,node('strong',month.toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long'})),next]),grid);
-    list.replaceChildren(node('h3',jalaliLabel(selected)));
-    const results=node('div');
-    list.append(results);
-    taskResults(results,days.get(selected)||[]);
-  }
-  draw();
+  const current=reset('تقویم کاری'),session=token,account=email;
+  const active=()=>current===view&&token===session&&email===account&&!$('app').hidden;
+  const personalItems=()=>tasks.map(task=>({...task,owners:[],personal:true}));
+  let calendar,request=0,personalSignature='';
+  const refresh=async()=>{
+    const id=++request;calendar.setLoading();
+    try{const result=await taskIndex();if(active()&&id===request)calendar.update(result);}
+    catch{if(active()&&id===request)calendar.update({items:personalItems(),projects:[]},true);}
+  };
+  calendar=window.TusTaskCalendar.mount({
+    panel,titleNode:panel.firstElementChild,icon:shellIcon,active,personal:personalItems,statusNames,
+    personalStatus:t=>window.TusTaskPreferences?.item('personal',t.customStatus,t.status)?.name,
+    create:day=>{
+      if(!active()||!window.TusTaskCalendar.parseDate(day))return;
+      // The selected day becomes an editable reminder (09:00 default) in the existing form.
+      adding=true;openId=null;newT='';newC='';newPri=0;newSteps=[];newNote='';newRepeat='';newReminderAt=day+'T09:00';renderSheet();
+    },
+    open:t=>{
+      if(!active())return;
+      if(t.personal){const task=tasks.find(x=>String(x.id)===String(t.id));if(!task)return;adding=false;openId=task.id;renderSheet();}
+      else if(t.project)void showProject(t.project,0,null,t.id).catch(error=>alert(error.message));
+    },
+    refresh
+  });
+  const fingerprint=()=>JSON.stringify(personalItems().map(t=>[t.id,t.title,t.status,t.customStatus,t.pri,t.due_at,t.reminderAt,t.occurrenceAt]));
+  personalSignature=fingerprint();
+  window.ViraCalendarRefresh=()=>{if(!active())return;const next=fingerprint();if(next!==personalSignature){personalSignature=next;calendar.draw();}};
+  await refresh();
 }
+
 async function overview() {
   const current=reset('گزارش‌ها'), session=token, account=email;
   window.TusTaskReports.mount({
@@ -1527,7 +1521,7 @@ function projectStageTable(table,members,name,addStage) {
     return table.querySelector(selector);
   };
 }
-async function showProject(project, initialTab=0, treeState=null) {
+async function showProject(project, initialTab=0, treeState=null, focusTaskId=null) {
   const current = reset(project.title);
   const isProject = project.kind === 'project';
   const mergedStructure=isProject&&projectFormAvailable();
@@ -2001,6 +1995,10 @@ async function showProject(project, initialTab=0, treeState=null) {
     (isProject?stageList:panel).append(row);
   }
   if(isProject&&!mergedStructure) revealStage=projectStageTable(stageList,members,name,addStage);
+  if(focusTaskId!=null&&isProject&&current===view){
+    if(projectTree){await projectTree.load();if(current===view)projectTree.reveal(focusTaskId);}
+    else if(revealStage){const task=tasks.find(t=>String(t.id)===String(focusTaskId));const row=revealStage(focusTaskId)|| (task?.parent_id!=null?revealStage(task.parent_id):null);row?.scrollIntoView({block:'center'});row?.querySelector('button,input,summary')?.focus();}
+  }
 }
 async function manage(project, members, name) {
   const current = reset('دعوت و دسترسی اعضا');
