@@ -121,6 +121,7 @@ function pgStoreStatus($db, $project, $task, $status, $progress) {
     $old = v2query($db, 'SELECT status FROM project_tasks WHERE project_id=? AND id=?',[$project,$task])->fetchColumn();
     v2query($db, 'UPDATE project_tasks SET status=?,progress=? WHERE project_id=? AND id=?',[$status,$progress,$project,$task]);
     if ($old === $status) return;
+    tusClearTaskLabel($db,$project,$task);
     if ($status === 'done') {
         v2query($db, 'INSERT INTO task_completions(task_id,completed_at) VALUES(?,UTC_TIMESTAMP())
             ON DUPLICATE KEY UPDATE completed_at=VALUES(completed_at)',[$task]);
@@ -209,6 +210,7 @@ function pgLegacyDue($db, $project, $task, $due) {
 }
 
 function pgLegacyStatus($db, $project, $task, $status) {
+    tusClearTaskLabel($db,$project,$task);
     $previous=(int)v2query($db,'SELECT progress FROM project_tasks WHERE id=?',[$task])->fetchColumn();
     $progress = $status === 'done' ? 100 : ($status === 'todo' || $previous===100 ? 0 : $previous);
     v2query($db,'UPDATE project_tasks SET progress=? WHERE id=?',[$progress,$task]);
@@ -252,7 +254,8 @@ function pgReadStructure($db, $project) {
     unset($phase);
     $p['progress'] = $units ? (int)round($total/$units) : 0;
     $p['schedule_revision'] = (int)$p['schedule_revision'];
-    return ['project'=>$p,'phases'=>$phases,'tasks'=>array_values($tasks),'checklist'=>$items,
+    $workflow=tusProjectWorkflow($db,$project);
+    return ['project'=>$p,'phases'=>$phases,'workflow'=>$workflow,'tasks'=>array_values(tusLabelTasks($db,$project,$tasks,$workflow)),'checklist'=>$items,
         'dependencies'=>v2query($db,'SELECT * FROM task_dependencies WHERE project_id=?',[$project])->fetchAll(PDO::FETCH_ASSOC),
         'assignments'=>v2query($db,'SELECT a.task_id,a.user_id FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id
             WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)',[$project])->fetchAll(PDO::FETCH_ASSOC),
@@ -908,7 +911,10 @@ function pgDispatch($db, $input, $action) {
             if (pgHasChildren($db,$project,$id)) out(['error'=>'derived_progress'],409);
             if (!array_key_exists('status',$input) && !array_key_exists('progress',$input)) out(['error'=>'invalid_progress'],400);
             [$status,$progress]=pgStatusValues($input,$task['status'],isset($task['progress']) ? (int)$task['progress'] : null);
-            pgStoreStatus($db,$project,$id,$status,$progress); pgRebuild($db,$project); break;
+            if (array_key_exists('custom_status_id',$input)) tusValidateProjectChoice($db,$project,$input['custom_status_id'],$status);
+            pgStoreStatus($db,$project,$id,$status,$progress);
+            if (array_key_exists('custom_status_id',$input)) tusSetTaskLabel($db,$project,$id,$input['custom_status_id']);
+            pgRebuild($db,$project); break;
         case 'project_schedule_update':
         case 'project_schedule_preview':
             $changes=$input['changes'] ?? null;

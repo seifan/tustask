@@ -1443,12 +1443,15 @@ async function projectHome(restore) {
     list.replaceChildren(el('p', {role:'status',text:error.message}), projectButton('تلاش دوباره', () => projectHome(restore)));
   } finally { list.removeAttribute('aria-busy'); }
 }
-function statusControl(task, refresh) {
-  const control = select('وضعیت وظیفه', Object.entries(statusNames));
-  control.value = task.status;
+function statusControl(task, refresh, workflow=task.workflow) {
+  const options=Array.isArray(workflow)?workflow:null;
+  const choice=options?TusTaskPreferences.choice(options,task.custom_status_id,task.status):null;
+  const control = select('وضعیت وظیفه', options?options.map(x=>[x.id,x.name]):Object.entries(statusNames));
+  control.value = choice?.id||task.status;
   const row = node('div');
   row.append(control, button('ثبت وضعیت', async () => {
-    await call('status', {task_id: task.id, status: control.value});
+    const picked=options?.find(x=>x.id===control.value);
+    await call('status', {task_id: task.id, status: picked?.type||control.value,...(picked?{custom_status_id:picked.id}:{})});
     await refresh();
   }));
   if (Number(task.blocked)) {
@@ -1535,7 +1538,7 @@ async function showProject(project, initialTab=0, treeState=null) {
   }
   const project_id = project.id;
   let admin = project.role === 'admin';
-  const [{tasks, dependencies, assignments, pending_assignments = [], declined_assignments = []}, {members}, structure] = await Promise.all([
+  const [{tasks, dependencies, assignments, workflow:projectWorkflow, pending_assignments = [], declined_assignments = []}, {members}, structure] = await Promise.all([
     call('tasks', {project_id}), call('members', {project_id}),
     isProject ? api('project_structure_get',{project_id}).then(result=>result.ok ? result.j : null).catch(()=>null) : null
   ]);
@@ -1910,7 +1913,7 @@ async function showProject(project, initialTab=0, treeState=null) {
         shellIcon(priorityIcon),node('span',priorityText)
       ]);
       row.append(el('div',{class:'project-stage-columns'},[
-        identity,ownersCell,el('span',{class:'project-stage-state','data-state':stageStatus,text:stageStatus==='todo'?'در انتظار':statusNames[stageStatus]}),
+        identity,ownersCell,el('span',{class:'project-stage-state','data-state':stageStatus,text:(isProject?(structureTask?.custom_status_name||task.custom_status_name):null)||statusNames[stageStatus],style:isProject&&/^#[0-9a-f]{6}$/i.test(structureTask?.custom_status_color||task.custom_status_color||'')?'border-inline-start:3px solid '+(structureTask?.custom_status_color||task.custom_status_color):''}),
         priorityLabel,due,el('div',{class:'project-stage-focus'},focus?[focus]:[]),actionMenu
       ]),details);
       if(children.length){
@@ -1921,7 +1924,7 @@ async function showProject(project, initialTab=0, treeState=null) {
               el('span',{class:'project-stage-subtask-check','data-done':String(state==='done'),'aria-hidden':'true',text:state==='done'?'✓':''}),
               node('span',child.title)
             ]),
-              el('span',{class:'project-stage-state','data-state':state,text:state==='todo'?'در انتظار':statusNames[state]})]);
+              el('span',{class:'project-stage-state','data-state':state,text:child.custom_status_name||statusNames[state],style:/^#[0-9a-f]{6}$/i.test(child.custom_status_color||'')?'border-inline-start:3px solid '+child.custom_status_color:''})]);
           }));
         const toggle=projectButton(fa(children.length),()=>{
           list.hidden=!list.hidden;
@@ -1955,7 +1958,7 @@ async function showProject(project, initialTab=0, treeState=null) {
       edit.append(projectField('عنوان',title),projectField('اولویت',priority),projectField('توضیحات',note),due.field,...(owner?[owner]:[]),projectButton('ذخیرهٔ تغییرات',async()=>{
         await call('stage_edit',{project_id,task_id,title:title.value.trim(),description:note.value.trim(),priority:priority.value,due_date:due.value(),...(owner?{assignee_ids:selectedIds(owner)}:{})});
         await refresh();
-      },true),statusControl(task,refresh));
+      },true),statusControl(task,refresh,isProject?projectWorkflow:null));
     } else if(isProject&&canAssign) {
       const owner=ownerControl(assigned);
       actions.prepend(projectIconButton('people','تغییر مسئولان',()=>projectDialog('مسئولان مرحله','ثبت',[owner],async()=>{
@@ -1975,7 +1978,7 @@ async function showProject(project, initialTab=0, treeState=null) {
       }), isProject ? due.field : due, button('ثبت مهلت وظیفه', async () => {
         await call('schedule', {project_id, task_id, due_date:isProject ? due.value() : due.value});
         await refresh();
-      }), statusControl(task, refresh));
+      }), statusControl(task, refresh,isProject?projectWorkflow:null));
     }
     const before = dependencies.filter(edge => edge.task_id === task_id);
     for (const edge of before) {
@@ -2082,7 +2085,7 @@ async function refreshAssigned() {
     for (const task of tasks) {
       const row = node('article');
       row.className = 'card';
-      row.append(node('strong', task.title), node('p', task.project_title + ' · ' + statusNames[task.status]), statusControl(task, refreshAssigned));
+      row.append(node('strong', task.title), node('p', task.project_title + ' · ' + (task.custom_status_name||statusNames[task.status])), statusControl(task, refreshAssigned));
       list.append(row);
     }
   } catch {
@@ -2113,7 +2116,50 @@ async function showNotifications() {
     panel.append(row);
   }
 }
+let preferenceLoad=null, preferenceWrite=null;
+const preferenceError=(result)=>Error(result.status===409?'تنظیمات در دستگاه دیگری تغییر کرده‌اند؛ صفحه تنظیمات را دوباره باز کنید.':result.j?.error==='invalid_workflow'?'وضعیت‌های سفارشی معتبر نیستند.':'همگام‌سازی تنظیمات با سرور انجام نشد.');
+async function loadSharedPreferences(){
+  if(!token||previewMode)return;
+  if(preferenceLoad)return preferenceLoad;
+  const session=token,account=email;
+  const active=()=>token===session&&email===account&&!previewMode;
+  const pending=(async()=>{
+    const got=await api('preferences_get');
+    if(!active())return;
+    if(!got.ok)throw preferenceError(got);
+    // Import the previous device-local personal settings once, only if the server has no settings.
+    const prefs=TusTaskPreferences;
+    if(got.j.preferences===null&&prefs.hasCache()){
+      const initial=await api('preferences_save',{revision:0,preferences:prefs.payload()});
+      if(!active())return;
+      if(initial.ok)prefs.accept(initial.j.preferences,initial.j.revision);
+      else if(initial.status===409){const current=await api('preferences_get');if(!active())return;if(!current.ok)throw preferenceError(current);prefs.accept(current.j.preferences,current.j.revision);}
+      else throw preferenceError(initial);
+    }else prefs.accept(got.j.preferences,got.j.revision);
+    prefs.apply(document);render();
+  })();
+  preferenceLoad=pending;try{await pending;}finally{if(preferenceLoad===pending)preferenceLoad=null;}
+}
+async function saveSharedPreferences(patch){
+  const session=token,account=email;
+  const active=()=>token===session&&email===account&&!previewMode;
+  if(previewMode){TusTaskPreferences.saveLocal(patch);TusTaskPreferences.apply(document);return;}
+  if(!session)throw Error('ابتدا وارد حساب شوید.');
+  if(preferenceWrite)throw Error('لطفاً تا پایان ذخیره قبلی صبر کنید.');
+  const job=(async()=>{
+    if(preferenceLoad)await preferenceLoad;
+    if(!active())throw Error('نشست تغییر کرده است.');
+    if(TusTaskPreferences.revision()===null)await loadSharedPreferences();
+    if(!active())throw Error('نشست تغییر کرده است.');
+    const result=await api('preferences_save',{revision:TusTaskPreferences.revision(),preferences:TusTaskPreferences.payload(patch)});
+    if(!active())throw Error('نشست تغییر کرده است.');
+    if(!result.ok)throw preferenceError(result);
+    TusTaskPreferences.accept(result.j.preferences,result.j.revision);TusTaskPreferences.apply(document);render();
+  })();
+  preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
+}
 function sessionChanged() {
+  preferenceLoad=null;preferenceWrite=null;
   let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);TusTaskPreferences.apply(document);
   void loadProfileAvatar();
   ++dashboardRequest;
@@ -2124,7 +2170,14 @@ function sessionChanged() {
     showDashboard();
     return;
   }
+  const session=token,account=email,current=view;
   refreshAssigned();
+  if(token&&!previewMode){
+    // Restore navigation only if the user has not already chosen another page.
+    void loadSharedPreferences().catch(()=>{}).finally(()=>{if(token===session&&email===account&&current===view&&!$('app').hidden)restorePreferenceRoute();});
+  }else restorePreferenceRoute();
+}
+function restorePreferenceRoute(){
   if (linkToken() && token && !previewMode) {
     launch.click();
     return;
@@ -2156,28 +2209,39 @@ personal.onclick = () => {
   render();
 };
 $('dashboardBack').onclick = showDashboard;
-$('accountOpen').onclick = () => {
+$('accountOpen').onclick = async () => {
   const current=reset('تنظیمات'), session=token, account=email;
   const active=()=>current===view && token===session && email===account && !$('app').hidden;
+  let preferenceWarning='';
+  if(token&&!previewMode){try{if(preferenceWrite)await preferenceWrite;await loadSharedPreferences();}catch(error){preferenceWarning=error.message||'دریافت تنظیمات از سرور ناموفق بود.';}}
+  if(!active())return;
+  let pagePreferenceRevision=TusTaskPreferences.revision();
+  const pageSave=async patch=>{
+    if(!active())throw Error('نشست تغییر کرده است.');
+    if(!previewMode&&pagePreferenceRevision!==TusTaskPreferences.revision())throw Error('تنظیمات تغییر کرده‌اند؛ صفحه تنظیمات را دوباره باز کنید.');
+    await saveSharedPreferences(patch);pagePreferenceRevision=TusTaskPreferences.revision();
+  };
   const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
   const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
-  window.TusTaskSettings.mount({
+  const settingsPage=window.TusTaskSettings.mount({
     panel,icon:shellIcon,active,account:account||'پیش‌نمایش',signedIn:Boolean(token&&!previewMode),
     preferences:()=>TusTaskPreferences.read(),
-    savePreferences:patch=>{if(!active())throw Error('نشست تغییر کرده است.');TusTaskPreferences.save(patch);TusTaskPreferences.apply(document);},
-    projects:async()=> (await call('projects')).projects.filter(p=>p.kind==='project'&&['admin','member'].includes(p.role)),
-    replaceStatus:(scope,oldId,newId)=>{if(scope==='personal'){for(const t of tasks)if(t.customStatus===oldId)t.customStatus=newId;save(true);}else{const data=TusTaskPreferences.read(),prefix=scope.slice(8)+':';for(const k of Object.keys(data.projectLabels))if(k.startsWith(prefix)&&data.projectLabels[k]===oldId)data.projectLabels[k]=newId;TusTaskPreferences.save({projectLabels:data.projectLabels});}},
+    savePreferences:pageSave,
+    projects:async()=> (await call('projects')).projects.filter(p=>p.kind==='project'),
+    projectWorkflow:async projectId=>{const result=await api('project_workflow_get',{project_id:projectId});if(!active())throw Error('نشست تغییر کرده است.');if(!result.ok)throw preferenceError(result);return result.j;},
+    saveProjectWorkflow:async(projectId,workflow,revision)=>{if(!active())throw Error('نشست تغییر کرده است.');const result=await api('project_workflow_save',{project_id:projectId,workflow,revision});if(!active())throw Error('نشست تغییر کرده است.');if(!result.ok)throw preferenceError(result);return result.j;},
+    replaceStatus:(scope,oldId,newId)=>{if(scope==='personal'){for(const t of tasks)if(t.customStatus===oldId)t.customStatus=newId;save(true);}},
 
     avatar:()=>currentProfilePortrait('demo-profile-avatar'),hasAvatar:()=>profileAvatarSession===token&&Boolean(profileAvatar),
     chooseAvatar:async file=>{const data=await window.TusTaskProfileAvatar.encode(file);if(!active())throw Error('نشست کاربری تغییر کرد.');await setProfileAvatar(data);},removeAvatar:()=>setProfileAvatar(null),
     watchAvatar:fn=>{window.ViraSettingsPortraitRefresh=()=>{if(active())fn();};},emailAccount:node=>window.ViraEmailAccount?.(node),
-    getTheme:()=>document.documentElement.dataset.theme||'',
-    setTheme:value=>{if(value)document.documentElement.dataset.theme=value;else delete document.documentElement.dataset.theme;lset('viratask-theme',value);},
+    getTheme:()=>TusTaskPreferences.read().theme,
+    setTheme:value=>pageSave({theme:value}),
     resetPassword:()=>$('bForgot').click(),logout:()=>$('bOut').click(),confirm:message=>window.confirm(message),
     notifications:()=>({description:!('Notification' in window)?'اعلان در این مرورگر پشتیبانی نمی‌شود.':Notification.permission==='denied'?'مجوز اعلان مسدود است؛ از تنظیمات مرورگر تغییر دهید.':Notification.permission==='granted'?(backgroundRemindersActive()?'اعلان پس‌زمینه فعال است.':'مجوز اعلان صادر شده؛ ارسال پس‌زمینه هنوز تأیید نشده است.'):'مجوز اعلان هنوز صادر نشده است.'}),
     enableAlerts:async()=>{if(await enableNotifications())await connectBackgroundReminders();},
     openFocus:()=>window.ViraFocus?.open(),support:()=>$('supportLink').click(),
-    syncState,sync:async()=>{if(conflictBlocked)setSyncBlocked(false);if(dirty)await push();else await pull();},
+    syncState,sync:async()=>{if(conflictBlocked)setSyncBlocked(false);if(dirty)await push();else await pull();await loadSharedPreferences();},
     exportBackup:()=>{
       if(!active()||!token||previewMode)throw Error('نشست کاربری معتبر نیست.');
       const blob=new Blob([ViraPersonalBackup.encode(account,packedTasks())],{type:'application/json'});
@@ -2190,9 +2254,8 @@ $('accountOpen').onclick = () => {
       tasks.filter(t=>!ids.has(String(t.id))).forEach(scheduleReminder);save(true);render();return result;
     }
   });
+  if(preferenceWarning){const n=settingsPage.querySelector('.ts-settings-notice');n.textContent=preferenceWarning;n.dataset.error='true';}
 };
-const savedTheme = lget('viratask-theme');
-if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.dataset.theme = savedTheme;
 $('assignedOpen').onclick = openWorkspace('ارجاع‌های من', openAssignments);
 $('teamOpen').onclick = openWorkspace('مدیریت تیم', teamManagement);
 $('workflowOpen').onclick = openWorkspace('گردش کار', () => home('workflow'));
@@ -2201,8 +2264,8 @@ $('taskSearch').onclick = () => searchTasks().catch(error=>alert(error.message))
 $('taskCalendar').onclick = () => taskCalendar().catch(error=>alert(error.message));
 notifications.onclick = openWorkspace('اعلان‌ها', showNotifications);
 document.addEventListener('viratask-session', sessionChanged);
-window.addEventListener('online', refreshAssigned);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAssigned(); });
+window.addEventListener('online',()=>{refreshAssigned();if(token&&!previewMode&&!preferenceWrite&&currentShellRoute!=='settings')void loadSharedPreferences().catch(()=>{});});
+document.addEventListener('visibilitychange', () => { if (!document.hidden){refreshAssigned();if(token&&!previewMode&&!preferenceWrite&&currentShellRoute!=='settings')void loadSharedPreferences().catch(()=>{});} });
 initShell();
 sessionChanged();
 })();

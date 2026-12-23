@@ -67,3 +67,9 @@
 - Appearance, start page and report display preferences are stored by account on the current browser. Report CSV remains a complete export.
 - Custom labels for personal tasks and project task progress are mapped to canonical todo/doing/done, preserving completion/dependency logic. Project labels are browser-local, not shared team workflow definitions. Deleting a label replaces it with the first same-type label; label type cannot be changed after creation.
 - No deployment or migration was executed. PHP/database and real browser integration still need staging validation.
+
+### Shared personal preferences and project workflow
+- `database/007_shared_preferences.sql` adds three tables; apply after 006 before deploying PHP/JS. Fresh installs include them. Canonical statuses and task completion/dependency rules remain unchanged.
+- Account preferences (theme, accent, font, home, report filters/metrics, personal status definitions) are loaded after sign-in and on return/connection; saved on the authenticated account with revision conflict protection. Browser storage is only a per-account cache. Existing local personal preferences are imported once if the account has no server record. Legacy browser-only project labels are preserved locally but not silently published to teams.
+- Project labels and workflow are shared: authorized project editors manage definitions, members with completion/assignment permissions can use them, and removal remaps labels to a same-type status. Both hierarchy and assigned/legacy project task endpoints use server data.
+- PHP integration test: `php tests/preferences-api.test.php`. HTTP integration test is opt-in and accepts seeded test account sessions, project and task via environment variables on an isolated loopback server only. Production deployment, PHP validation and MariaDB integration have not been run in this workspace.

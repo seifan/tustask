@@ -54,12 +54,14 @@ try {
   require_once __DIR__ . '/reminders.php';
   require_once __DIR__ . '/focus-api.php';
   require_once __DIR__ . '/profile-avatar-api.php';
+  require_once __DIR__ . '/preferences-api.php';
   require_once __DIR__ . '/email-auth.php';
   require_once __DIR__ . '/google-auth.php';
   viraGoogleDispatch($db, $in, $act);
   viraEmailDispatch($db, $in, $act);
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
+  tusPreferencesDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);

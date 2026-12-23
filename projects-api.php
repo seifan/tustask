@@ -326,7 +326,8 @@ function v2dispatch($db,$in,$act){
  case 'v2_tasks':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  out([
-   'tasks'=>v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=t.id) ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC),
+   'workflow'=>v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn()?null:tusProjectWorkflow($db,$p),
+   'tasks'=>tusLabelTasks($db,$p,v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=t.id) ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC)),
   'dependencies'=>v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
    'assignments'=>v2query($db,'SELECT a.task_id,a.user_id,UNIX_TIMESTAMP(stamp.accepted_at) AS accepted_at FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=a.task_id AND stamp.user_id=a.user_id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)',[$p])->fetchAll(PDO::FETCH_ASSOC),
    'declined_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=a.task_id) AND (i.status IN ('rejected','revoked') OR (i.status='pending' AND i.expires_at<=NOW()))",[$p])->fetchAll(PDO::FETCH_ASSOC):[],
@@ -433,7 +434,9 @@ function v2dispatch($db,$in,$act){
   EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked
    FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id WHERE a.user_id=?
    AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
- out(['tasks'=>array_values(array_filter($tasks,fn($t)=>in_array(v2role($db,$t['project_id'],$u),['admin','member'],true)))]);
+ $groups=[];foreach($tasks as $task)if(in_array(v2role($db,$task['project_id'],$u),['admin','member'],true))$groups[$task['project_id']][]=$task;
+ $visible=[];foreach($groups as $project=>$group){$workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){$task['workflow']=$workflow;$visible[]=$task;}}
+ out(['tasks'=>$visible]);
  case 'v2_dependency':
  case 'v2_remove_dependency':
  $id=(int)($in['task_id']??0);$pre=(int)($in['prerequisite_id']??0);
@@ -478,12 +481,15 @@ function v2dispatch($db,$in,$act){
   if(pgHasChildren($db,$t,$id))out(['error'=>'derived_progress'],409);
  if($status!=='todo'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.prerequisite_id WHERE d.task_id=? AND t.status<>'done' LIMIT 1",[$id])->fetchColumn()){$db->rollBack();out(['error'=>'blocked'],409);}
  if($status!=='done'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.task_id WHERE d.prerequisite_id=? AND t.status<>'todo' LIMIT 1",[$id])->fetchColumn())out(['error'=>'blocked'],409);
+ if(array_key_exists('custom_status_id',$in)){pgProjectOnly($db,$t);tusValidateProjectChoice($db,$t,$in['custom_status_id'],$status);}
  $changed=v2query($db,'UPDATE project_tasks SET status=? WHERE id=? AND status<>?',[$status,$id,$status])->rowCount();
  if($changed&&$status==='done'){
   v2query($db,'INSERT INTO task_completions(task_id,completed_at) VALUES(?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE completed_at=VALUES(completed_at)',[$id]);
   v2notifyReady($db,'EXISTS (SELECT 1 FROM task_dependencies d WHERE d.task_id=t.id AND d.prerequisite_id=?)',$id);
  }elseif($changed)v2query($db,'DELETE FROM task_completions WHERE task_id=?',[$id]);
-  if($changed){pgLegacyStatus($db,$t,$id,$status);v2touchProject($db,$t);}
+  if($changed)pgLegacyStatus($db,$t,$id,$status);
+  if(array_key_exists('custom_status_id',$in))tusSetTaskLabel($db,$t,$id,$in['custom_status_id']);
+  if($changed||array_key_exists('custom_status_id',$in))v2touchProject($db,$t);
  $db->commit();out(['ok'=>true]);
  case 'v2_invite':
  $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn();

@@ -43,7 +43,7 @@
     const appearance=card('ظاهر و نمایش','settings'), themeChoices=e('div','ts-theme-choices');
     const themeButtons=[];
     for(const [value,label,kind] of themes){
-      const b=action('',()=>{ctx.setTheme(value);updateTheme();});
+      const b=action('',async()=>{await ctx.setTheme(value);updateTheme();});
       b.classList.add('ts-theme-choice');b.dataset.themeChoice=value;b.setAttribute('aria-label',label);
       const thumbnail=e('span','ts-theme-thumbnail '+kind),mini=e('span','ts-theme-mini');
       mini.append(e('i'),e('i'),e('i'));thumbnail.append(e('span','ts-theme-sidebar'),mini);

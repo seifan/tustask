@@ -112,7 +112,7 @@ function pill(value,status){const b=E('span','rp-pill',value);b.dataset.status=s
 function nameButton(label,action){return btn(label,action,'rp-name');}
 function taskTable(ctx,items,project=false,limit=8){
   return table(ctx,project?['عنوان وظیفه','پروژه','مهلت','اولویت','وضعیت']:['عنوان وظیفه','دسته‌بندی','تاریخ سررسید','اولویت','وضعیت'],items.map(t=>[
-    nameButton(t.title,()=>project?ctx.openProject(t.project):ctx.openPersonal(t.id)),project?t.project.title:category(t),fmt(due(t)),pill(project?priorityLabels[t.priority]||'عادی':['عادی','متوسط','بالا'][Number(t.pri)||0]||'عادی',project?t.priority:['normal','important','urgent'][Number(t.pri)||0]),pill(statusLabels[t.status]||'نامشخص',t.status)
+    nameButton(t.title,()=>project?ctx.openProject(t.project):ctx.openPersonal(t.id)),project?t.project.title:category(t),fmt(due(t)),pill(project?priorityLabels[t.priority]||'عادی':['عادی','متوسط','بالا'][Number(t.pri)||0]||'عادی',project?t.priority:['normal','important','urgent'][Number(t.pri)||0]),pill(t.custom_status_name||(!project?root.TusTaskPreferences?.item('personal',t.customStatus,t.status)?.name:null)||statusLabels[t.status]||'نامشخص',t.status)
   ]),{limit});
 }
 function columnChart(ctx,title,items,range,drill){
@@ -215,7 +215,7 @@ function mount(ctx){
  function drill(title,items){if(!ctx.active())return;drawer.replaceChildren(append(E('header'),E('h3','',title+' · '+fa(items.length)+' مورد'),btn('بستن',()=>drawer.close())),taskTable(ctx,items,state.tab==='project',30));drawer.showModal();}
  function saveCsv(){
    const project=state.tab==='project';
-   const r=range();const rows=[['گزارش توس‌تسک',project?'پروژه‌ها':'وظایف شخصی'],['از',fmt(r.from),'تا',fmt(r.to?shift(r.to,-1):null)],...lastSummary,[],['عنوان',project?'پروژه':'دسته‌بندی','وضعیت','موعد','اولویت','تاریخ تکمیل'],...lastRows.map(t=>[t.title,project?t.project.title:category(t),statusLabels[t.status],fmt(due(t)),project?priorityLabels[t.priority]:['عادی','متوسط','بالا'][t.pri],fmt(completed(t))])];
+   const r=range();const rows=[['گزارش توس‌تسک',project?'پروژه‌ها':'وظایف شخصی'],['از',fmt(r.from),'تا',fmt(r.to?shift(r.to,-1):null)],...lastSummary,[],['عنوان',project?'پروژه':'دسته‌بندی','وضعیت','موعد','اولویت','تاریخ تکمیل'],...lastRows.map(t=>[t.title,project?t.project.title:category(t),t.custom_status_name||(!project?root.TusTaskPreferences?.item('personal',t.customStatus,t.status)?.name:null)||statusLabels[t.status],fmt(due(t)),project?priorityLabels[t.priority]:['عادی','متوسط','بالا'][t.pri],fmt(completed(t))])];
    const u=URL.createObjectURL(new Blob([csv(rows)],{type:'text/csv;charset=utf-8'}));const a=E('a');a.href=u;a.download='TusTask-'+state.tab+'-report-'+iso(new Date())+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
  }
  function range(){return rangeFor(state.range[state.tab],new Date(),state.from[state.tab],state.to[state.tab]);}

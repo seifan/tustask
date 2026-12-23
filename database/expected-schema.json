@@ -223,5 +223,19 @@
     "user_id",
     "image",
     "updated_at"
+  ],
+  "user_preferences": [
+    "user_id",
+    "body",
+    "revision"
+  ],
+  "project_workflows": [
+    "project_id",
+    "body"
+  ],
+  "project_task_workflow_labels": [
+    "project_id",
+    "task_id",
+    "status_id"
   ]
 }
