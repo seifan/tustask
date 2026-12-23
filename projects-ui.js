@@ -588,12 +588,37 @@ async function teamRequest(action,data) {
     throw Error('ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
   }
 }
+const demoPortraitUsers = Object.freeze(["demotus", "arash_net", "nima_sys", "sara_storage", "reza_backup", "mina_ops", "ali_virtual", "narges_qa", "farhad_sec", "leila_soc", "pouya_log", "maryam_noc", "amir_fw", "roya_audit", "hamed_monitor"]);
+function applyDemoUserPortrait(avatar, username) {
+  const index = demoPortraitUsers.indexOf(String(username || '').trim().toLowerCase());
+  if (index < 0) return false;
+  avatar.classList.add('tustask-demo-user-photo');
+  avatar.style.setProperty('--demo-portrait-x', (index % 5)*25+'%');
+  avatar.style.setProperty('--demo-portrait-y', Math.floor(index/5)*50+'%');
+  return true;
+}
+window.TusTaskDemoAvatar = applyDemoUserPortrait;
+function currentDemoPortrait(className) {
+  if (!token || previewMode) return null;
+  const avatar = el('span',{class:className,'aria-hidden':'true'});
+  return applyDemoUserPortrait(avatar,email) ? avatar : null;
+}
+function refreshDemoAccountAvatar() {
+  const account=$('accountOpen');
+  if (!account) return;
+  account.querySelector('.demo-account-avatar')?.remove();
+  const avatar=currentDemoPortrait('demo-account-avatar');
+  account.classList.toggle('has-demo-account-avatar',Boolean(avatar));
+  if (avatar) account.prepend(avatar);
+}
 const teamName=m=>m.username||('کاربر '+fa(m.user_id));
 const teamRoleName=r=>teamRoleLabels[r]||r;
 function teamAvatar(member) {
   const name=teamName(member);
   const tone=Array.from(name).reduce((n,c)=>n+c.codePointAt(0),0)%6;
-  return el('span',{class:'team-avatar','data-tone':tone,title:name,'aria-label':name,text:Array.from(name)[0]?.toUpperCase()||'؟'});
+  const avatar=el('span',{class:'team-avatar','data-tone':tone,title:name,'aria-label':name,text:Array.from(name)[0]?.toUpperCase()||'؟'});
+  applyDemoUserPortrait(avatar,member.username || name);
+  return avatar;
 }
 function teamAvatarStack(members) {
   return el('div',{class:'team-avatars','aria-label':'اعضای تیم'},members.slice(0,4).map(teamAvatar));
@@ -1431,7 +1456,7 @@ function statusControl(task, refresh) {
 function projectPerson(member,name,portrait) {
   const fullName=name(member);
   const avatar=el('span',{class:'project-detail-avatar','aria-hidden':'true',text:Array.from(fullName.trim())[0]||'؟'});
-  if(portrait!=null){
+  if(!applyDemoUserPortrait(avatar,member.username || fullName) && portrait!=null){
     avatar.classList.add('project-demo-portrait');
     avatar.style.setProperty('--portrait-x', (portrait%3)*50+'%');
     avatar.style.setProperty('--portrait-y', Math.floor(portrait/3)*50+'%');
@@ -2084,6 +2109,7 @@ async function showNotifications() {
   }
 }
 function sessionChanged() {
+  refreshDemoAccountAvatar();
   ++dashboardRequest;
   $('dashboard').replaceChildren();
   updateNotificationBadge([]);
@@ -2128,6 +2154,8 @@ $('accountOpen').onclick = () => {
   const profile=el('section',{class:'workspace-section'},[
     node('h3','حساب کاربری'),node('p',email||'پیش‌نمایش')
   ]);
+  const avatar=currentDemoPortrait('demo-profile-avatar');
+  if(avatar) profile.insertBefore(avatar,profile.children[1]||null);
   window.ViraEmailAccount?.(profile);
   const theme = select('پوسته', [['','پیش‌فرض دستگاه'],['dark','تاریک'],['light','روشن']]);
   theme.value = document.documentElement.dataset.theme || '';

@@ -580,3 +580,36 @@ html:root[data-theme=light] {
 @media(max-width:900px) {
   #dashboard .vt-today .vt-today-desktop-only { display:none; }
 }
+
+/* Demo-only synthetic portraits, keyed by the exact seeded login name. */
+.tustask-demo-user-photo {
+  background-image:url("./demo-avatars.webp") !important;
+  background-size:500% 300% !important;
+  background-position:var(--demo-portrait-x) var(--demo-portrait-y) !important;
+  background-repeat:no-repeat !important;
+  color:transparent !important;
+}
+.demo-account-avatar,.demo-profile-avatar,.demo-owner-avatar {
+  display:inline-block; flex:none; border-radius:50%; vertical-align:middle;
+  width:30px; height:30px; background-color:#204653;
+}
+.demo-profile-avatar {width:72px;height:72px;margin:6px 0;}
+.demo-owner-avatar {width:22px;height:22px;}
+.vt-header #accountOpen.has-demo-account-avatar > svg {display:none;}
+.demo-tree-owners {display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.demo-tree-owner {display:inline-flex;align-items:center;gap:4px;max-width:100%;}
+
+/* Desktop header: keep notifications immediately beside the profile on the left. */
+@media (min-width:901px) {
+  #app > .vt-header .vt-header-actions {
+    margin-inline-start:auto;
+    flex:0 0 auto;
+    gap:4px;
+  }
+  #app > .vt-header .vt-header-actions > #notificationsOpen {
+    order:10;
+  }
+  #app > .vt-header > #accountOpen {
+    flex:0 0 auto;
+  }
+}

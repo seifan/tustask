@@ -307,7 +307,23 @@
       for(const [label,value,kind] of columns){
         const cell=make('div','project-tree-cell'+(kind?' project-tree-'+kind:''));
         cell.dataset.label=label;cell.setAttribute('aria-label',label+'، '+value);
-        cell.append(make('span','',value));row.append(cell);
+        const ownerNames=kind==='owner' ? String(value).split('، ').filter(Boolean) : [];
+        const chips=make('span','demo-tree-owners');
+        let hasPhoto=false;
+        for(const name of ownerNames){
+          const chip=make('span','demo-tree-owner');
+          const avatar=make('span','demo-owner-avatar');
+          avatar.setAttribute('aria-hidden','true');
+          chip.title=name;
+          chip.setAttribute('aria-label',name);
+          if(root.TusTaskDemoAvatar?.(avatar,name)){
+            chip.append(avatar);hasPhoto=true;
+          }else{
+            chip.append(make('span','',name));
+          }
+          chips.append(chip);
+        }
+        cell.append(hasPhoto?chips:make('span','',value));row.append(cell);
       }
       row.append(actions);
     }
@@ -374,7 +390,7 @@
       const children=shownSubs.length||shownChecks.length?()=>list([...shownSubs.map(value=>({task:value})),...shownChecks.map(value=>({item:value}))],
         entry=>entry.task?taskRow(entry.task):checkRow(entry.item,task)):null;
       const priority=Object.fromEntries(priorityOptions)[task.priority]||'عادی';
-      const columns=[['مسئولان',ownerText('task',id)||'—'],['وضعیت',blocked?'در انتظار پیش‌نیاز':statusLabel||'—','state'],
+      const columns=[['مسئولان',ownerText('task',id)||'—','owner'],['وضعیت',blocked?'در انتظار پیش‌نیاز':statusLabel||'—','state'],
         ['اولویت',priority,'priority'],['موعد انجام',end?(config.formatDate?config.formatDate(end):end):'—','date']];
       row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';
       return branch(k,task.title,row,children,columns);

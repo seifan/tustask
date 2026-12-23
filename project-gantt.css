@@ -647,3 +647,51 @@
     border-block-end:1px solid var(--vt-border);
   }
 }
+
+/* Demo owner portraits: visual overlay only; the true duration and dependencies retain their geometry. */
+#projectWorkspace .project-gantt-bar.has-gantt-portraits {
+  overflow:visible;
+  z-index:2;
+}
+#projectWorkspace .project-gantt-bar > .gantt-portrait-stack {
+  position:absolute;
+  inset-block-start:50%;
+  inset-inline-start:0;
+  transform:translateY(-50%);
+  display:inline-flex;
+  align-items:center;
+  gap:0;
+  padding:0;
+  background:transparent;
+  border-radius:0;
+  pointer-events:none;
+  direction:rtl;
+}
+#projectWorkspace .project-gantt-bar.gantt-portraits-align-end > .gantt-portrait-stack {
+  inset-inline-start:auto;
+  inset-inline-end:0;
+}
+#projectWorkspace .gantt-portrait-stack .gantt-owner-portrait,
+#projectWorkspace .gantt-portrait-stack .gantt-portrait-more {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  width:24px;
+  height:24px;
+  box-sizing:border-box;
+  border:2px solid var(--vt-surface,#fff);
+  border-radius:50%;
+  padding:0;
+  box-shadow:0 1px 3px #0003;
+}
+#projectWorkspace .gantt-portrait-stack > span + span {margin-inline-start:-6px;}
+#projectWorkspace .gantt-portrait-stack .gantt-portrait-more {
+  background:var(--vt-elev,#edf2f8);
+  color:var(--vt-text,#182440);
+  font-size:10px;
+}
+@media (max-width:900px) {
+  #projectWorkspace .gantt-portrait-stack .gantt-owner-portrait,
+  #projectWorkspace .gantt-portrait-stack .gantt-portrait-more {width:20px;height:20px;}
+}

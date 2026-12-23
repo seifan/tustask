@@ -128,10 +128,11 @@
     section.append(make('h3', '', timeline ? 'زمان‌بندی پروژه' : 'نمودار گانت'));
     const rows = [];
     const names = new Map(members.map(member => [String(member.user_id), member.display_name || member.username]));
-    function assignees(entries, field) {
+    const usernames = new Map(members.map(member => [String(member.user_id), member.username || member.display_name]));
+    function assignees(entries, field, lookup=names) {
       const byId = new Map();
       for (const entry of entries) {
-        const key = String(entry[field]), name = names.get(String(entry.user_id));
+        const key = String(entry[field]), name = lookup.get(String(entry.user_id));
         if (!name) continue;
         if (!byId.has(key)) byId.set(key, []);
         byId.get(key).push(name);
@@ -139,12 +140,15 @@
       return byId;
     }
     const taskOwners = assignees(structure.assignments || [], 'task_id');
+    const taskPhotos = assignees(structure.assignments || [], 'task_id', usernames);
+    const phaseOwners = assignees(structure.phase_assignments || [], 'phase_id');
+    const phasePhotos = assignees(structure.phase_assignments || [], 'phase_id', usernames);
     let groupIndex = 0;
     const nextHue = () => Math.round((215 + groupIndex++ * 137.508) % 360);
     const addTask = (task, depth, hue = nextHue(), visible = true) => {
       const key = 'task:' + task.id;
       const descendants = children.get(String(task.id)) || [];
-      rows.push({id:task.id,key,title:task.title,owners:taskOwners.get(String(task.id)),start:day(task.effective_start),
+      rows.push({id:task.id,key,title:task.title,owners:taskOwners.get(String(task.id)),photos:taskPhotos.get(String(task.id)),start:day(task.effective_start),
         end:day(task.effective_end),progress:task.effective_progress,depth,hue,visible,children:descendants,
         status:task.effective_status,description:task.description,priority:task.priority,
         subtask:task.parent_id!=null});
@@ -162,7 +166,7 @@
       const key = 'phase:' + phase.id;
       const descendants = roots.get(String(phase.id)) || [];
       const status = phase.progress >= 100 ? 'done' : descendants.some(task => task.effective_status !== 'todo') ? 'doing' : 'todo';
-      rows.push({key,title:phase.title,start:day(phase.start_on),end:day(phase.end_on),
+      rows.push({key,title:phase.title,owners:phaseOwners.get(String(phase.id)),photos:phasePhotos.get(String(phase.id)),start:day(phase.start_on),end:day(phase.end_on),
         progress:descendants.length ? phase.progress : null,depth:0,hue:nextHue(),phase:true,visible:true,children:descendants,
         status,description:phase.description});
       for (const task of descendants) addTask(task, 1, undefined, !timeline || timeline.expanded.has(key));
@@ -314,13 +318,27 @@
         bar.style.insetInlineStart = (start - first) / span * 100 + '%';
         bar.style.width = (end - start + 1) / span * 100 + '%';
         bar.style.setProperty('--gantt-progress', progress + '%');
-        bar.title = label;
+        const ownerLabel = row.owners?.length ? '، مسئولان: ' + row.owners.join('، ') : '';
+        bar.title = label + ownerLabel;
         if (timeline) {
           bar.type = 'button';
           bar.addEventListener('click',()=>timeline.details(row));
         } else bar.setAttribute('role', 'img');
-        bar.setAttribute('aria-label', row.title + '، ' + label);
-        if (!timeline) bar.append(make('span', '', numberFormat.format(progress) + '٪'));
+        bar.setAttribute('aria-label', row.title + '، ' + label + ownerLabel);
+        const pictures = make('span','gantt-portrait-stack');
+        pictures.setAttribute('aria-hidden','true');
+        for (const username of new Set(row.photos || [])) {
+          const photo = make('span','gantt-owner-portrait');
+          if (window.TusTaskDemoAvatar?.(photo,username)) pictures.append(photo);
+        }
+        if (pictures.childElementCount) {
+          const total = pictures.childElementCount;
+          while (pictures.childElementCount > 4) pictures.lastElementChild.remove();
+          if (total > 4) pictures.append(make('span','gantt-portrait-more','+'+numberFormat.format(total-4)));
+          bar.classList.add('has-gantt-portraits');
+          if (end >= last - 2) bar.classList.add('gantt-portraits-align-end');
+          bar.append(pictures);
+        } else if (!timeline) bar.append(make('span', '', numberFormat.format(progress) + '٪'));
         if (row.id!=null) bars.set(String(row.id),bar);
         track.append(bar);
       } else {
