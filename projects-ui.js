@@ -123,7 +123,7 @@ function initShell(){
     b.dataset.vtRoute=route;shellNav.append(b);
   }
   const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','tasks','assignedOpen']];
-  for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());if(target==='taskCalendar')b.dataset.vtRoute='calendar';extras.append(b);}
+  for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());b.dataset.vtRoute=target==='taskCalendar'?'calendar':'assigned';extras.append(b);}
   const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
   quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
   const collapse=shellButton('جمع‌کردن نوار','more',()=>{
@@ -397,7 +397,8 @@ function openAssignments() {
   filter = '';
   assignedFilter = true;
   reset('ارجاع‌های من');
-  panel.append($('assignedTasks'));
+  if(desktopProject.matches) mountDesktopAssignments();
+  else panel.append($('assignedTasks'));
   render();
   return refreshAssigned();
 }
@@ -2068,6 +2069,109 @@ async function invites() {
     }));
   }
 }
+let desktopAssignments;
+desktopProject.addEventListener('change',()=>{
+  if(currentShellRoute==='assigned'&&token&&!previewMode&&!panel.hidden)void openAssignments().catch(error=>alert(error.message));
+});
+function mountDesktopAssignments(){
+  const root=el('section',{class:'tt-assign','aria-label':'مدیریت ارجاع‌ها'});
+  const session=token,current=view,active=()=>root.isConnected&&session===token&&current===view&&!panel.hidden;
+  let records=[],direction='received',filter='all',expanded=null,request=0,loaded=false;
+  const stats=el('div',{class:'tt-assign-stats'});
+  const tabs=el('div',{class:'tt-assign-tabs','aria-label':'نوع ارجاع'});
+  const search=el('input',{type:'search',placeholder:'جستجو در عنوان، پروژه یا شخص…','aria-label':'جستجوی ارجاع‌ها'});
+  const status=select('وضعیت',[['all','همهٔ وضعیت‌ها'],['todo','در انتظار اقدام'],['doing','در حال انجام'],['late','عقب‌افتاده'],['done','انجام‌شده']]);
+  const rows=el('div',{class:'tt-assign-rows','aria-live':'polite'});
+  const note=el('p',{class:'tt-assign-note'});
+  const footer=el('p',{class:'tt-assign-footer'});
+  const error=el('div',{class:'tt-assign-error',role:'status'});
+  const list=el('div',{class:'tt-assign-list'},[tabs,el('div',{class:'tt-assign-tools'},[el('label',{},[shellIcon('search'),search]),status]),note,error,rows,footer]);
+  const heading=el('div',{class:'tt-assign-heading'},[
+    el('div',{},[el('h2',{text:'ارجاع‌های من'}),el('p',{text:'مدیریت و پیگیری وظایف ارجاع‌شده'})]),
+    shellButton('ارجاع جدید','plus',()=>void projectHome().catch(e=>alert(e.message)),'tt-assign-add')
+  ]);
+  heading.lastChild.title='انتخاب پروژه و ارجاع از جزئیات وظیفه';
+  heading.lastChild.setAttribute('aria-label','ارجاع جدید؛ انتخاب پروژه');
+  panel.replaceChildren(root);root.append(heading,stats,list);
+  function late(t){return t.status!=='done'&&Boolean(t.due_at)&&localTime(t.due_at)<Date.now()}
+  function matches(t,f){return f==='all'||(f==='late'?late(t):t.status===f)}
+  function setFilter(f){filter=f;status.value=f;expanded=null;draw()}
+  const tabsSpec=[['received','دریافتی‌ها'],['sent','ارسالی‌ها'],['all','همه ارجاع‌ها']];
+  const specs=[['all','همه ارجاع‌ها','tasks','blue'],['todo','در انتظار اقدام','calendar','amber'],['late','عقب‌افتاده','calendar','red'],['done','انجام‌شده','tasks','green']];
+  function textFor(t){return t.custom_status_name||statusNames[t.status]||'—'}
+  function dateLabel(value){if(!value)return 'بدون مهلت';try{return projectDateLabel(value)}catch{return '—'}}
+  function person(t){return t.direction==='received'?t.creator_name:t.recipient_name}
+  async function openProject(t){
+    const {projects}=await call('projects');if(!active())return;
+    const project=projects.find(p=>String(p.id)===String(t.project_id));
+    if(!project)throw Error('پروژه در دسترس نیست.');
+    await showProject(project,0,null,t.id);
+  }
+  function draw(){
+    if(!loaded)return;
+    const focusKey=document.activeElement?.getAttribute?.('data-assign-focus');
+    const oldChoice=root.querySelector?.('.tt-assign-detail select');
+    const draft=oldChoice&&oldChoice.value!==oldChoice.getAttribute('data-source-value')?
+      {value:oldChoice.value,source:oldChoice.getAttribute('data-source-value'),row:oldChoice.getAttribute('data-assign-focus')}:null;
+    stats.replaceChildren(...specs.map(([f,label,icon,tone])=>{
+      const b=el('button',{type:'button',class:'tt-assign-stat','data-tone':tone,'data-assign-focus':'stat:'+f,'aria-pressed':String(direction==='all'&&filter===f),onclick:()=>{direction='all';setFilter(f)}},[
+        el('span',{class:'tt-assign-symbol'},[shellIcon(icon)]),el('b',{text:fa(records.filter(t=>matches(t,f)).length)}),el('small',{text:label})]);return b;
+    }));
+    tabs.replaceChildren(...tabsSpec.map(([d,label])=>el('button',{type:'button','data-assign-focus':'tab:'+d,'aria-pressed':String(direction===d),onclick:()=>{direction=d;setFilter('all')}},[document.createTextNode(label),el('span',{text:fa(records.filter(t=>d==='all'||t.direction===d).length)})])));
+    note.textContent=direction==='sent'?'وظایف ایجادشده توسط شما که به دیگران واگذار شده‌اند.':direction==='received'?'نام ایجادکنندهٔ وظیفه نمایش داده می‌شود.':'ارسالی‌ها بر اساس ایجادکنندهٔ وظیفه مشخص می‌شوند.';
+    const term=key(search.value.trim());
+    const filtered=records.filter(t=>(direction==='all'||t.direction===direction)&&matches(t,filter)&&(!term||key([t.title,t.project_title,person(t),textFor(t)].join(' ')).includes(term)));
+    const columns=el('div',{class:'tt-assign-columns'},['عنوان وظیفه / پروژه',direction==='sent'?'گیرنده':direction==='received'?'ایجادکننده':'شخص مرتبط','سررسید','وضعیت',''].map(text=>node('span',text)));
+    rows.replaceChildren(columns);
+    for(const t of filtered){
+      const id=t.direction+':'+t.id+':'+(t.recipient_id||'');
+      const name=person(t)||'نامشخص';
+      const badge=el('span',{class:'tt-assign-badge','data-status':t.status,text:textFor(t)});
+      const date=el('span',{class:'tt-assign-date','data-late':String(late(t))},[node('span',dateLabel(t.due_at)),...(late(t)?[node('small','عقب‌افتاده')]:[])]);
+      const action=el('button',{type:'button',class:'tt-assign-row','data-assign-focus':'row:'+id,'aria-expanded':String(expanded===id),onclick:()=>{expanded=expanded===id?null:id;draw();}},[
+        el('span',{class:'tt-assign-copy'},[node('strong',t.title),node('small',t.project_title)]),
+        el('span',{class:'tt-assign-person'},[el('span',{class:'tt-assign-avatar','aria-hidden':'true',text:Array.from(name.trim())[0]||'؟'}),el('span',{},[node('span',name),...(direction==='all'?[node('small',t.direction==='sent'?'گیرنده':'ایجادکننده')]:[])])]),
+        date,badge,el('span',{class:'tt-assign-chevron','aria-hidden':'true',text:expanded===id?'⌄':'‹'})
+      ]);
+      rows.append(action);
+      if(expanded===id){
+        const projectLink=button('مشاهده در پروژه',()=>openProject(t));
+        projectLink.setAttribute('data-assign-focus','project:'+id);
+        const controls=t.direction==='received'?statusControl(t,refreshAssigned):null;
+        const choice=controls?.querySelector?.('select');
+        if(choice){
+          choice.setAttribute('data-assign-focus','status:'+id);
+          choice.setAttribute('data-source-value',choice.value);
+          if(draft?.row==='status:'+id&&draft.source===choice.value&&Array.from(choice.options).some(option=>option.value===draft.value))choice.value=draft.value;
+          controls.querySelector('button')?.setAttribute('data-assign-focus','save:'+id);
+        }
+        const detail=el('div',{class:'tt-assign-detail'},[
+          el('div',{class:'tt-assign-detail-copy'},[node('strong',t.title),node('p',t.description||'توضیحی ثبت نشده است.'),node('p',t.assigned_at?'زمان پذیرش ارجاع: '+new Date(Number(t.assigned_at)*1000).toLocaleString('fa-IR'):'زمان پذیرش ارجاع ثبت نشده است.')]),
+          el('div',{class:'tt-assign-detail-actions'},[projectLink,...(controls?[controls]:[])])
+        ]);
+        rows.append(detail);
+      }
+    }
+    if(!filtered.length)rows.append(el('p',{class:'tt-assign-empty',text:'ارجاعی برای نمایش وجود ندارد.'}));
+    footer.textContent=fa(filtered.length)+' ارجاع';
+    if(focusKey&&root.querySelectorAll)Array.from(root.querySelectorAll('[data-assign-focus]')).find(e=>e.getAttribute('data-assign-focus')===focusKey)?.focus({preventScroll:true});
+  }
+  search.addEventListener('input',()=>{expanded=null;draw()});
+  status.addEventListener('change',()=>setFilter(status.value));
+  desktopAssignments={root,refresh:async()=>{
+    const version=++request;if(!active())return;
+    if(!loaded){error.textContent='در حال دریافت ارجاع‌ها…';rows.setAttribute('aria-busy','true')}
+    try{
+      const data=await call('assignment_overview');
+      if(!active()||version!==request)return;
+      records=[...(data.received||[]).map(t=>({...t,direction:'received'})),...(data.sent||[]).map(t=>({...t,direction:'sent'}))];
+      records.sort((a,b)=>Number(b.assigned_at||0)-Number(a.assigned_at||0)||Number(b.id)-Number(a.id));
+      loaded=true;error.replaceChildren();draw();
+    }catch{
+      if(active()&&version===request)error.replaceChildren(node('p','دریافت اطلاعات ارجاع‌ها ممکن نشد.'),button('تلاش دوباره',()=>desktopAssignments.refresh()));
+    }finally{if(active()&&version===request)rows.removeAttribute('aria-busy')}
+  }};
+}
 let assignedRequest = 0;
 async function refreshAssigned() {
   const request = ++assignedRequest;
@@ -2080,6 +2184,7 @@ async function refreshAssigned() {
     $('assignedTasks').hidden = true;
     return;
   }
+  const desktopRefresh=desktopAssignments?.root.isConnected?desktopAssignments.refresh():Promise.resolve();
   try {
     const {tasks} = await call('my_tasks');
     if (request !== assignedRequest) return;
@@ -2095,7 +2200,7 @@ async function refreshAssigned() {
     }
   } catch {
     if (request === assignedRequest) list.replaceChildren(node('p', 'دریافت وظایف ارجاعی ممکن نشد.'), button('تلاش دوباره', refreshAssigned));
-  }
+  } finally {await desktopRefresh;}
 }
 launch.onclick = openWorkspace('پروژه‌ها', () => linkToken() ? invites() : home());
 async function showNotifications() {

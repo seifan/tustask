@@ -437,6 +437,36 @@ function v2dispatch($db,$in,$act){
  $groups=[];foreach($tasks as $task)if(in_array(v2role($db,$task['project_id'],$u),['admin','member'],true))$groups[$task['project_id']][]=$task;
  $visible=[];foreach($groups as $project=>$group){$workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){$task['workflow']=$workflow;$visible[]=$task;}}
  out(['tasks'=>$visible]);
+ case 'v2_assignment_overview':
+ // Read-only desktop overview. Historic rows identify the creator, not an unrecorded assigning actor.
+ $incoming=v2query($db,"SELECT t.*,p.title AS project_title,COALESCE(f.username,CONCAT('کاربر ',t.creator_id)) AS creator_name,
+  UNIX_TIMESTAMP(stamp.accepted_at) AS assigned_at,
+  EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked
+  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id
+  LEFT JOIN user_profiles f ON f.user_id=t.creator_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=t.id AND stamp.user_id=a.user_id
+  WHERE a.user_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
+ $outgoing=v2query($db,"SELECT t.*,p.title AS project_title,a.user_id AS recipient_id,
+  COALESCE(f.username,CONCAT('کاربر ',a.user_id)) AS recipient_name,UNIX_TIMESTAMP(stamp.accepted_at) AS assigned_at
+  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id
+  LEFT JOIN user_profiles f ON f.user_id=a.user_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=t.id AND stamp.user_id=a.user_id
+  WHERE t.creator_id=? AND a.user_id<>? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u,$u])->fetchAll(PDO::FETCH_ASSOC);
+ $result=['received'=>[],'sent'=>[]];$visibility=[];$workflows=[];
+ foreach(['received'=>$incoming,'sent'=>$outgoing] as $direction=>$rows){
+  $groups=[];
+  foreach($rows as $task){
+   $project=$task['project_id'];
+   if(!array_key_exists($project,$visibility))$visibility[$project]=in_array(v2role($db,$project,$u),['admin','member'],true);
+   if(!$visibility[$project])continue;
+   if($direction==='sent'&&!in_array(v2role($db,$project,(int)$task['recipient_id']),['admin','member'],true))continue;
+   $groups[$project][]=$task;
+  }
+  foreach($groups as $project=>$group){
+   if(!array_key_exists($project,$workflows))$workflows[$project]=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);
+   $workflow=$workflows[$project];
+   foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){$task['workflow']=$workflow;$result[$direction][]=$task;}
+  }
+ }
+ out($result);
  case 'v2_dependency':
  case 'v2_remove_dependency':
  $id=(int)($in['task_id']??0);$pre=(int)($in['prerequisite_id']??0);

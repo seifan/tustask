@@ -83,6 +83,14 @@ await project('assign', owner, {...scope, task_id: foreignTask, assignee_id: 2},
 await project('dependency', owner, dependency);
 await project('dependency', owner, {...dependency, prerequisite_id: parallel});
 assert.equal(Number((await project('my_tasks', member)).tasks.find(item => item.id === task_id).blocked), 1);
+const receivedOverview=await project('assignment_overview',member);
+assert.equal(Number(receivedOverview.received.find(item=>item.id===task_id).blocked),1);
+assert.ok(receivedOverview.received.find(item=>item.id===task_id).creator_name);
+const sentOverview=await project('assignment_overview',owner);
+assert.equal(Number(sentOverview.sent.find(item=>item.id===task_id).recipient_id),2);
+assert.ok(sentOverview.sent.find(item=>item.id===task_id).recipient_name);
+assert.deepEqual(await project('assignment_overview',viewer),{received:[],sent:[]});
+assert.deepEqual(await project('assignment_overview',outsider),{received:[],sent:[]});
 await project('dependency', owner, {...scope, task_id: prerequisite, prerequisite_id: task_id}, 409);
 await project('status', outsider, {...task, status: 'done'}, 403);
 await project('status', viewer, {...task, status: 'done'}, 403);
@@ -108,6 +116,8 @@ await project('member_access', member, {...scope, user_id: 3, role: 'member'}, 4
 await project('member_access', owner, {...scope, user_id: 1, role: 'remove'}, 403);
 await project('member_access', owner, {...scope, user_id: 2, role: 'viewer'});
 assert.ok(!(await project('my_tasks', member)).tasks.some(item => item.id === task_id));
+assert.ok(!(await project('assignment_overview',member)).received.some(item=>item.id===task_id));
+assert.ok(!(await project('assignment_overview',owner)).sent.some(item=>item.id===task_id));
 await project('status', member, {...task, status: 'todo'}, 403);
 await project('member_access', owner, {...scope, user_id: 2, role: 'remove'});
 await project('tasks', member, scope, 403);
