@@ -4,7 +4,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $options=getopt('', ['username:', 'apply']);
 $username=strtolower(trim($options['username']??''));
 if(!preg_match('/^[a-z0-9_]{3,32}$/D',$username)) {
-    fwrite(STDERR, "Usage: php tools/set-workspace-owner.php --username=example_owner [--apply]\n"); exit(2);
+    fwrite(STDERR, "Usage: php tools/set-workspace-owner.php --username=viraadmin [--apply]\n"); exit(2);
 }
 require __DIR__.'/../config.php';
 require_once __DIR__.'/../lib/database.php';

@@ -1,6 +1,6 @@
 {
-  "name": "ViraTask",
-  "short_name": "ViraTask",
+  "name": "TusTask",
+  "short_name": "TusTask",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./index.html",

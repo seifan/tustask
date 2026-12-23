@@ -34,7 +34,7 @@ function focusDispatch($db, $in, $act) {
         if (!is_int($project) || !is_int($task) || $project < 1 || $task < 1)
             out(['error'=>'invalid_focus'], 400);
         if (!v2role($db, $project, $user) ||
-            !v2query($db, 'SELECT 1 FROM project_tasks WHERE id=? AND project_id=?', [$task,$project])->fetchColumn())
+            !v2activeTask($db,$project,$task))
             out(['error'=>'forbidden'], 403);
     }
     v2query($db, 'INSERT INTO focus_sessions(user_id,session_id,phase,started_at,ended_at,duration_seconds,context_kind,personal_task_id,project_id,task_id) VALUES(?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE session_id=VALUES(session_id)',

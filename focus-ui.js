@@ -83,10 +83,10 @@
     const options={body:labels[phase]+' پایان یافت.',icon:'icons/icon-192.png',tag:'viratask-focus'};
     if(navigator.serviceWorker) {
       navigator.serviceWorker.getRegistration().then(reg=>{
-        if(reg?.active)return reg.showNotification('ViraTask',options);
-        new Notification('ViraTask',options);
+        if(reg?.active)return reg.showNotification('TusTask',options);
+        new Notification('TusTask',options);
       }).catch(()=>{});
-    } else {try {new Notification('ViraTask',options);} catch {}}
+    } else {try {new Notification('TusTask',options);} catch {}}
   }
   function dashboardRefresh() {window.ViraDashboardRefresh?.();}
   function dispatch(action, fromTick=false) {
