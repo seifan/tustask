@@ -1,9 +1,9 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-tustask-demo-bundle-41';
+var CACHE = 'my-tasks-v2-tustask-demo-reports-42';
 var FILES = ['./', './index.html', './ui-v2.css', './project-gantt.css', './project-gantt.js', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 FILES.push('./project-drag.js','./project-tree.js','./project-tree.css','./project-draft.js','./project-draft.css');
 FILES.push('./icons/tustask-wordmark.svg','./icons/tustask-wordmark-on-dark.svg','./icons/tustask-icon.svg');
-FILES.push('./email-auth.js','./email-auth.css','./demo-avatars.webp');
+FILES.push('./email-auth.js','./email-auth.css','./demo-avatars.webp','./reports-ui.js','./reports-ui.css');
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {

@@ -1,8 +1,26 @@
 <?php
 // Called only through api.php. Sessions belong to the authenticated user.
 function focusDispatch($db, $in, $act) {
-    if ($act !== 'focus_record' && $act !== 'focus_list') return;
+    if ($act !== 'focus_record' && $act !== 'focus_list' && $act !== 'focus_report') return;
     $user = auth($db, $in);
+    if ($act === 'focus_report') {
+        // Only this user's completed personal/free focus sessions, bounded by the chosen time range.
+        $from = $in['from'] ?? null;
+        $to = $in['to'] ?? null;
+        foreach ([$from,$to] as $value) {
+            if ($value !== null && (!is_int($value) || $value < 0 || $value > 4102444800000))
+                out(['error'=>'invalid_focus_range'],400);
+        }
+        if ($from !== null && $to !== null && $from >= $to) out(['error'=>'invalid_focus_range'],400);
+        $where = "user_id=? AND phase='focus' AND context_kind IN ('personal','free')";
+        $params = [$user];
+        if ($from !== null) { $where .= ' AND ended_at>=?'; $params[]=$from; }
+        if ($to !== null) { $where .= ' AND ended_at<?'; $params[]=$to; }
+        $rows = v2query($db, "SELECT session_id,phase,ended_at,duration_seconds,context_kind FROM focus_sessions WHERE $where ORDER BY ended_at DESC LIMIT 5001", $params)->fetchAll(PDO::FETCH_ASSOC);
+        $truncated=count($rows)>5000;
+        if ($truncated) array_pop($rows);
+        out(['sessions'=>$rows,'truncated'=>$truncated]);
+    }
     if ($act === 'focus_list') {
         $rows = v2query($db, 'SELECT session_id,phase,started_at,ended_at,duration_seconds,context_kind,personal_task_id,project_id,task_id FROM focus_sessions WHERE user_id=? ORDER BY ended_at DESC LIMIT 100', [$user])->fetchAll(PDO::FETCH_ASSOC);
         out(['sessions'=>$rows]);

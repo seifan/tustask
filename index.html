@@ -494,6 +494,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 }
 </style>
 <link rel="stylesheet" href="ui-v2.css">
+<link rel="stylesheet" href="reports-ui.css">
 <link rel="stylesheet" href="project-gantt.css">
  <link rel="stylesheet" href="project-tree.css">
  <link rel="stylesheet" href="project-draft.css">
@@ -793,7 +794,7 @@ function pull(){
       d=norm(d);
       var changed=JSON.stringify(d)!==JSON.stringify(tasks)||JSON.stringify(categoryList)!==beforeCats;
       if(!dirty&&changed){
-        tasks=d;render();
+        tasks=d;render();window.ViraReportsRefresh?.();
       }
       persistSync();
     }
@@ -855,7 +856,7 @@ function setTaskStatus(t,s){
   var anchor=t.repeatAnchor||jalaliParts(origin).day;
   var next=nextOccurrence(origin,t.repeat,anchor);
   var slot=localISO(next)+'T'+String(next.getHours()).padStart(2,'0')+':'+String(next.getMinutes()).padStart(2,'0');
-  var child={...t,id:id,status:'todo',occurrenceAt:slot,repeatAnchor:anchor,repeatSeries:series,repeatNumber:number,
+  var child={...t,id:id,createdAt:new Date().toISOString(),status:'todo',occurrenceAt:slot,repeatAnchor:anchor,repeatSeries:series,repeatNumber:number,
     reminderAt:t.reminderAt?slot:'',steps:t.steps.map(function(step){return {...step,done:false}})};
   delete child.completedAt;delete child.nextCreated;delete child.remindedAt;delete child.reminderUtc;
   t.nextCreated=true;
@@ -1166,7 +1167,7 @@ function create(){
   var v=newT.trim();if(!v)return;
   var c=newC.trim();
   if(c)c=addCategory(c);
-  var t={id:uid(),title:v,cat:c,pri:newPri,status:'todo',steps:newSteps.map(function(s){return {id:s.id||uid(),text:s.text,done:!!s.done}}),reminderAt:newReminderAt||'',description:newNote.trim(),repeat:newRepeat};
+  var t={id:uid(),createdAt:new Date().toISOString(),title:v,cat:c,pri:newPri,status:'todo',steps:newSteps.map(function(s){return {id:s.id||uid(),text:s.text,done:!!s.done}}),reminderAt:newReminderAt||'',description:newNote.trim(),repeat:newRepeat};
   tasks.unshift(t);
   newT='';newPri=0;newReminderAt='';newSteps=[];newNote='';newRepeat='';adding=false;openId=null;
   if(t.reminderAt)scheduleReminder(t);
@@ -1495,6 +1496,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <script src="project-drag.js"></script>
 <script src="project-tree.js"></script>
 <script src="project-draft.js"></script>
+<script src="reports-ui.js"></script>
 <script src="projects-ui.js"></script>
 <script src="support-ui.js"></script>
 <script src="focus-core.js"></script>

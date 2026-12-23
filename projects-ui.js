@@ -530,41 +530,15 @@ async function taskCalendar() {
   draw();
 }
 async function overview() {
-  const current=reset('گزارش‌ها');
-  const {items,unavailable}=await taskIndex();
-  if(current!==view)return;
-  const warning=indexWarning(unavailable);if(warning)panel.append(warning);
-  const now=new Date(),start=dayOffset(now,-((now.getDay()+1)%7)),next=dayOffset(start,7),end=dayOffset(next,7);
-  const completed=items.filter(task=>{
-    const stamp=task.completedAt||(task.completed_at ? task.completed_at.replace(' ','T')+'Z' : '');
-    const timestamp=+new Date(stamp);
-    return task.status==='done'&&timestamp>=+start&&timestamp<+next;
-  }).length;
-  const overdue=items.filter(task=>task.status!=='done'&&localTime(task.due_at)<+now).length;
-  const upcoming=items.filter(task=>{
-    const timestamp=localTime(task.due_at);
-    return task.status!=='done'&&timestamp>=+next&&timestamp<+end;
-  }).length;
-  panel.append(node('p','نمای کلی عملکرد وظایف در هفتهٔ جاری'));
-  panel.append(workspaceStats([['تکمیل‌شده این هفته',completed],['عقب‌افتاده',overdue],['موعد هفتهٔ آینده',upcoming]]));
-  const days=Array.from({length:7},(_,i)=>{
-    const day=dayOffset(start,i), key=localISO(day);
-    const count=items.filter(task=>{
-      if(task.status!=='done')return false;
-      const stamp=stampDate(task.completedAt||(task.completed_at?task.completed_at.replace(' ','T')+'Z':''));
-      return stamp&&localISO(stamp)===key;
-    }).length;
-    return {day,count};
+  const current=reset('گزارش‌ها'), session=token, account=email;
+  window.TusTaskReports.mount({
+    panel, icon:shellIcon, call, api, personal:()=>tasks.slice(),
+    active:()=>current===view && token===session && email===account && !$('app').hidden,
+    signedIn:()=>Boolean(token&&!previewMode),
+    avatar:applyDemoUserPortrait,
+    openPersonal:id=>{assignedFilter=false;filter='';focus='all';showPersonal();openId=id;render();},
+    openProject:project=>void showProject(project).catch(error=>alert(error.message))
   });
-  const max=Math.max(1,...days.map(d=>d.count));
-  const chart=el('div',{class:'vt-week-chart',role:'list','aria-label':'تکمیل وظایف در روزهای هفته'});
-  for(const d of days){
-    const bar=el('i');bar.style.setProperty('--pct',Math.max(2,d.count/max*90)+'%');
-    chart.append(el('div',{class:'vt-week-day',role:'listitem','aria-label':d.day.toLocaleDateString('fa-IR',{weekday:'long'})+'، '+fa(d.count)},[
-      bar,el('span',{text:d.day.toLocaleDateString('fa-IR',{weekday:'short'})})
-    ]));
-  }
-  panel.append(el('section',{class:'workspace-section'},[node('h3','عملکرد هفتگی'),chart]));
 }
 function workspaceStats(values){
   return el('div',{class:'workspace-stats'},values.map(([label,value])=>
