@@ -8,7 +8,7 @@ const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
 const workspaceNames = {project: 'پروژه‌ها', team: 'مدیریت تیم', workflow: 'فرایندها'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
-const messages = {derived_progress: 'وضعیت این وظیفه از زیروظایف و چک‌لیست محاسبه می‌شود', blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.',already_invited:'برای این کاربر دعوت‌نامهٔ فعالی وجود دارد.',invite_role:'دعوت فقط با نقش سرپرست، عضو یا مشاهده‌گر ممکن است؛ پس از پیوستن می‌توانید نقش را تغییر دهید.',manager_invite:'مدیر تیم جدید باید خودتان باشید؛ پس از پیوستن اعضا می‌توانید مدیریت را منتقل کنید.'};
+const messages = {derived_progress: 'وضعیت این وظیفه از زیروظایف و چک‌لیست محاسبه می‌شود', blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.',inherited_access:'دسترسی این عضو از تیم او می‌آید. آن را در مدیریت تیم تغییر دهید.',archived:'پروژه بایگانی شده است و تغییر نمی‌کند.',already_invited:'برای این کاربر دعوت‌نامهٔ فعالی وجود دارد.',invite_role:'دعوت فقط با نقش سرپرست، عضو یا مشاهده‌گر ممکن است؛ پس از پیوستن می‌توانید نقش را تغییر دهید.',manager_invite:'مدیر تیم جدید باید خودتان باشید؛ پس از پیوستن اعضا می‌توانید مدیریت را منتقل کنید.'};
 const url = new URL(location.href);
 if (url.searchParams.has('invite')) {
   url.hash = new URLSearchParams({invite: url.searchParams.get('invite')});
@@ -1550,6 +1550,7 @@ function projectStageTable(table,members,name,addStage) {
     return table.querySelector(selector);
   };
 }
+let membersNotice=null;
 async function showProject(project, initialTab=0, treeState=null, focusTaskId=null) {
   const current = reset(project.title);
   const isProject = project.kind === 'project';
@@ -1610,7 +1611,8 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
   const attachments=el('div',{class:'project-detail-attachments'});
   const actionButton = isProject ? projectButton : button;
   const back=actionButton('بازگشت به '+workspaceNames[project.kind],()=>home(project.kind));
-  if(isProject&&admin)navigation.append(projectButton('اعضا و دسترسی',()=>manage(project,members,name)));
+  let openMembers;
+  if(isProject&&admin)navigation.append(projectButton('اعضا و دسترسی',()=>{menu.open=false;openMembers();}));
   if(!isProject)panel.append(back);
   if(!isProject&&project.due_at)panel.append(node('p','مهلت: '+fa(project.due_at.slice(0,10))));
   if(isProject&&project.attachment_name)attachments.append(projectButton('دریافت پیوست · '+project.attachment_name,()=>downloadProjectFile(project_id)));
@@ -1756,9 +1758,31 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     const ganttHost=el('div',{class:'project-gantt-host'});
     overview.append(ganttHost);
     if(!attachments.childElementCount)attachments.append(node('p','پیوستی ثبت نشده است.'));
-    const memberList=el('ul',{class:'project-detail-members'},members.map(member=>el('li',{},[
-      person(member),node('span',roles[member.role]||'')
-    ])));
+    const memberChange=async(action,data,notice)=>{
+      const result=await activityCall('v2_'+action,data);
+      membersNotice={project_id,text:notice};
+      void Promise.all([showProject(project,3),refreshAssigned()]).catch(error=>alert(error.message));
+      return result;
+    };
+    const memberTab=window.TusTaskMembers.create({
+      el,fa,members,name,roles,statusNames,canManage:admin,dateLabel:projectDateLabel,dialog:projectDialog,
+      currentUserId:project.current_user_id,notice:membersNotice?.project_id===project_id?membersNotice.text:'',
+      tasks:tasks.map(task=>{
+        const item=structureTasks.get(String(task.id));
+        return {id:task.id,title:task.title,milestone:Boolean(Number(item?.is_milestone??task.is_milestone)),
+          status:item?.effective_status||task.status,label:item?.custom_status_name||task.custom_status_name,
+          due:item?.effective_end||task.due_at,completedAt:task.completed_at};
+      }),
+      assignments,avatar:member=>person(member).firstChild,
+      avatarSource:value=>window.TusTaskProfileAvatar.source(value),
+      avatars:async user_ids=>(await activityCall('project_activity_avatars',{user_ids})).avatars,
+      invitations:async()=>(await activityCall('v2_project_invitations')).invitations,
+      invite:data=>activityCall('v2_invite',data),
+      revoke:invitation_id=>activityCall('v2_revoke',{invitation_id}),
+      changeRole:(user_id,role,notice)=>memberChange('member_access',{user_id,role},notice),
+      remove:(user_id,notice)=>memberChange('member_access',{user_id,role:'remove'},notice)
+    });
+    membersNotice=null;
     const activity=window.TusTaskActivity.create({
       el,fa,dateLabel:projectDateLabel,demoAvatar:applyDemoUserPortrait,
       avatarSource:value=>window.TusTaskProfileAvatar.source(value),
@@ -1768,7 +1792,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     async function activityCall(action,data) {
       const session=token,result=await api(action,{project_id,...data});
       if(token!==session)throw Error('نشست کاربری تغییر کرد');
-      if(!result.ok)throw Error(messages[result.j.error]||'دریافت فعالیت‌ها ممکن نشد.');
+      if(!result.ok)throw Object.assign(Error(messages[result.j.error]||(action.startsWith('v2_')?'عملیات انجام نشد. دوباره تلاش کنید.':'دریافت فعالیت‌ها ممکن نشد.')),{code:result.j.error});
       return result.j;
     }
     const stages=el('div',{class:'project-detail-stages'});
@@ -1776,7 +1800,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     const timeline=el('section',{class:'project-timeline-pane'});
     overview.append(timeline);
     const phasePane=el('section',{class:'project-structure-pane'});
-    const panes=[stages,overview,attachments,memberList,activity.element,
+    const panes=[stages,overview,attachments,memberTab.element,activity.element,
       null,phasePane];
     const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها',null,'ساختار پروژه'].map((label,index)=>
       label && shellButton(label,['tasks','reports','projects','team','activity',null,'projects'][index],()=>activate(index))
@@ -1804,6 +1828,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
         if(pane) pane.hidden=i!==index;
         tabButtons[i]?.setAttribute('aria-pressed',String(i===index));
       });
+      if(index===3)memberTab.load();
       if(index===4)activity.load(previousTab!==4);
       const gantt=window.ViraProjectGantt;
       if(index===1&&!desktop&&!ganttHost.firstChild){
@@ -1847,6 +1872,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
         }
       }
     }
+    openMembers=()=>activate(3);
     openNewStage=async()=>{
       activate(6);
       if(projectTree){await projectTree.load();projectTree.addStage();}
@@ -2043,9 +2069,9 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     else if(revealStage){const task=tasks.find(t=>String(t.id)===String(focusTaskId));const row=revealStage(focusTaskId)|| (task?.parent_id!=null?revealStage(task.parent_id):null);row?.scrollIntoView({block:'center'});row?.querySelector('button,input,summary')?.focus();}
   }
 }
+// Members of teams and processes. A project uses its own tab, project-members.js.
 async function manage(project, members, name) {
   const current = reset('دعوت و دسترسی اعضا');
-  if (project.kind === 'project') panel.dataset.projectView = 'members';
   const project_id = project.id;
   const {invitations} = await call('project_invitations', {project_id});
   if (current !== view) return;

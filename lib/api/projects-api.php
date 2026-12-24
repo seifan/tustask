@@ -26,6 +26,16 @@ function v2role($db,$p,$u){
  $mask=0;foreach(v2teamProjectMasks($db,$p,$u) as $value)if((int)$value & 1024)$mask|=(int)$value;
  return ((int)$mask & 128)?'member':($direct?:(((int)$mask & 1024)?'viewer':false));
 }
+// What an admin can change about one project member. Access that a team grants is changed in the team.
+function v2memberActions($db,$p,$member,$role,$direct){
+ if($role==='admin')return ['can_change_role'=>false,'can_remove'=>false];
+ $mask=0;foreach(v2teamProjectMasks($db,$p,$member) as $value)if((int)$value & 1024)$mask|=(int)$value;
+ $linked=v2query($db,'SELECT 1 FROM team_projects l JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
+  JOIN team_members m ON m.team_id=l.team_id AND m.user_id=? AND m.active=1
+  JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name
+  WHERE l.project_id=? AND (r.permissions & 1024)<>0 LIMIT 1',[$member,$p])->fetchColumn();
+ return ['can_change_role'=>$direct&&!($mask & 128),'can_remove'=>!$linked];
+}
 function v2admin($db,$p,$u){if(v2role($db,$p,$u)!=='admin')out(['error'=>'forbidden'],403);}
 function v2permissionMask($db,$p,$u){
  if(v2query($db,'SELECT 1 FROM team_settings WHERE team_id=?',[$p])->fetchColumn())return teamMask($db,$p,$u);
@@ -423,12 +433,22 @@ function v2dispatch($db,$in,$act){
  activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_members':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
- $members=v2query($db,'SELECT m.user_id,m.role,f.username FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
+ $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn();
+ $members=v2query($db,'SELECT m.user_id,m.role,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id LEFT JOIN user_avatars v ON v.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
  $seen=array_fill_keys(array_column($members,'user_id'),true);
- foreach(v2query($db,"SELECT m.user_id,f.username FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE (r.permissions & 1024)<>0 AND m.active=1 AND
+ foreach(v2query($db,"SELECT m.user_id,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name LEFT JOIN user_profiles f ON f.user_id=m.user_id LEFT JOIN user_avatars v ON v.user_id=m.user_id WHERE (r.permissions & 1024)<>0 AND m.active=1 AND
   (EXISTS(SELECT 1 FROM team_projects l WHERE l.team_id=m.team_id AND l.project_id=?) OR EXISTS(SELECT 1 FROM team_project_recipients l WHERE l.team_id=m.team_id AND l.user_id=m.user_id AND l.project_id=?))",[$p,$p])->fetchAll(PDO::FETCH_ASSOC) as $member){
   if(isset($seen[$member['user_id']]))continue;
   $member['role']=v2role($db,$p,$member['user_id']);$member['inherited']=true;$members[]=$member;$seen[$member['user_id']]=true;
+ }
+ if(!$isTeam){
+  $isAdmin=v2role($db,$p,$u)==='admin';
+  foreach($members as &$member){
+   // A team can give a direct viewer more access.
+   if($member['role']==='viewer')$member['role']=v2role($db,$p,$member['user_id']);
+   if($isAdmin)$member+=v2memberActions($db,$p,$member['user_id'],$member['role'],empty($member['inherited']));
+  }
+  unset($member);
  }
  out(['members'=>$members]);
  case 'v2_create_task':
@@ -463,8 +483,13 @@ function v2dispatch($db,$in,$act){
    v2query($db,'DELETE a FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id=?',[$p,$member]);
   v2query($db,"UPDATE invitations SET status='revoked' WHERE project_id=? AND recipient_id=? AND status='pending'",[$p,$member]);
  }
- if($role==='remove')v2query($db,'DELETE FROM project_members WHERE project_id=? AND user_id=?',[$p,$member]);
+ if($role==='remove'){
+  v2query($db,'DELETE FROM project_members WHERE project_id=? AND user_id=?',[$p,$member]);
+  v2query($db,'DELETE FROM team_project_recipients WHERE project_id=? AND user_id=?',[$p,$member]);
+ }
  else v2query($db,'UPDATE project_members SET role=? WHERE project_id=? AND user_id=?',[$role,$p,$member]);
+ // A team link can still grant the old access. Undo everything, including the removed assignments.
+ if(v2role($db,$p,$member)!==($role==='remove'?false:$role))out(['error'=>'inherited_access'],409);
   v2touchProject($db,$p);activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_assign':
  $id=(int)($in['task_id']??0);

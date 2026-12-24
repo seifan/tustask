@@ -23,8 +23,8 @@ jobs:
           extensions: pdo_mysql
       - run: php -l api.php && php -l lib/api/projects-api.php && php -l lib/api/support-api.php && php -l lib/api/chat-api.php && php -l lib/api/project-activity-api.php
       - run: php -l tests/router.php
-      - run: node --check assets/js/projects-ui.js && node --check assets/js/support-ui.js && node --check assets/js/chat-ui.js && node --check assets/js/assigned-tasks.js && node --check assets/js/project-activity.js
-      - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs tests/assignments.test.cjs tests/assigned-tasks.test.cjs tests/project-activity.test.cjs tests/chat-state.test.cjs
+      - run: node --check assets/js/projects-ui.js && node --check assets/js/support-ui.js && node --check assets/js/chat-ui.js && node --check assets/js/assigned-tasks.js && node --check assets/js/project-activity.js && node --check assets/js/project-members.js
+      - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs tests/assignments.test.cjs tests/assigned-tasks.test.cjs tests/project-activity.test.cjs tests/project-members.test.cjs tests/chat-state.test.cjs
       - run: php -l lib/api/reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - run: php -l lib/api/focus-api.php && node --check assets/js/focus-ui.js && node --test tests/focus-core.mjs
       - run: node --check assets/js/personal-sync.js && node --test tests/personal-sync.mjs
@@ -51,6 +51,7 @@ jobs:
           node tests/chat-api.mjs
           node tests/projects.mjs
           node tests/project-activity-api.mjs
+          node tests/project-members-api.mjs
           node tests/focus-api.mjs
           node tests/personal-sync-api.mjs
           node tests/team-management-completion.mjs

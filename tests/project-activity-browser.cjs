@@ -64,7 +64,7 @@ for(const width of [1440,390])test('project activity timeline at '+width,async t
  await area.getByRole('button',{name:'تلاش دوباره'}).click();await items.first().waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await tabs.getByRole('button',{name:'اعضا'}).click();
- assert.equal(await area.isVisible(),false);assert.equal(await page.locator('.project-detail-members').isVisible(),true);
+ assert.equal(await area.isVisible(),false);assert.equal(await page.locator('.project-members').isVisible(),true);
  // Reopening the tab shows what happened meanwhile.
  const seen=queries.length;rows.unshift({key:'comment-2',at:now,event:'comment.add',actor_id:1,data:{title:'طرح',body:'کامنت تازه'}});
  await tabs.getByRole('button',{name:'فعالیت‌ها'}).click();await area.getByText('کامنت تازه').waitFor();assert.ok(queries.length>seen);

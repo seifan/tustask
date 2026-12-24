@@ -312,12 +312,15 @@ function activityDispatch($db, $input, $action) {
         if (!isset($input['cursor'])) $page['people'] = activityPeople($db, $project);
         out($page);
     }
-    // Pictures are readable only for people who appear in this project's timeline.
+    // Pictures are readable only for this project's members and people who appear in its timeline.
     $wanted = $input['user_ids'] ?? null;
     if (!is_array($wanted) || count($wanted) > 50) out(['error' => 'invalid_user_ids'], 400);
     $allowed = array_column(activityPeople($db, $project), 'avatar', 'id'); $avatars = [];
     foreach ($wanted as $id) {
-        if (!is_int($id) || !isset($allowed[$id]) || isset($avatars[$id])) continue;
+        if (!is_int($id) || isset($avatars[$id])) continue;
+        if (!array_key_exists($id, $allowed) && v2role($db, $project, $id))
+            $allowed[$id] = (int)v2query($db, 'SELECT UNIX_TIMESTAMP(updated_at) FROM user_avatars WHERE user_id=?', [$id])->fetchColumn() ?: null;
+        if (!isset($allowed[$id])) continue;
         $image = v2query($db, 'SELECT image FROM user_avatars WHERE user_id=?', [$id])->fetchColumn();
         if ($image !== false) $avatars[$id] = ['version' => $allowed[$id], 'image' => base64_encode($image)];
     }
