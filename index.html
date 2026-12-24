@@ -510,14 +510,32 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 </head>
 <body>
 <main id="auth" class="auth" hidden>
-  <section class="login-brand">
-    <h1><img class="brand-logo" src="icons/tustask-wordmark-on-dark.svg" alt="TusTask" width="1364" height="320"></h1>
-    <p>کارها، پروژه‌ها و تیم در یک جا</p>
-    <ul>
-      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>وظایف شخصی و تقویم</li>
-      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>پروژه و همکاری تیمی</li>
-      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>تمرکز با پومودورو</li>
-    </ul>
+  <section class="login-brand" aria-label="معرفی طوس">
+    <div class="login-sky" aria-hidden="true">
+      <span class="login-star"></span><span class="login-star"></span><span class="login-star"></span>
+      <span class="login-star"></span><span class="login-star"></span><span class="login-star"></span>
+      <span class="login-star"></span><span class="login-star"></span><span class="login-star"></span>
+      <svg class="login-constellation" viewBox="0 0 300 290" fill="none" aria-hidden="true">
+        <path d="M22 44 73 78 132 59 176 115 148 173 208 215 270 192" stroke="currentColor" stroke-width=".8"/>
+        <g fill="currentColor"><circle cx="22" cy="44" r="2"/><circle cx="73" cy="78" r="2.5"/><circle cx="132" cy="59" r="2"/><circle cx="176" cy="115" r="2.5"/><circle cx="148" cy="173" r="2"/><circle cx="208" cy="215" r="2.5"/><circle cx="270" cy="192" r="2"/></g>
+      </svg>
+      <div class="login-astrolabe">
+        <svg viewBox="0 0 400 400" fill="none" stroke="currentColor" aria-hidden="true">
+          <circle cx="200" cy="200" r="185" stroke-width="2"/><circle cx="200" cy="200" r="174" stroke-width="1"/>
+          <circle cx="200" cy="200" r="143" stroke-width="1"/><circle cx="200" cy="200" r="108" stroke-width=".8"/>
+          <ellipse cx="200" cy="200" rx="143" ry="70" stroke-width=".8"/>
+          <ellipse cx="200" cy="200" rx="70" ry="143" stroke-width=".8"/>
+          <path d="M200 25v350M25 200h350M76 76l248 248M324 76 76 324" stroke-width=".7"/>
+          <path d="M70 279 321 111M89 118l222 164" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="200" cy="200" r="13" fill="#09203b" stroke-width="2"/>
+          <circle cx="200" cy="200" r="4" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+    </div>
+    <div class="login-brand-copy">
+      <h1 class="login-brand-title">برای هر هدف، مسیری روشن</h1>
+      <p>نام طوس از خواجه نصیرالدین طوسی، ریاضی‌دان، منجم و فیلسوف ایرانی، الهام گرفته است.</p>
+    </div>
   </section>
   <section class="login-form" aria-labelledby="loginTitle">
     <h2 id="loginTitle">ورود به حساب</h2>
