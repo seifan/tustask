@@ -306,7 +306,7 @@ CREATE TABLE `project_tasks` (
   `progress` tinyint UNSIGNED DEFAULT NULL,
   `is_milestone` tinyint(1) NOT NULL DEFAULT '0',
   `auto_assign` tinyint(1) NOT NULL DEFAULT '0'
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
 
@@ -1323,6 +1323,58 @@ ALTER TABLE `workspace_kinds`
 --
 ALTER TABLE `workspace_roles`
   ADD CONSTRAINT `workspace_roles_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
+-- Current main additions; copied verbatim from canonical migrations.
+
+-- Account-owned avatar, independent of the personal-task document.
+CREATE TABLE IF NOT EXISTS user_avatars (
+ user_id INT PRIMARY KEY,
+ image MEDIUMBLOB NOT NULL,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Apply after 006_user_avatars.sql. No canonical status column changes.
+CREATE TABLE IF NOT EXISTS user_preferences (
+ user_id INT PRIMARY KEY,
+ body MEDIUMTEXT NOT NULL,
+ revision INT NOT NULL DEFAULT 1,
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS project_workflows (
+ project_id INT PRIMARY KEY,
+ body MEDIUMTEXT NOT NULL,
+ FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS project_task_workflow_labels (
+ project_id INT NOT NULL,
+ task_id INT NOT NULL,
+ status_id VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ PRIMARY KEY (project_id,task_id),
+ FOREIGN KEY (project_id,task_id) REFERENCES project_tasks(project_id,id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Chat rooms are derived from current memberships; no separate membership grants.
+CREATE TABLE IF NOT EXISTS chat_messages (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ room_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ sender_id INT NOT NULL,
+ body TEXT NOT NULL,
+ client_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY chat_dedupe(sender_id,client_id),
+ KEY chat_room(room_key,id),
+ FOREIGN KEY(sender_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS chat_reads (
+ user_id INT NOT NULL,
+ room_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ last_id BIGINT NOT NULL DEFAULT 0,
+ PRIMARY KEY(user_id,room_key),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

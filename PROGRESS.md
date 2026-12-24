@@ -180,3 +180,7 @@
 ### Integration of main and development
 - Main and development histories merged; latest UI and chat retained, main database/error handling and batched authorization preserved. app.js extracted into assets/js; cache 57. Install and upgrade use migrations 001–009; actual host not modified.
 - Local Node regression and syntax checks passed; pull request CI remains the release gate.
+
+### بسته نصب دمو – همگام با main (۲۴ دسامبر ۲۰۲۶)
+- ساختار دمو با مهاجرت‌های 006، 007 و 009 همگام شد؛ ۵۰ جدول موردنیاز برنامه به‌علاوهٔ سه جدول ایمیل قبلی. داده‌های نمونهٔ اصلی تغییر نکردند. Seed اکنون وجود هر ۵۰ جدول را بررسی می‌کند. راهنمای ارتقای دمو موجود و نصب تازه به‌روز شد.
+- سه آزمون استاتیک تطابق جدول/ستون، مهاجرت‌ها، حفاظت Seed و شمارش داده‌ها موفق بودند. آزمون Import روی MySQL ایزوله به CI اضافه شد؛ اجرای محلی MySQL/MariaDB و استقرار هاست تأیید نشده است.

@@ -30,6 +30,20 @@ jobs:
       - run: php -l lib/api/reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - run: php -l lib/api/focus-api.php && node --check assets/js/focus-ui.js && node --test tests/focus-core.mjs
       - run: node --check assets/js/personal-sync.js && node --test tests/personal-sync.mjs
+      - name: Validate fresh demo schema and sample data
+        env:
+          MYSQL_PWD: test-only
+        run: |
+          node --test tests/demo-schema.test.cjs
+          mysql -h127.0.0.1 -uroot -e 'CREATE DATABASE tustask_ci_demo CHARACTER SET utf8mb4;'
+          mysql -h127.0.0.1 -uroot tustask_ci_demo < demo/TusTask-Demo-Schema.sql
+          mysql -h127.0.0.1 -uroot tustask_ci_demo < demo/TusTask-Demo-Seed.sql
+          mysql -h127.0.0.1 -uroot tustask_ci_demo < database/upgrade-existing.sql
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM users;')" = "15"
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM project_tasks;')" = "120"
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM task_checklist_items;')" = "80"
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM focus_sessions;')" = "90"
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM chat_messages;')" = "0"
       - name: Apply the schema twice and test the multi-user HTTP API
         env:
           MYSQL_PWD: test-only
