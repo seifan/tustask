@@ -41,7 +41,12 @@
     email_unavailable: 'ارسال ایمیل روی سرور هنوز تنظیم نشده است.',
     auth: 'دوباره وارد حساب شو.'
   };
-  function say(text, success) {
+  const invalidFields = {
+    email: [address], bad_login: [password], password_policy: [password]
+  };
+  function say(text, success, invalid = []) {
+    [address, password, confirm].forEach(field =>
+      field.setAttribute('aria-invalid', String(invalid.includes(field))));
     message.textContent = text;
     message.dataset.success = success ? 'true' : 'false';
   }
@@ -71,6 +76,7 @@
     if (!dialog.open) dialog.showModal();
     (finish ? password : address).focus();
   }
+  form.addEventListener('input', () => { if (!submit.disabled) say('', false); });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('cancel', event => {
     if (submit.disabled) event.preventDefault();
@@ -87,7 +93,7 @@
     const current = generation;
     const finish = mode.startsWith('finish_');
     if ((mode === 'finish_signup' || mode === 'finish_reset') && password.value !== confirm.value) {
-      say('تکرار رمز با رمز جدید یکسان نیست.', false);
+      say('تکرار رمز با رمز جدید یکسان نیست.', false, [confirm]);
       return;
     }
     const action = finish ? 'email_complete' :
@@ -101,7 +107,7 @@
       const result = await api(action, data);
       if (current !== generation) return;
       if (!result.ok) {
-        say(errors[result.j.error] || 'درخواست انجام نشد. دوباره تلاش کن.', false);
+        say(errors[result.j.error] || 'درخواست انجام نشد. دوباره تلاش کن.', false, invalidFields[result.j.error]);
         return;
       }
       password.value = '';

@@ -288,11 +288,7 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1.
 .task-title-input:focus,.task-title-input:focus-visible{outline:none!important;box-shadow:none!important;border-color:var(--line)!important}
 .reminder{display:flex;flex-direction:column;gap:9px}.bell-toggle{min-width:44px;min-height:44px;gap:8px;padding:0 10px;text-align:start;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--bg);border:1px solid var(--line);color:var(--mute);border-radius:12px}.bell-toggle.active{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.reminder-pop{display:flex;flex-direction:column;gap:11px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.reminder-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reminder-quick button,.calendar-open,.reminder-clear{min-height:40px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:12px;border-radius:10px}.reminder-quick button.on,.calendar-open.on{background:var(--accbg);border-color:var(--acc);color:var(--acc)}.calendar-open{width:100%;display:flex;align-items:center;justify-content:center;gap:7px}.calendar{padding:11px;background:var(--card);border:1px solid var(--line);border-radius:12px}.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;font-weight:700}.cal-head button{width:34px;height:34px;background:var(--bg);color:var(--ink);font-size:20px}.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.cal-grid span{font-size:10px;color:var(--mute);padding:5px 0}.cal-grid button{height:36px;background:transparent;color:var(--ink);font-size:12px;border-radius:9px;position:relative}.cal-grid button.selected{background:var(--acc);color:#fff}.cal-grid button.today{outline:1px solid var(--acc);outline-offset:-2px}.cal-grid button.holiday{color:#dc5555;background:color-mix(in srgb,#dc5555 9%,transparent)}.cal-grid button.holiday.selected{color:#fff;background:var(--acc)}.cal-grid button.friday:not(.selected){color:#dc5555}.cal-legend{display:flex;gap:12px;justify-content:center;font-size:10px;color:var(--mute);padding-top:8px}.cal-legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc5555;margin-inline-end:4px}.reminder-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}.reminder-status{font-size:11px;color:var(--acc)}.reminder-clear{color:var(--danger);border:0;background:transparent}.reminder-permission{font-size:11px;color:var(--mute);background:none;padding:4px 0;align-self:flex-start}.clock-box{display:grid;grid-template-columns:1fr 1fr;gap:8px}.clock-box label{display:grid;gap:4px;font-size:13px}.clock-box select{min-height:44px;width:100%;font-size:16px}
 .card{position:relative}.card.has-reminder .ctop{padding-inline-start:24px}.reminder-mark{position:absolute;inset-inline-start:10px;top:10px;color:var(--acc);display:flex;align-items:center;justify-content:center;width:20px;height:20px}
-.auth{max-width:400px;margin:10vh auto 0;padding:28px 20px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 35px rgba(15,23,42,.07)}.auth h1{margin-bottom:10px}.auth input{min-height:48px;margin-top:10px}
-.auth input{direction:ltr;text-align:left}
 .alt{background:var(--accbg);color:var(--acc);font-weight:600;min-height:44px}
-#auth .brand-logo{margin-inline:auto}
-.auth .msg{margin-top:6px}
 .msg{min-height:1.5em;font-size:13px;color:var(--danger)}
 @media(max-width:520px){main{padding:18px 12px 110px;gap:15px}.tabs{gap:7px}.tab{min-height:82px;padding:10px 4px;border-radius:13px;font-size:11px}.tab .lb{gap:5px;flex-direction:column}.si{width:9px;height:9px}.board .col{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.card{padding:10px;gap:7px}.ttl{font-size:13px}.meta{font-size:10px}.tag{padding:3px 6px}.top h1{font-size:21px}.who{max-width:28%}}
 @media(min-width:760px){.board .col{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{padding:15px}}
@@ -509,19 +505,40 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
  <link rel="stylesheet" href="assets/css/project-draft.css">
 <link rel="stylesheet" href="assets/css/focus-ui.css">
 <link rel="stylesheet" href="assets/css/email-auth.css">
+<link rel="stylesheet" href="assets/css/login.css">
 </head>
 <body>
 <main id="auth" class="auth" hidden>
-  <h1><img class="brand-logo tustask-wordmark" src="icons/tustask-wordmark.svg" alt="TusTask" width="1364" height="320"></h1>
-  <input type="text" id="em" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="نام کاربری یا ایمیل" aria-label="نام کاربری یا ایمیل">
-  <input type="password" id="pw" autocomplete="current-password" placeholder="رمز عبور" aria-label="رمز عبور">
-  <div class="msg" id="msg" role="status" aria-live="polite"></div>
-  <button class="add" id="bLogin">ورود</button>
-  <button class="alt" id="bReg">ساخت حساب جدید</button>
-  <button class="alt" id="bForgot" type="button">فراموشی رمز عبور</button>
-  <button class="alt" id="bGoogle" type="button">ورود با گوگل</button>
-  <a id="supportLink" class="support-link" href="#support">پیام به پشتیبانی</a>
-  <small class="auth-version" dir="ltr">v.2</small>
+  <section class="login-brand">
+    <h1><img class="brand-logo" src="icons/tustask-wordmark-on-dark.svg" alt="TusTask" width="1364" height="320"></h1>
+    <p>کارها، پروژه‌ها و تیم در یک جا</p>
+    <ul>
+      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>وظایف شخصی و تقویم</li>
+      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>پروژه و همکاری تیمی</li>
+      <li><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>تمرکز با پومودورو</li>
+    </ul>
+  </section>
+  <section class="login-form" aria-labelledby="loginTitle">
+    <h2 id="loginTitle">ورود به حساب</h2>
+    <div class="login-field">
+      <svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <input type="text" id="em" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="نام کاربری یا ایمیل" aria-label="نام کاربری یا ایمیل" aria-describedby="msg">
+    </div>
+    <div class="login-field">
+      <svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <input type="password" id="pw" autocapitalize="none" spellcheck="false" autocomplete="current-password" placeholder="رمز عبور" aria-label="رمز عبور" aria-describedby="msg">
+      <button class="login-eye" id="pwToggle" type="button" aria-pressed="false" aria-label="نمایش رمز" title="نمایش رمز"><svg class="login-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="login-slash" d="M4 20 20 4"/></svg></button>
+    </div>
+    <div class="login-help">
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <button class="login-link" id="bForgot" type="button">رمز را فراموش کرده‌ای؟</button>
+    </div>
+    <button class="add" id="bLogin">ورود</button>
+    <div class="login-or">یا</div>
+    <button id="bGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.700-2.100 5-4.400 6.600v5.500h7.100C42.700 36.700 45 31.100 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.800-12.300-9H4.400v5.700C8 41.100 15.400 46 24 46z"/><path fill="#FBBC05" d="M11.700 28.300a13 13 0 0 1 0-8.600V14H4.400a22 22 0 0 0 0 20z"/><path fill="#EA4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300C34.900 4.100 29.900 2 24 2 15.400 2 8 6.900 4.400 14l7.300 5.700c1.800-5.200 6.600-9 12.300-9z"/></svg>ورود با گوگل</button>
+    <p class="login-signup">حساب نداری؟ <button class="login-link" id="bReg" type="button">ساخت حساب</button></p>
+    <div class="login-foot"><a id="supportLink" class="support-link" href="#support">پیام به پشتیبانی</a><small class="auth-version" dir="ltr">v.2</small></div>
+  </section>
 </main>
 <main id="app" hidden>
   <div class="top" id="workspaceHeader" hidden>
@@ -1492,22 +1509,39 @@ function enterPreview(){
   filter='';focus='all';openId=null;adding=false;setServerOnline(false);show(true);$('who').textContent='پیش‌نمایش';render();
 }
 function msg(t){$('msg').textContent=t}
+var authAttempt=0;
+function markAuth(em,pw){
+  $('em').setAttribute('aria-invalid',String(em));
+  $('pw').setAttribute('aria-invalid',String(pw));
+}
+function showPassword(on){
+  var label=on?'پنهان کردن رمز':'نمایش رمز',b=$('pwToggle');
+  $('pw').type=on?'text':'password';
+  b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',label);b.title=label;
+}
+function resetAuth(){authAttempt++;markAuth(false,false);msg('')}
 function completeLogin(session,username){
   token=session;email=username.toLowerCase();lset(TK,token);lset(EK,email);
-  tasks=norm([]);dirty=false;syncBase=null;restoreSync();$('em').value='';$('pw').value='';msg('');enter();
+  tasks=norm([]);dirty=false;syncBase=null;restoreSync();$('em').value='';$('pw').value='';showPassword(false);resetAuth();enter();
 }
 function authGo(mode){
   var e=$('em').value.trim(),p=$('pw').value;
-  if(!e||!p){msg('ایمیل یا نام کاربری و رمز را وارد کن');return}
+  resetAuth();
+  if(!e||!p){markAuth(!e,!p);msg('ایمیل یا نام کاربری و رمز را وارد کن');return}
+  var attempt=authAttempt;
   msg('…');token=null;
   api(mode,{email:e,password:p}).then(function(r){
     if(r.ok&&r.j.token){
       completeLogin(r.j.token,e);
-    }else msg(ERR[r.j.error]||'خطا، دوباره امتحان کن');
-  }).catch(function(){msg('اتصال به سرور برقرار نشد')});
+    }else if(attempt===authAttempt){
+      // bad_login marks both fields so the form never reveals which one was wrong.
+      var bad=r.j.error==='bad_login';markAuth(bad||r.j.error==='email',bad);
+      msg(ERR[r.j.error]||'خطا، دوباره امتحان کن');
+    }
+  }).catch(function(){if(attempt===authAttempt)msg('اتصال به سرور برقرار نشد')});
 }
 function logout(forced){
- if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';show(false);msg('');return}
+ if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';show(false);showPassword(false);resetAuth();return}
   if(!forced&&dirty&&!confirm('تغییرات ارسال‌نشده‌ای هست و با خروج از بین می‌رود. خارج شوم؟'))return;
   var keepDraft=forced&&dirty;
   if(keepDraft)persistSync();else ldel(syncKey());
@@ -1516,13 +1550,13 @@ function logout(forced){
   ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);retryWhenVisible=false;editSeq++;
   if($('syncDialog').open)$('syncDialog').close('later');
   $('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';
-  show(false);
+  showPassword(false);resetAuth();show(false);
 }
 
 $('bLogin').addEventListener('click',function(){authGo('login')});
 $('bGoogle').addEventListener('click',async function(){
   this.disabled=true;
-  msg('در حال اتصال به گوگل…');
+  resetAuth();msg('در حال اتصال به گوگل…');
   try{
     const {ok,j}=await api('google_start');
     if(ok&&j.url){location.assign(j.url);return}
@@ -1531,6 +1565,9 @@ $('bGoogle').addEventListener('click',async function(){
   this.disabled=false;
 });
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')authGo('login')});
+$('pwToggle').addEventListener('click',function(){showPassword($('pw').type==='password')});
+$('em').addEventListener('input',resetAuth);
+$('pw').addEventListener('input',resetAuth);
 $('bOut').addEventListener('click',function(){logout(false)});
 $('fab').addEventListener('click',function(){adding=true;openId=null;newSteps=[];newT='';newPri=0;newReminderAt='';newNote='';newRepeat='';if(filter)newC=filter;else newC='';renderSheet()});
 function closeActiveSheet(){
