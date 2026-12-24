@@ -262,7 +262,7 @@ function v2dispatch($db,$in,$act){
  $owner=$teamOptions['manager']??$u;
  v2query($db,'INSERT INTO projects(owner_id,title,due_at,description) VALUES(?,?,?,?)',[$owner,$title,$due,$description]);$p=(int)$db->lastInsertId();
  if($kind!=='project')v2query($db,'INSERT INTO workspace_kinds(project_id,kind) VALUES(?,?)',[$p,$kind]);
- if($kind==='team'){teamCreateMembers($db,$p,$u,$teamOptions);teamLog($db,$p,$u,'create',$p);}
+ if($kind==='team')teamCreateMembers($db,$p,$u,$teamOptions);
  else v2query($db,"INSERT INTO project_members VALUES(?,?,'admin')",[$p,$u]);
  if($kind==='project'){
   if(array_key_exists('form_team_id',$in)){
@@ -498,7 +498,8 @@ function v2dispatch($db,$in,$act){
  v2query($db,"UPDATE invitations SET status='rejected' WHERE id=? AND recipient_id=? AND status='pending'",[(int)($in['invitation_id']??0),$u]);
  out(['ok'=>true]);
  case 'v2_revoke':
- v2admin($db,$p,$u);v2query($db,"UPDATE invitations SET status='revoked' WHERE id=? AND project_id=? AND status='pending'",[(int)($in['invitation_id']??0),$p]);out(['ok'=>true]);
+ if(v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn())teamRequire($db,$p,$u,'members');
+ else v2admin($db,$p,$u);v2query($db,"UPDATE invitations SET status='revoked' WHERE id=? AND project_id=? AND status='pending'",[(int)($in['invitation_id']??0),$p]);out(['ok'=>true]);
  case 'v2_status':
  $id=(int)($in['task_id']??0);$status=$in['status']??'';
  if(!in_array($status,['todo','doing','done'],true))out(['error'=>'status'],400);
@@ -541,7 +542,7 @@ function v2dispatch($db,$in,$act){
  if($recipient)v2notify($db,$recipient,'project_invite',['project_id'=>$p,'invitation_id'=>$id]);
  $db->commit();out(['id'=>$id,'invite_token'=>$token]);
  case 'v2_invitations':
- out(['invitations'=>v2query($db,"SELECT i.id,i.role,p.title FROM invitations i JOIN projects p ON p.id=i.project_id WHERE i.recipient_id=? AND i.status='pending' AND i.expires_at>NOW()",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
+ out(['invitations'=>v2query($db,"SELECT i.id,i.role,p.title,COALESCE(w.kind,'project') AS kind FROM invitations i JOIN projects p ON p.id=i.project_id LEFT JOIN workspace_kinds w ON w.project_id=p.id WHERE i.recipient_id=? AND i.status='pending' AND i.expires_at>NOW()",[$u])->fetchAll(PDO::FETCH_ASSOC)]);
  case 'v2_accept':
  $token=$in['invite_token']??'';
  if(is_string($token)&&strlen($token)===64)$s=v2query($db,"SELECT id,project_id FROM invitations WHERE token_hash=? AND recipient_id IS NULL AND status='pending' AND expires_at>NOW()",[hash('sha256',$token)]);
@@ -553,17 +554,20 @@ function v2dispatch($db,$in,$act){
  if(!$i){$db->rollBack();out(['error'=>'invalid_invite'],403);}
  $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$i['project_id']])->fetchColumn();
  if($isTeam){
-  $mask=teamMask($db,$i['project_id'],$i['inviter_id']);$grant=$i['role']==='member'?1920:1024;
-  if(!($mask & 1)||($grant & ~$mask)){$db->rollBack();out(['error'=>'invalid_invite'],403);}
+  $teamRole=teamInviteRoleName($i['role']);
+  $mask=teamMask($db,$i['project_id'],$i['inviter_id']);
+  $grant=(int)v2query($db,'SELECT permissions FROM team_roles WHERE team_id=? AND role_name=?',[$i['project_id'],$teamRole])->fetchColumn();
+  if(!($mask & 1)||!$grant||($grant & ~$mask)){$db->rollBack();out(['error'=>'invalid_invite'],403);}
   if(v2query($db,'SELECT 1 FROM team_members WHERE team_id=? AND user_id=? AND active=0',[$i['project_id'],$u])->fetchColumn())out(['error'=>'invalid_invite'],403);
  } elseif(v2role($db,$i['project_id'],$i['inviter_id'])!=='admin'){$db->rollBack();out(['error'=>'invalid_invite'],403);}
  $origin=v2query($db,'SELECT team_id FROM team_invitation_origins WHERE invitation_id=?',[$i['id']])->fetchColumn();
  if($origin){
   if(!v2query($db,"SELECT 1 FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE m.team_id=? AND m.user_id=? AND m.active=1 AND (r.permissions & 1024)<>0",[$origin,$u])->fetchColumn())out(['error'=>'invalid_invite'],403);
   v2query($db,'INSERT IGNORE INTO team_project_recipients VALUES(?,?,?)',[$origin,$i['project_id'],$u]);
- } else v2query($db,'INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',[$i['project_id'],$u,$i['role']]);
+ } else v2query($db,'INSERT INTO project_members(project_id,user_id,role) VALUES(?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id)',
+  [$i['project_id'],$u,$isTeam?($i['role']==='viewer'?'viewer':'member'):$i['role']]);
  if($isTeam&&!v2query($db,'SELECT 1 FROM team_members WHERE team_id=? AND user_id=?',[$i['project_id'],$u])->fetchColumn()){
-  v2query($db,'INSERT INTO team_members(team_id,user_id,role_name) VALUES(?,?,?)',[$i['project_id'],$u,$i['role']==='member'?'Member':'Viewer']);
+  v2query($db,'INSERT INTO team_members(team_id,user_id,role_name) VALUES(?,?,?)',[$i['project_id'],$u,$teamRole]);
   teamLog($db,$i['project_id'],$u,'add_member',$u);
  }
  if(in_array(v2role($db,$i['project_id'],$u),['admin','member'],true)){

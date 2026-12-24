@@ -47,5 +47,5 @@ test('desktop route stays isolated from the original assignment list and cache i
  assert.match(source,/if\(currentShellRoute==='assigned'&&token&&!previewMode/);
  const css=fs.readFileSync(require.resolve('../assets/css/ui-v2.css'),'utf8');
  assert.match(css,/@media\(min-width:901px\)\{\s*\.vt-extra button\[data-vt-route=assigned\]/);
- const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');assert.match(sw,/asset-folders-50/);
+ const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');assert.match(sw,/team-consent-51/);
 });
