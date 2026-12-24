@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createAccount} from './test-account.mjs';
 const root = new URL(process.env.VIRATASK_TEST_URL || 'http://127.0.0.1:8082');
 assert.equal(root.hostname, '127.0.0.1');
 const second = new URL(process.env.VIRATASK_TEST_URL_SECOND || root);
@@ -10,9 +11,7 @@ async function request(action, input = {}, server = root) {
   });
   return {status: response.status, data: await response.json()};
 }
-const registration = await request('register', {email:'sync-' + Date.now(), password:'fixture-password'});
-assert.equal(registration.status, 200);
-const token = registration.data.token;
+const token = await createAccount(root, 'sync-' + Date.now() + '@example.test', 'fixture-password');
 const empty = await request('load', {token});
 assert.deepEqual(empty.data, {data:null, rev:0});
 assert.equal((await request('save', {token, data:[]})).status, 400);

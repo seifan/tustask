@@ -89,7 +89,8 @@
     "start_on",
     "sort_order",
     "progress",
-    "is_milestone"
+    "is_milestone",
+    "auto_assign"
   ],
   "task_assignees": [
     "task_id",
@@ -228,6 +229,25 @@
     "project_id",
     "task_id"
   ],
+  "user_avatars": [
+    "user_id",
+    "image",
+    "updated_at"
+  ],
+  "user_preferences": [
+    "user_id",
+    "body",
+    "revision"
+  ],
+  "project_workflows": [
+    "project_id",
+    "body"
+  ],
+  "project_task_workflow_labels": [
+    "project_id",
+    "task_id",
+    "status_id"
+  ],
   "project_phases": [
     "id",
     "project_id",
@@ -268,5 +288,26 @@
     "filename",
     "content",
     "created_at"
+  ],
+  "project_invitation_phases": [
+    "invitation_id",
+    "phase_id"
+  ],
+  "project_form_teams": [
+    "project_id",
+    "team_id"
+  ],
+  "chat_messages": [
+    "id",
+    "room_key",
+    "sender_id",
+    "body",
+    "client_id",
+    "created_at"
+  ],
+  "chat_reads": [
+    "user_id",
+    "room_key",
+    "last_id"
   ]
 }

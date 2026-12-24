@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 320 320" role="img" aria-label="TusTask logo">
+<defs><g id="custom-t">
+  <g fill="currentColor">
+    <path d="M60 0 C78 0 92 14 92 32 V65 Q92 70 88 73.5 L65.5 92.5 Q61.5 96 57.3 92.7 L32 72.2 Q28 69 28 64 V32 C28 14 42 0 60 0 Z"/>
+    <path d="M28 151 Q28 141 36 147.1 L44.51 153.86 A28 28 0 0 0 80.03 153.43 L84 150.06 Q92 143.3 92 153 V190 C92 218 105 230 121 224 C127 222 132 218 140 218 C155 218 166 230 166 246 C166 266 145 276 117 276 C60 276 28 238 28 190 Z"/>
+  </g>
+  <path d="M22 100 L62 132 L151 57" fill="none" stroke="#00BD73" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+</g></defs>
+<rect width="320" height="320" rx="76" fill="#0B263A"/>
+  <use href="#custom-t" transform="translate(87.76 44.08) scale(.84)" color="#FFFFFF"/>
+</svg>

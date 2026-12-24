@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import test from 'node:test';
-const {merge, equal} = createRequire(import.meta.url)('../personal-sync.js');
+const {merge, equal} = createRequire(import.meta.url)('../assets/js/personal-sync.js');
 const task = (id, title) => ({id, title});
 const meta = categories => ({_viratasksMeta: true, categories});
 

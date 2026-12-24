@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createAccount} from './test-account.mjs';
 import {randomBytes} from 'node:crypto';
 
 const root=new URL(process.env.VIRATASK_TEST_URL||'http://127.0.0.1:8082');
@@ -19,8 +20,7 @@ const ids={},usernames={};
 for(const name of ['creator','manager','member','outsider']) {
   const suffix=randomBytes(5).toString('hex'),username='team_'+name+'_'+suffix;
   usernames[name]=username;
-  const registered=await request('register',null,{email:username,password:randomBytes(24).toString('hex')});
-  sessions[name]=registered.token;
+  sessions[name]=await createAccount(root,username+'@example.test',randomBytes(24).toString('hex'));
   await call('profile',name,{username});
 }
 const directory=await call('team_directory','creator',{query:usernames.manager});

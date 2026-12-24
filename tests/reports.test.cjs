@@ -1,0 +1,9 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const m=require('../assets/js/reports-ui.js');
+test('date-only does not roll invalid dates; empty is missing',()=>{assert.equal(m.date('2025-02-31'),null);assert.equal(m.date(null),null);assert.equal(m.date('2026-12-23').getDate(),23)});
+test('ranges are inclusive on start and exclusive on end',()=>{const r=m.rangeFor('custom',new Date(),'2026-12-01','2026-12-10');assert.equal(m.matchTask({occurrenceAt:'2026-12-10T23:59'},r),true);assert.equal(m.matchTask({occurrenceAt:'2026-12-11T00:00'},r),false);assert.equal(m.matchTask({},r),false);assert.equal(m.matchTask({},m.rangeFor('all')),true)});
+test('deadline is not overdue until next local day',()=>{assert.equal(m.overdue({status:'todo',due_at:'2026-12-23'},new Date(2026,11,23,23)),false);assert.equal(m.overdue({status:'todo',due_at:'2026-12-23'},new Date(2026,11,24)),true);assert.equal(m.overdue({status:'done',due_at:'2026-12-23'},new Date(2026,11,24)),false)});
+test('project report uses authoritative status and dedupes assignment IDs',()=>{const items=m.projectRows({tasks:[{id:1,status:'todo',effective_status:'done',effective_progress:100}],assignments:[{task_id:1,user_id:2},{task_id:1,user_id:2}]},{id:5});assert.equal(items[0].status,'done');assert.deepEqual(items[0].owners,['2']);assert.deepEqual(m.counts(items),{done:1,doing:0,todo:0})});
+test('CSV escapes formula cells and quotes',()=>{const c=m.csv([['=HYPERLINK("test")','متن, عادی','  +42']]);assert.ok(c.startsWith('\ufeff'));assert.ok(c.includes("'=HYPERLINK"));assert.ok(c.includes("'  +42"));assert.ok(c.includes('"متن, عادی"'))});
+test('buckets do not overlap and end at requested boundary',()=>{const r=m.rangeFor('90',new Date(2026,11,23));const b=m.buckets(r,[]);assert.ok(b.length<=7);assert.equal(+b[0].from,+r.from);assert.equal(+b.at(-1).to,+r.to);b.slice(1).forEach((x,i)=>assert.equal(+x.from,+b[i].to))});

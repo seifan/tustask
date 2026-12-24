@@ -83,6 +83,7 @@ try {
   if(sql(rollback,'viratest').status===0) throw new Error('Rollback failed to protect existing data');
   requireSuccess(sql('SELECT schedule_revision FROM projects LIMIT 1;','viratest'),'Verify protected schema');
   requireSuccess(sql('DELETE FROM project_phases WHERE id=9900;','viratest'),'Remove rollback test row');
+  requireSuccess(sql(readFileSync(join(root,'database/upgrade-existing.sql'),'utf8'),'viratest'),'Upgrade fixture to maintained schema');
   const env={...process.env,VIRATASK_TEST_MODE:'1',
     VIRATASK_TEST_DSN:'mysql:host=127.0.0.1;port='+dbPort+';dbname=viratest;charset=utf8mb4',
     VIRATASK_TEST_DB_USER:'root',VIRATASK_TEST_DB_PASSWORD:'',VIRATASK_TEST_URL:'http://127.0.0.1:'+webPort};
@@ -99,7 +100,7 @@ try {
   }
   const releaseDb='viratest_release';
   requireSuccess(sql(`CREATE DATABASE ${releaseDb} CHARACTER SET utf8mb4;`),'Create release fixture database');
-  for (const file of ['database/install.sql','migrations/005_project_structure.sql']) {
+  for (const file of ['database/install.sql']) {
     requireSuccess(sql(readFileSync(join(root,file),'utf8'),releaseDb),'Apply release '+file);
   }
   requireSuccess(sql("INSERT INTO users(email,pass) VALUES('fixture_owner','!disabled!');",releaseDb),'Create fixture owner');

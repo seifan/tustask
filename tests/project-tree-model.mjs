@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import tree from '../project-tree.js';
+import tree from '../assets/js/project-tree.js';
 
 test('groups mixed database identifiers, root tasks and nested items',()=>{
   const model=tree.buildModel({

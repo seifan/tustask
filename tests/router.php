@@ -7,10 +7,10 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
-    if (in_array($path, ['/', '/index.html', '/app.js', '/projects-ui.js', '/support-ui.js', '/ui-v2.css', '/personal-sync.js', '/personal-backup.js',
-        '/focus-core.js', '/focus-ui.js', '/focus-ui.css', '/project-gantt.js', '/project-gantt.css', '/sw.js', '/manifest.json',
+    if ((preg_match('~^/assets/(?:js/[a-z0-9-]+\\.js|css/[a-z0-9-]+\\.css)$~D', $path) && is_file(__DIR__.'/..'.$path)) || in_array($path, ['/', '/index.html', '/assets/js/projects-ui.js', '/assets/js/support-ui.js', '/assets/css/ui-v2.css', '/assets/css/login.css', '/assets/js/personal-sync.js', '/assets/js/personal-backup.js',
+        '/assets/js/chat-ui.js', '/assets/css/chat-ui.css', '/assets/js/focus-core.js', '/assets/js/focus-ui.js', '/assets/css/focus-ui.css', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
-        '/icons/apple-touch-icon.png', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png'], true)) {
+        '/demo-avatars.webp', '/demo-member-portraits.png', '/icons/apple-touch-icon.png', '/icons/tustask-wordmark.svg', '/icons/tustask-wordmark-on-dark.svg', '/icons/tustask-icon.svg', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png'], true)) {
         return false;
     }
     http_response_code(404);
@@ -29,4 +29,8 @@ define('DB_USER', getenv('VIRATASK_TEST_DB_USER'));
 define('DB_PASS', getenv('VIRATASK_TEST_DB_PASSWORD'));
 define('ALLOW_REGISTER', true);
 define('SUPPORT_ADMIN_USER_ID', (int)(getenv('VIRATASK_TEST_SUPPORT_ADMIN_ID') ?: 1));
+if (isset($_GET['test_account'])) {
+    require __DIR__ . '/test-account.php';
+    testAccountCreate();
+}
 require __DIR__ . '/../api.php';

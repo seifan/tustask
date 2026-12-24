@@ -38,6 +38,11 @@ try {
   out(['error' => 'db', 'request_id' => $requestId], 503);
 }
 
+function setup($db) {
+  $db->exec("CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, pass VARCHAR(255) NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  $db->exec("CREATE TABLE IF NOT EXISTS tokens(hash CHAR(64) PRIMARY KEY, user_id INT NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  $db->exec("CREATE TABLE IF NOT EXISTS userdata(user_id INT PRIMARY KEY, body MEDIUMTEXT NOT NULL, rev INT NOT NULL DEFAULT 0, updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
 function newToken($db, $uid) {
   $t = bin2hex(random_bytes(32));
   $db->prepare('INSERT INTO tokens(hash, user_id) VALUES(?, ?)')->execute([hash('sha256', $t), $uid]);
@@ -52,40 +57,32 @@ function auth($db, $in) {
 }
 
 try {
-  require_once __DIR__ . '/projects-api.php';
-  require_once __DIR__ . '/project-structure-api.php';
-  require_once __DIR__ . '/support-api.php';
-  require_once __DIR__ . '/reminders.php';
-  require_once __DIR__ . '/focus-api.php';
+  require_once __DIR__ . '/lib/api/projects-api.php';
+  require_once __DIR__ . '/lib/api/chat-api.php';
+  require_once __DIR__ . '/lib/api/project-structure-api.php';
+  require_once __DIR__ . '/lib/api/support-api.php';
+  require_once __DIR__ . '/lib/api/reminders.php';
+  require_once __DIR__ . '/lib/api/focus-api.php';
+  require_once __DIR__ . '/lib/api/profile-avatar-api.php';
+  require_once __DIR__ . '/lib/api/preferences-api.php';
+  require_once __DIR__ . '/lib/api/email-auth.php';
+  require_once __DIR__ . '/lib/api/google-auth.php';
+  viraGoogleDispatch($db, $in, $act);
+  viraEmailDispatch($db, $in, $act);
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
+  tusPreferencesDispatch($db, $in, $act);
+  tusChatDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
-  if ($act === 'register') {
-    if (!defined('ALLOW_REGISTER') || !ALLOW_REGISTER) out(['error' => 'closed'], 403);
-    $email = $in['email'] ?? '';
-    if (!is_string($email)) out(['error' => 'email'], 400);
-    $email = strtolower(trim($email));
-    $pass = $in['password'] ?? '';
-    if (!preg_match('/^[A-Za-z0-9_.@+-]{3,64}$/', $email)) out(['error' => 'email'], 400);
-    if (!is_string($pass) || strlen($pass) < 8) out(['error' => 'short'], 400);
-    // bcrypt ignores everything after 72 bytes, so longer passwords would be silently truncated.
-    if (strlen($pass) > 72 || str_contains($pass, "\0")) out(['error' => 'password_long'], 400);
-    $s = $db->prepare('SELECT id FROM users WHERE email = ?'); $s->execute([$email]);
-    if ($s->fetchColumn()) out(['error' => 'exists'], 409);
-    try {
-      v2query($db, 'INSERT INTO users(email, pass) VALUES(?, ?)', [$email,password_hash($pass, PASSWORD_DEFAULT)]);
-    } catch (PDOException $e) {
-      if ((int)($e->errorInfo[1] ?? 0) === 1062) out(['error'=>'exists'],409);
-      throw $e;
-    }
-    out(['token' => newToken($db, (int)$db->lastInsertId())]);
-  }
+  tusAvatarDispatch($db, $in, $act);
   if ($act === 'login') {
     $email = $in['email'] ?? '';
     if (!is_string($email)) out(['error' => 'email'], 400);
     $email = strtolower(trim($email));
+    viraEmailSetup($db);
+    if (viraEmailLimit($db, 'login', substr($email, 0, 190), 60, 15)) out(['error'=>'rate_limit'], 429);
     $bucket = intdiv(time(), 3600);
     $limits = viraLoginKeys($email);
     if (viraLoginReserve($db, $limits, $bucket)) { usleep(700000); out(['error' => 'rate_limit'], 429); }

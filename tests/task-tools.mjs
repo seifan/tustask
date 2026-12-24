@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createContext, runInContext} from 'node:vm';
 
-const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const inline = source.match(/<script>([\s\S]*?)<\/script>/)[1];
+const inline = readFileSync(new URL('../assets/js/app.js', import.meta.url), 'utf8');
 new Function(inline);
 const context = createContext({
   window:{addEventListener(){}},

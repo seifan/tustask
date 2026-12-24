@@ -1,6 +1,6 @@
 <?php
-require __DIR__.'/../projects-api.php';
-require __DIR__.'/../reminders.php';
+require __DIR__.'/../lib/api/projects-api.php';
+require __DIR__.'/../lib/api/reminders.php';
 $dsn=getenv('VIRATASK_TEST_DSN');
 if (!preg_match('/^mysql:host=127\.0\.0\.1;port=\d+;dbname=viratest(?:_tools)?;charset=utf8mb4$/D',$dsn?:'')) exit(1);
 $db=new PDO($dsn,getenv('VIRATASK_TEST_DB_USER'),getenv('VIRATASK_TEST_DB_PASSWORD'),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);
