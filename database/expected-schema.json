@@ -296,5 +296,18 @@
   "project_form_teams": [
     "project_id",
     "team_id"
+  ],
+  "chat_messages": [
+    "id",
+    "room_key",
+    "sender_id",
+    "body",
+    "client_id",
+    "created_at"
+  ],
+  "chat_reads": [
+    "user_id",
+    "room_key",
+    "last_id"
   ]
 }

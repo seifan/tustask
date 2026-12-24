@@ -22,7 +22,7 @@
 
 - ابتدا روی **کپی** دیتابیس: `php tools/check-database.php`.
 - ابزار فقط نام جدول‌ها، ستون‌ها و نوع چند کلید را کنترل می‌کند. موارد Missing Table/Column باید با ساختار واقعی تطبیق داده شوند؛ اگر جدول قدیمی وجود دارد اما ستون‌های آن متفاوت است، Import ساده CREATE TABLE IF NOT EXISTS آن را اصلاح نمی‌کند.
-- برای نصب سازگار V1، با تایید طرح users.id و پشتیبان، فایل‌های database/002_features.sql، 003_team_management.sql، 004_focus_sessions.sql، 005_indexes_mariadb.sql، 006_user_avatars.sql، 007_shared_preferences.sql و 008_project_structure.sql را به ترتیب روی کپی اجرا کنید. migration 003 نقش‌های قدیمی تیم را نیز تطبیق می‌دهد؛ قبل از اعمال اصلی بررسی شود.
+- برای نصب سازگار V1، با تایید طرح users.id و پشتیبان، فایل‌های database/002_features.sql، 003_team_management.sql، 004_focus_sessions.sql، 005_indexes_mariadb.sql، 006_user_avatars.sql، 007_shared_preferences.sql، 008_project_structure.sql و 009_chat.sql را به ترتیب روی کپی اجرا کنید. migration 003 نقش‌های قدیمی تیم را نیز تطبیق می‌دهد؛ قبل از اعمال اصلی بررسی شود.
 - database/install.sql به طور خودکار از API اجرا نمی‌شود؛ حساب runtime به مجوز CREATE/ALTER نیاز ندارد اگر مهاجرت جداگانه توسط مدیر انجام شده باشد.
 - پس از موفقیت تست، جایگزینی فایل‌ها و ارتقای دیتابیس اصلی را انجام دهید. مسیر/دامنه برنامه و config.php قدیمی را ثابت نگه دارید تا نشست و آفلاین‌Sync محفوظ بمانند.
 

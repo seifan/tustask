@@ -49,6 +49,7 @@ function auth($db, $in) {
 
 try {
   require_once __DIR__ . '/lib/api/projects-api.php';
+  require_once __DIR__ . '/lib/api/chat-api.php';
   require_once __DIR__ . '/lib/api/project-structure-api.php';
   require_once __DIR__ . '/lib/api/support-api.php';
   require_once __DIR__ . '/lib/api/reminders.php';
@@ -62,6 +63,7 @@ try {
   supportDispatch($db, $in, $act);
   reminderDispatch($db, $in, $act);
   tusPreferencesDispatch($db, $in, $act);
+  tusChatDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);

@@ -43,6 +43,10 @@ async function call(action, data) {
 let view = 0;
 let dashboardRequest=0, dashboardTimer=0;
 const shellIcons={
+  chat:'<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8m-8 3h5"/>',
+  expand:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  send:'<path d="m3 12 18-9-5 18-4-7-9-2zm9 2 9-11"/>',
   home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',
   tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',
   projects:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3z"/>',
@@ -70,7 +74,7 @@ function shellButton(label,icon,action,cls=''){
   b.append(shellIcon(icon),el('span',{class:'vt-label',text:label}));
   b.onclick=action;return b;
 }
-let shellNav, currentShellRoute='dashboard';
+let shellNav, currentShellRoute='dashboard', desktopChat;
 let headerProjectPath;
 const desktopProject = matchMedia('(min-width:901px)');
 const projectFormAvailable=()=>!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
@@ -99,6 +103,7 @@ function savedWorkspace() {
 }
 function activateShell(route){
   if(route)currentShellRoute=route;
+  desktopChat?.route(currentShellRoute==='chat');
   for(const item of document.querySelectorAll('.vt-sidebar [data-vt-route]')){
     if(item.dataset.vtRoute===currentShellRoute)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
@@ -124,6 +129,11 @@ function initShell(){
   }
   const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','tasks','assignedOpen']];
   for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());b.dataset.vtRoute=target==='taskCalendar'?'calendar':'assigned';extras.append(b);}
+  const chatNav=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-nav');
+  chatNav.dataset.vtRoute='chat';const chatCount=el('span',{class:'tt-chat-nav-count'});chatCount.hidden=true;chatNav.append(chatCount);extras.append(chatNav);
+  desktopChat=window.TusTaskChat.mount({app,panel,icon:shellIcon,desktop:()=>desktopProject.matches,preview:()=>previewMode,signedIn:()=>Boolean(token),api,openPage:openChat,
+   badge:n=>{chatCount.hidden=!n;chatCount.textContent=fa(Math.min(99,n));chatNav.setAttribute('aria-label',n?'پیام‌ها، '+fa(n)+' خوانده‌نشده':'پیام‌ها');}});
+  desktopProject.addEventListener('change',()=>{if(!desktopProject.matches&&currentShellRoute==='chat')showDashboard();else desktopChat.route(currentShellRoute==='chat');void desktopChat.refresh();});
   const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
   quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
   const collapse=shellButton('جمع‌کردن نوار','more',()=>{
@@ -156,8 +166,9 @@ function initShell(){
   dashboard.replaceChildren();
   activateShell('dashboard');
 }
+function openChat(){if(desktopProject.matches)reset('پیام‌ها');}
 function routeForTitle(title){
-  return ({'مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
+  return ({'پیام‌ها':'chat','مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
     'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
     'جست‌وجوی وظایف':'search','اعلان‌ها':'notifications','دعوت‌نامه‌ها':'invites'})[title];
 }
@@ -2285,6 +2296,7 @@ async function saveSharedPreferences(patch){
   preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
 }
 function sessionChanged() {
+  desktopChat?.session();
   preferenceLoad=null;preferenceWrite=null;
   let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);TusTaskPreferences.apply(document);
   void loadProfileAvatar();
@@ -2309,6 +2321,7 @@ function restorePreferenceRoute(){
     return;
   }
   const saved = savedWorkspace();
+  if(saved?.route==='chat'&&desktopProject.matches){openChat();return;}
   if (saved?.route === 'projects') {
     const tab = Number.isInteger(saved.tab) && saved.tab >= 0 && saved.tab < 9 ? saved.tab : 0;
     void projectHome({projectId: saved.projectId, tab});
