@@ -49,12 +49,13 @@ function pgBegin($db, $project, $user, $permission, $input) {
     if (!is_int($revision) || $revision < 0) out(['error'=>'invalid_revision'], 400);
     $current = (int)v2query($db, 'SELECT schedule_revision FROM projects WHERE id=?', [$project])->fetchColumn();
     if ($revision !== $current) out(['error'=>'conflict','revision'=>$current], 409);
+    // Previews are rolled back, so they have nothing to record.
+    if (!str_ends_with((string)($input['action'] ?? ''), '_preview')) activityBegin($db, $project);
 }
 
 function pgFinish($db, $project, $user, $event, $payload = []) {
     v2touchProject($db, $project);
-    v2query($db, 'INSERT INTO activity_logs(project_id,actor_id,event,payload) VALUES(?,?,?,?)',
-        [$project,$user,$event,json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    activityRecord($db, $project, $user, $event);
     $revision = (int)v2query($db, 'SELECT schedule_revision FROM projects WHERE id=?', [$project])->fetchColumn();
     $db->commit();
     out(['ok'=>true,'revision'=>$revision] + $payload);

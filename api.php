@@ -65,6 +65,7 @@ try {
   tusPreferencesDispatch($db, $in, $act);
   tusChatDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
+  activityDispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
   tusAvatarDispatch($db, $in, $act);

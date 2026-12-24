@@ -227,6 +227,7 @@ function teamDispatch($db,$in,$act,$u) {
   v2query($db,"INSERT INTO project_members VALUES(?,?,'admin')",[$project,$u]);
   v2query($db,'INSERT INTO team_projects VALUES(?,?)',[$id,$project]);
   teamLog($db,$id,$u,'create_project',$project);
+  activityLog($db,$project,$u,'project.create',['title'=>$title]);
   $db->commit();out(['id'=>$project]);
  } elseif($act==='v2_team_link') {
   teamRequire($db,$id,$u,'create_project');$project=(int)($in['project_id']??0);

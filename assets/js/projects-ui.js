@@ -1759,15 +1759,24 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
     const memberList=el('ul',{class:'project-detail-members'},members.map(member=>el('li',{},[
       person(member),node('span',roles[member.role]||'')
     ])));
-    const activity=el('ul',{},tasks.filter(task=>task.completed_at)
-      .sort((a,b)=>b.completed_at.localeCompare(a.completed_at))
-      .map(task=>node('li','تکمیل «'+task.title+'» · '+projectDateLabel(task.completed_at))));
+    const activity=window.TusTaskActivity.create({
+      el,fa,dateLabel:projectDateLabel,demoAvatar:applyDemoUserPortrait,
+      avatarSource:value=>window.TusTaskProfileAvatar.source(value),
+      avatars:async user_ids=>(await activityCall('project_activity_avatars',{user_ids})).avatars,
+      request:filters=>activityCall('project_activity_get',filters)
+    });
+    async function activityCall(action,data) {
+      const session=token,result=await api(action,{project_id,...data});
+      if(token!==session)throw Error('نشست کاربری تغییر کرد');
+      if(!result.ok)throw Error(messages[result.j.error]||'دریافت فعالیت‌ها ممکن نشد.');
+      return result.j;
+    }
     const stages=el('div',{class:'project-detail-stages'});
     const tabs=el('div',{class:'project-detail-tabs',role:'group','aria-label':'بخش‌های پروژه'});
     const timeline=el('section',{class:'project-timeline-pane'});
     overview.append(timeline);
     const phasePane=el('section',{class:'project-structure-pane'});
-    const panes=[stages,overview,attachments,memberList,activity.childElementCount?activity:node('p','تکمیلی برای این پروژه ثبت نشده است.'),
+    const panes=[stages,overview,attachments,memberList,activity.element,
       null,phasePane];
     const tabButtons=['مراحل پروژه','نمای کلی','پیوست‌ها','اعضا','فعالیت‌ها',null,'ساختار پروژه'].map((label,index)=>
       label && shellButton(label,['tasks','reports','projects','team','activity',null,'projects'][index],()=>activate(index))
@@ -1787,6 +1796,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
       index = index===5 || index>=7 || (!projectFormAvailable() && index===6) ? 1 : index;
       ganttHost.hidden=desktop;
       timeline.hidden=!desktop;
+      const previousTab=activeTab;
       activeTab=index;
       rememberWorkspace('projects', project_id, index);
       panel.classList.toggle('project-timeline-active',desktop && index===1);
@@ -1794,6 +1804,7 @@ async function showProject(project, initialTab=0, treeState=null, focusTaskId=nu
         if(pane) pane.hidden=i!==index;
         tabButtons[i]?.setAttribute('aria-pressed',String(i===index));
       });
+      if(index===4)activity.load(previousTab!==4);
       const gantt=window.ViraProjectGantt;
       if(index===1&&!desktop&&!ganttHost.firstChild){
         ganttHost.append(displayStructure&&gantt ? gantt.render(displayStructure,members)
