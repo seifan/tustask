@@ -45,6 +45,7 @@
 @keyframes login-gold-shine { 0%, 68%, 86%, 100% { filter: brightness(1); } 76% { filter: brightness(1.45) drop-shadow(0 0 4px rgba(245,200,119,.35)); } }
 @media (prefers-reduced-motion: reduce) { #auth .login-star, #auth .login-astrolabe, #auth .login-astrolabe svg { animation: none; } }
 #auth .login-form {
+  position: relative;
   box-sizing: border-box;
   flex: 1;
   display: flex;
@@ -147,6 +148,7 @@
 #auth .login-or::before, #auth .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 #auth .login-signup { margin-block: 0; color: var(--mute); font-size: 14px; text-align: center; }
 #auth .login-foot { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: -10px; }
+#auth .auth-version { position: absolute; left: 16px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; }
 #auth .support-link { padding: 11px 4px; color: var(--mute); font-size: 14px; text-decoration: none; }
 
 @media (min-width: 800px) {

@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-tustask-desktop-chat-57';
+var CACHE = 'my-tasks-v2-tustask-desktop-chat-58';
 var FILES = ['./', './index.html', './assets/css/ui-v2.css', './assets/css/project-gantt.css', './assets/js/project-gantt.js', './assets/css/focus-ui.css', './assets/js/focus-core.js', './assets/js/focus-ui.js', './assets/js/personal-sync.js', './assets/js/projects-ui.js', './assets/js/support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 FILES.push('./assets/js/project-drag.js','./assets/js/project-tree.js','./assets/css/project-tree.css','./assets/js/project-draft.js','./assets/css/project-draft.css');
 FILES.push('./icons/tustask-wordmark.svg','./icons/tustask-wordmark-on-dark.svg','./icons/tustask-icon.svg');
@@ -26,6 +26,13 @@ self.addEventListener('fetch', function (e) {
   if (!PATHS.has(url.href)) return;
   if (e.request.mode === 'navigate') {
     e.respondWith(fetch(e.request).catch(function () { return caches.match('./index.html'); }));
+  } else if (/\.(css|js)$/.test(url.pathname)) {
+    // Styles and scripts must match the page, which also comes from the network first.
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(function (res) {
+      return res.ok ? res : caches.match(url.href).then(function (hit) { return hit || res; });
+    }, function (error) {
+      return caches.match(url.href).then(function (hit) { if (hit) return hit; throw error; });
+    }));
   } else {
     e.respondWith(caches.match(url.href).then(function (hit) { return hit || fetch(e.request); }));
   }
