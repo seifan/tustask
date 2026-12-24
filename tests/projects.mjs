@@ -83,6 +83,11 @@ await project('assign', owner, {...scope, task_id: foreignTask, assignee_id: 2},
 await project('dependency', owner, dependency);
 await project('dependency', owner, {...dependency, prerequisite_id: parallel});
 assert.equal(Number((await project('my_tasks', member)).tasks.find(item => item.id === task_id).blocked), 1);
+const assignedRow=(await project('my_tasks',member)).tasks.find(item=>item.id===task_id);
+assert.equal(assignedRow.assigner_id,1);assert.equal(assignedRow.assigner_recorded,true);assert.ok(assignedRow.assigner_name);
+assert.equal(assignedRow.effective_progress,0);assert.equal(assignedRow.subtask_count,0);assert.equal(assignedRow.can_complete,true);
+await project('my_task_avatars',member,{user_ids:'1'},400);
+assert.deepEqual((await project('my_task_avatars',outsider,{user_ids:[1]})).avatars,{});
 const receivedOverview=await project('assignment_overview',member);
 assert.equal(Number(receivedOverview.received.find(item=>item.id===task_id).blocked),1);
 assert.ok(receivedOverview.received.find(item=>item.id===task_id).creator_name);

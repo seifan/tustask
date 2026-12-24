@@ -16,6 +16,7 @@ const assets = new Map([
   ['/assets/js/focus-ui.js', ['assets/js/focus-ui.js', 'text/javascript']],
   ['/assets/js/personal-sync.js', ['assets/js/personal-sync.js', 'text/javascript']],
   ['/assets/js/personal-backup.js', ['assets/js/personal-backup.js', 'text/javascript']],
+  ['/assets/js/assigned-tasks.js', ['assets/js/assigned-tasks.js', 'text/javascript']], ['/assets/css/assigned-tasks.css', ['assets/css/assigned-tasks.css', 'text/css']],
   ['/assets/js/projects-ui.js', ['assets/js/projects-ui.js', 'text/javascript']], ['/assets/js/support-ui.js', ['assets/js/support-ui.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']], ['/manifest.json', ['manifest.json', 'application/json']],
   ...['viratask-logo.png','pomodoro-icon-192.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']

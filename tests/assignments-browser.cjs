@@ -51,6 +51,12 @@ for(const width of [1440,390])test('referrals and adjacent tasks at '+width,asyn
  await page.locator('#personalWorkspace').waitFor();
  assert.equal(await page.locator('#personalWorkspace #assignedTasks').count(),1);
  assert.equal(await page.locator('#personalWorkspace .tt-assign').count(),0);
+ const list=page.locator('#assignedList'),quick=list.getByRole('combobox',{name:'وضعیت بررسی طرح داشبورد'});
+ await page.getByRole('group',{name:'گروه‌بندی وظایف ارجاعی'}).getByRole('button',{name:'اولویت'}).click();
+ assert.equal(await list.locator('.at-row[data-late=true]').count(),1);
+ assert.equal(await list.getByRole('combobox',{name:'وضعیت رفع خطا'}).isDisabled(),true);
+ await quick.selectOption('done');await list.locator('summary').filter({hasText:'تکمیل شده'}).waitFor();
+ assert.equal(received.find(x=>x.id===11).status,'done');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  if(process.env.UI_REVIEW_OUTPUT)await page.screenshot({path:path.join(process.env.UI_REVIEW_OUTPUT,'personal-'+width+'.png'),fullPage:true});
  assert.deepEqual(errors,[]);

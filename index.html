@@ -507,6 +507,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 <link rel="stylesheet" href="assets/css/email-auth.css">
 <link rel="stylesheet" href="assets/css/login.css">
 <link rel="stylesheet" href="assets/css/chat-ui.css">
+<link rel="stylesheet" href="assets/css/assigned-tasks.css">
 </head>
 <body>
 <main id="auth" class="auth" hidden>
@@ -605,7 +606,9 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
   </section>
   <section id="assignedTasks" hidden aria-labelledby="assignedHeading">
     <div class="section-head"><strong id="assignedHeading">وظایف ارجاعی پروژه‌ها</strong></div>
-    <div id="assignedList" aria-live="polite"></div>
+    <div class="at-tools" id="assignedTools" hidden></div>
+    <p class="at-notice" id="assignedNotice" role="status"></p>
+    <div id="assignedList"></div>
   </section>
   </div>
   <section id="projectWorkspace" hidden></section>
@@ -1636,6 +1639,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 <script src="assets/js/settings-tabs.js"></script>
 <script src="assets/js/calendar-ui.js"></script>
 <script src="assets/js/chat-ui.js"></script>
+<script src="assets/js/assigned-tasks.js"></script>
 <script src="assets/js/projects-ui.js"></script>
 <script src="assets/js/support-ui.js"></script>
 <script src="assets/js/focus-core.js"></script>

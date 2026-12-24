@@ -8,7 +8,7 @@ const notifications = $('notificationsOpen');
 const roles = {admin: 'مدیر', member: 'عضو', viewer: 'فقط مشاهده'};
 const workspaceNames = {project: 'پروژه‌ها', team: 'مدیریت تیم', workflow: 'فرایندها'};
 const statusNames = Object.fromEntries(STAT.map(status => [status.k, status.l]));
-const messages = {blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.',already_invited:'برای این کاربر دعوت‌نامهٔ فعالی وجود دارد.',invite_role:'دعوت فقط با نقش سرپرست، عضو یا مشاهده‌گر ممکن است؛ پس از پیوستن می‌توانید نقش را تغییر دهید.',manager_invite:'مدیر تیم جدید باید خودتان باشید؛ پس از پیوستن اعضا می‌توانید مدیریت را منتقل کنید.'};
+const messages = {derived_progress: 'وضعیت این وظیفه از زیروظایف و چک‌لیست محاسبه می‌شود', blocked: 'ابتدا وضعیت پیش‌نیازها را بررسی کنید', cycle: 'این وابستگی چرخه ایجاد می‌کند', forbidden: 'دسترسی ندارید', invalid_invite: 'دعوت‌نامه معتبر نیست', invalid_team:'تیم در دسترس نیست.', invalid_assignee:'فهرست اعضای تیم تغییر کرده است. اعضا را دوباره انتخاب کنید.',invalid_attachment:'پیوست باید نام معتبر داشته باشد و اندازهٔ آن بین ۱ بایت و ۲ مگابایت باشد.',already_invited:'برای این کاربر دعوت‌نامهٔ فعالی وجود دارد.',invite_role:'دعوت فقط با نقش سرپرست، عضو یا مشاهده‌گر ممکن است؛ پس از پیوستن می‌توانید نقش را تغییر دهید.',manager_invite:'مدیر تیم جدید باید خودتان باشید؛ پس از پیوستن اعضا می‌توانید مدیریت را منتقل کنید.'};
 const url = new URL(location.href);
 if (url.searchParams.has('invite')) {
   url.hash = new URLSearchParams({invite: url.searchParams.get('invite')});
@@ -2200,12 +2200,27 @@ function mountDesktopAssignments(){
   }};
 }
 let assignedRequest = 0;
+async function openAssignedTask(task) {
+  const current = view;
+  const {projects} = await call('projects');
+  if (current !== view) return;
+  const project = projects.find(item => String(item.id) === String(task.project_id));
+  if (!project) throw Error('پروژه در دسترس نیست.');
+  await showProject(project, 0, null, task.id);
+}
+const assignedTasks = window.TusTaskAssigned.mount({
+  list: $('assignedList'), tools: $('assignedTools'), notice: $('assignedNotice'),
+  el, icon: shellIcon, fa, dateLabel: projectDateLabel, demoAvatar: applyDemoUserPortrait,
+  avatarSource: value => window.TusTaskProfileAvatar.source(value),
+  avatars: async user_ids => (await call('my_task_avatars', {user_ids})).avatars,
+  setStatus: (task, picked, custom) => call('status', {task_id: task.id, status: picked.type, ...(custom ? {custom_status_id: picked.id} : {})}),
+  refresh: () => refreshAssigned(), open: openAssignedTask
+});
 async function refreshAssigned() {
   const request = ++assignedRequest;
   const eligible = Boolean(token && !previewMode && !$('app').hidden);
-  const list = $('assignedList');
   if (!eligible) {
-    list.replaceChildren();
+    assignedTasks.clear();
     assignedFilter = false;
     assignedCount = 0;
     $('assignedTasks').hidden = true;
@@ -2217,16 +2232,9 @@ async function refreshAssigned() {
     if (request !== assignedRequest) return;
     assignedCount = tasks.length;
     render();
-    list.replaceChildren();
-    if (!tasks.length) list.append(node('p', 'وظیفهٔ ارجاعی ندارید.'));
-    for (const task of tasks) {
-      const row = node('article');
-      row.className = 'card';
-      row.append(node('strong', task.title), node('p', task.project_title + ' · ' + (task.custom_status_name||statusNames[task.status])), statusControl(task, refreshAssigned));
-      list.append(row);
-    }
+    assignedTasks.update(tasks);
   } catch {
-    if (request === assignedRequest) list.replaceChildren(node('p', 'دریافت وظایف ارجاعی ممکن نشد.'), button('تلاش دوباره', refreshAssigned));
+    if (request === assignedRequest) assignedTasks.fail(button('تلاش دوباره', refreshAssigned));
   } finally {await desktopRefresh;}
 }
 launch.onclick = openWorkspace('پروژه‌ها', () => linkToken() ? invites() : home());

@@ -66,6 +66,12 @@ function v2requireActiveTask($db,$p,$id){
 function v2notify($db,$user,$kind,$payload){
  v2query($db,'INSERT INTO notifications(user_id,kind,payload) VALUES(?,?,?)',[$user,$kind,json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
 }
+// The signed-in user of this request, recorded as the assigner of new assignments.
+function v2actor($user=null){
+ static $actor=null;
+ if($user!==null)$actor=(int)$user;
+ return $actor;
+}
 function v2due($in){
  $date=$in['due_date']??'';
  if($date==='')return null;
@@ -175,7 +181,7 @@ function v2storeProjectAttachment($db,$project,$attachment){
  if($content===false||$content===''||strlen($content)>2097152)out(['error'=>'invalid_attachment'],400);
  v2query($db,'INSERT INTO project_attachments(project_id,filename,content) VALUES(?,?,?)',[$project,$name,$content]);
 }
-function v2assign($db,$in,$project,$task){
+function v2assign($db,$in,$project,$task,$assigner=null){
  $ids=$in['assignee_ids']??(empty($in['assignee_id'])?[]:[$in['assignee_id']]);
  if(!is_array($ids)||count($ids)>100)out(['error'=>'invalid_assignee'],400);
  $next=[];
@@ -193,7 +199,7 @@ function v2assign($db,$in,$project,$task){
   v2query($db,'INSERT INTO task_assignees(task_id,user_id) VALUES(?,?)',[$task,$id]);
   if(!v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn())
    v2query($db,'INSERT INTO project_assignment_times(task_id,user_id) VALUES(?,?)',[$task,$id]);
-  v2notify($db,$id,'task_assigned',['project_id'=>$project,'task_id'=>$task]);
+  v2notify($db,$id,'task_assigned',['project_id'=>$project,'task_id'=>$task,'assigner_id'=>$assigner??v2actor()]);
  }
 }
 function v2notifyReady($db,$condition,$id){
@@ -206,9 +212,56 @@ function v2notifyReady($db,$condition,$id){
                   WHERE d.task_id=t.id AND pre.status<>'done')",[$id])->fetchAll(PDO::FETCH_ASSOC);
  foreach($assignees as $a)v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
 }
+// Tasks assigned to the user, with everything the My Tasks list shows.
+function v2myTasks($db,$u){
+ $child="FROM project_tasks c WHERE c.project_id=t.project_id AND c.parent_id=t.id AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=c.id)";
+ $tasks=v2query($db,"SELECT t.*,p.title AS project_title,(pa.project_id IS NOT NULL) AS project_archived,
+  EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked,
+  (SELECT COUNT(*) $child) AS subtask_count,(SELECT COUNT(*) $child AND c.status='done') AS subtask_done,(SELECT MAX(c.due_at) $child) AS subtask_due,
+  EXISTS (SELECT 1 FROM task_checklist_items i WHERE i.project_id=t.project_id AND i.task_id=t.id AND i.promoted_task_id IS NULL) AS has_checklist
+  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id LEFT JOIN project_archives pa ON pa.project_id=p.id WHERE a.user_id=?
+  AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
+ // The latest assignment notice names the assigner. Notices from before this was recorded fall back to the task creator.
+ $assigners=[];
+ foreach(v2query($db,"SELECT payload FROM notifications WHERE user_id=? AND kind='task_assigned' ORDER BY id",[$u])->fetchAll(PDO::FETCH_COLUMN) as $payload){
+  $notice=json_decode($payload,true);
+  if(isset($notice['task_id']))$assigners[(int)$notice['task_id']]=$notice['assigner_id']??null;
+ }
+ $groups=[];$people=[];
+ foreach($tasks as $task){
+  $project=$task['project_id'];
+  if(!array_key_exists($project,$groups))$groups[$project]=in_array(v2role($db,$project,$u),['admin','member'],true)?[]:false;
+  if($groups[$project]===false)continue;
+  $known=$assigners[(int)$task['id']]??null;
+  $task['assigner_id']=(int)($known??$task['creator_id']);$task['assigner_recorded']=$known!==null;
+  $task['subtask_count']=(int)$task['subtask_count'];$task['subtask_done']=(int)$task['subtask_done'];
+  $task['has_children']=$task['subtask_count']>0||(bool)$task['has_checklist'];
+  $task['effective_progress']=$task['progress']!==null?(int)$task['progress']:($task['status']==='done'?100:0);
+  $task['effective_due']=max((string)$task['due_at'],(string)$task['subtask_due'])?:null;
+  $people[$task['assigner_id']]=null;$groups[$project][]=$task;
+ }
+ if($people){
+  $marks=implode(',',array_fill(0,count($people),'?'));
+  foreach(v2query($db,"SELECT u.id,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM users u LEFT JOIN user_profiles f ON f.user_id=u.id
+   LEFT JOIN user_avatars v ON v.user_id=u.id WHERE u.id IN ($marks)",array_keys($people))->fetchAll(PDO::FETCH_ASSOC) as $row)$people[(int)$row['id']]=$row;
+ }
+ $visible=[];
+ foreach(array_filter($groups) as $project=>$group){
+  $workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);
+  $complete=v2permission($db,$project,$u,'complete')||v2permission($db,$project,$u,'edit_others');
+  foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){
+   $person=$people[$task['assigner_id']];
+   $task['assigner_username']=$person['username']??null;
+   $task['assigner_name']=$person['username']??'کاربر '.$task['assigner_id'];
+   $task['assigner_avatar']=isset($person['avatar'])?(int)$person['avatar']:null;
+   $task['can_complete']=$complete;$task['workflow']=$workflow;$visible[]=$task;
+  }
+ }
+ return $visible;
+}
 function v2dispatch($db,$in,$act){
  if(strpos($act,'v2_')!==0)return;
- $u=auth($db,$in);$p=(int)($in['project_id']??0);
+ $u=auth($db,$in);$p=(int)($in['project_id']??0);v2actor($u);
  teamDispatch($db,$in,$act,$u);
  switch($act){
  case 'v2_profile':
@@ -430,13 +483,19 @@ function v2dispatch($db,$in,$act){
   v2touchProject($db,$p);
  $db->commit();out(['ok'=>true]);
  case 'v2_my_tasks':
- $tasks=v2query($db,"SELECT t.*,p.title AS project_title,
-  EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked
-   FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id WHERE a.user_id=?
-   AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
- $groups=[];foreach($tasks as $task)if(in_array(v2role($db,$task['project_id'],$u),['admin','member'],true))$groups[$task['project_id']][]=$task;
- $visible=[];foreach($groups as $project=>$group){$workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){$task['workflow']=$workflow;$visible[]=$task;}}
- out(['tasks'=>$visible]);
+ out(['tasks'=>v2myTasks($db,$u)]);
+ case 'v2_my_task_avatars':
+ // Pictures are readable only for people who assigned the caller a visible task.
+ $wanted=$in['user_ids']??null;
+ if(!is_array($wanted)||count($wanted)>50)out(['error'=>'invalid_user_ids'],400);
+ $allowed=[];foreach(v2myTasks($db,$u) as $task)if($task['assigner_avatar']!==null)$allowed[$task['assigner_id']]=$task['assigner_avatar'];
+ $avatars=[];
+ foreach($wanted as $id){
+  if(!is_int($id)||!isset($allowed[$id])||isset($avatars[$id]))continue;
+  $image=v2query($db,'SELECT image FROM user_avatars WHERE user_id=?',[$id])->fetchColumn();
+  if($image!==false)$avatars[$id]=['version'=>$allowed[$id],'image'=>base64_encode($image)];
+ }
+ out(['avatars'=>(object)$avatars]);
  case 'v2_assignment_overview':
  // Read-only desktop overview. Historic rows identify the creator, not an unrecorded assigning actor.
  $incoming=v2query($db,"SELECT t.*,p.title AS project_title,COALESCE(f.username,CONCAT('کاربر ',t.creator_id)) AS creator_name,
@@ -577,7 +636,7 @@ function v2dispatch($db,$in,$act){
   $pending=v2query($db,'SELECT a.task_id FROM project_invitation_tasks a JOIN project_tasks t ON t.id=a.task_id WHERE a.invitation_id=? AND t.project_id=?',[$i['id'],$i['project_id']])->fetchAll(PDO::FETCH_COLUMN);
   foreach($pending as $task){
    $current=v2query($db,'SELECT user_id FROM task_assignees WHERE task_id=?',[$task])->fetchAll(PDO::FETCH_COLUMN);
-   if(!in_array($u,array_map('intval',$current),true))v2assign($db,['assignee_ids'=>[...$current,$u]],$i['project_id'],$task);
+   if(!in_array($u,array_map('intval',$current),true))v2assign($db,['assignee_ids'=>[...$current,$u]],$i['project_id'],$task,(int)$i['inviter_id']);
   }
  }
  $kind=v2query($db,'SELECT kind FROM workspace_kinds WHERE project_id=?',[$i['project_id']])->fetchColumn()?:'project';

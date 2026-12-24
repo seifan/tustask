@@ -812,7 +812,7 @@ function pgDispatch($db, $input, $action) {
         'project_checklist_save','project_checklist_promote','project_task_progress','project_schedule_update',
         'project_schedule_preview','project_dependency_save','project_portfolio_get','project_task_attachment'];
     if (!in_array($action,$actions,true)) return;
-    $user=auth($db,$input);
+    $user=auth($db,$input); v2actor($user);
     if ($action==='project_portfolio_get') {
         $db->beginTransaction(); $projects=pgPortfolio($db,$user,$input); $db->commit();
         out(['projects'=>$projects]);
