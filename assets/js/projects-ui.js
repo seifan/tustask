@@ -44,6 +44,25 @@ let view = 0;
 let dashboardRequest=0, dashboardTimer=0;
 const shellIcons={
   chat:'<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8m-8 3h5"/>',
+  back:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
+  reply:'<path d="m9 7-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1"/>',
+  forward:'<path d="m15 7 5 5-5 5m5-5H10a6 6 0 0 0-6 6v1"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  edit:'<path d="m4 20 1-5L16 4l4 4L9 19z"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
+  pin:'<path d="M9 3h6l-1 6 4 4H6l4-4zm3 10v8"/>',
+  bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4"/>',
+  bellOff:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4M4 4l16 16"/>',
+  clip:'<path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 6-5 4 3 3-3 4 4"/>',
+  file:'<path d="M6 3h8l5 5v13H6zM14 3v5h5"/>',
+  smile:'<circle cx="12" cy="12" r="9"/><path d="M8 14a5 5 0 0 0 8 0M9 9v1m6-1v1"/>',
+  at:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a2.5 2.5 0 0 0 5 0v-1a9 9 0 1 0-4 7"/>',
+  download:'<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>',
+  check:'<path d="m5 12 5 5 9-10"/>',
+  checks:'<path d="m2 12 5 5 8-10m-4 9 1 1 9-10"/>',
+  retry:'<path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/>',
   expand:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   send:'<path d="m3 12 18-9-5 18-4-7-9-2zm9 2 9-11"/>',
@@ -74,7 +93,7 @@ function shellButton(label,icon,action,cls=''){
   b.append(shellIcon(icon),el('span',{class:'vt-label',text:label}));
   b.onclick=action;return b;
 }
-let shellNav, currentShellRoute='dashboard', desktopChat;
+let shellNav, currentShellRoute='dashboard', chatUi;
 let headerProjectPath;
 const desktopProject = matchMedia('(min-width:901px)');
 const projectFormAvailable=()=>!(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
@@ -103,8 +122,8 @@ function savedWorkspace() {
 }
 function activateShell(route){
   if(route)currentShellRoute=route;
-  desktopChat?.route(currentShellRoute==='chat');
-  for(const item of document.querySelectorAll('.vt-sidebar [data-vt-route]')){
+  chatUi?.route(currentShellRoute==='chat');
+  for(const item of document.querySelectorAll('.vt-sidebar [data-vt-route],.vt-header [data-vt-route]')){
     if(item.dataset.vtRoute===currentShellRoute)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
   }
@@ -129,11 +148,17 @@ function initShell(){
   }
   const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','tasks','assignedOpen']];
   for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());b.dataset.vtRoute=target==='taskCalendar'?'calendar':'assigned';extras.append(b);}
-  const chatNav=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-nav');
-  chatNav.dataset.vtRoute='chat';const chatCount=el('span',{class:'tt-chat-nav-count'});chatCount.hidden=true;chatNav.append(chatCount);extras.append(chatNav);
-  desktopChat=window.TusTaskChat.mount({app,panel,icon:shellIcon,desktop:()=>desktopProject.matches,preview:()=>previewMode,signedIn:()=>Boolean(token),api,openPage:openChat,
-   badge:n=>{chatCount.hidden=!n;chatCount.textContent=fa(Math.min(99,n));chatNav.setAttribute('aria-label',n?'پیام‌ها، '+fa(n)+' خوانده‌نشده':'پیام‌ها');}});
-  desktopProject.addEventListener('change',()=>{if(!desktopProject.matches&&currentShellRoute==='chat')showDashboard();else desktopChat.route(currentShellRoute==='chat');void desktopChat.refresh();});
+  // The sidebar entry serves desktop. Phones open the same page from the header.
+  const chatNav=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-nav'),chatHeader=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-header');
+  chatHeader.querySelector('.vt-label').remove();
+  const chatCounts=[chatNav,chatHeader].map(control=>{
+    control.dataset.vtRoute='chat';const count=el('span',{class:'tt-chat-nav-count'});count.hidden=true;control.append(count);return [control,count];
+  });
+  extras.append(chatNav);
+  chatUi=window.TusTaskChat.mount({app,panel,icon:shellIcon,desktop:()=>desktopProject.matches,preview:()=>previewMode,signedIn:()=>Boolean(token),api,openPage:openChat,
+   immersive:on=>document.body.classList.toggle('tt-chat-open',on),
+   badge:n=>{for(const [control,count] of chatCounts){count.hidden=!n;count.textContent=fa(Math.min(99,n));control.setAttribute('aria-label',n?'پیام‌ها، '+fa(n)+' خوانده‌نشده':'پیام‌ها');}}});
+  desktopProject.addEventListener('change',()=>{chatUi.route(currentShellRoute==='chat');void chatUi.refresh();});
   const quick=shellButton('ایجاد سریع','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-quick');
   quick.setAttribute('aria-label','ایجاد وظیفه شخصی');
   const collapse=shellButton('جمع‌کردن نوار','more',()=>{
@@ -155,7 +180,7 @@ function initShell(){
   for(const [label,icon,target] of extraRoutes)menu.append(shellButton(label,icon,()=>{$(target).click();more.open=false}));
   $('bOut').append(el('span',{text:'خروج'}));
   menu.append($('bOut'));more.append(summary,menu);
-  actions.append($('supportDashboard'),$('notificationsOpen'),more);
+  actions.append($('supportDashboard'),$('notificationsOpen'),chatHeader,more);
   const account=$('accountOpen');account.append($('who'));
   header.append(headerProjectPath,search,mobileBrand,actions,account);
   app.prepend(side,header);
@@ -166,7 +191,7 @@ function initShell(){
   dashboard.replaceChildren();
   activateShell('dashboard');
 }
-function openChat(){if(desktopProject.matches)reset('پیام‌ها');}
+function openChat(){reset('پیام‌ها');}
 function routeForTitle(title){
   return ({'پیام‌ها':'chat','مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
     'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
@@ -317,7 +342,7 @@ async function drawDashboard(){
   }
   projectPanel.append(dashboardLink('مشاهده همه پروژه‌ها ←',()=>$('projectsOpen').click()));
   const activity=dashboardPanel('فعالیت‌های اخیر','activity','vt-activity');
-  const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه'};
+  const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه',chat_mention:'نام شما در یک گفت‌وگو'};
   const events=notifications.map(n=>{
     let payload={};try{payload=JSON.parse(n.payload)||{}}catch{}
     const task=assigned.find(t=>String(t.id)===String(payload.task_id));
@@ -2283,15 +2308,19 @@ async function showNotifications() {
   const labels = {
     project_invite: 'دعوت‌نامهٔ جدید پروژه',
     task_assigned: 'وظیفهٔ جدید به شما ارجاع شد',
-    task_ready: 'پیش‌نیازها تکمیل شدند و وظیفه آمادهٔ شروع است'
+    task_ready: 'پیش‌نیازها تکمیل شدند و وظیفه آمادهٔ شروع است',
+    chat_mention: 'در یک گفت‌وگو از شما نام برده شد'
   };
   if (!result.notifications.length) panel.append(node('p', 'اعلانی ندارید.'));
   for (const notification of result.notifications) {
     const row = node('article');
     row.className = 'card';
     row.append(node('strong', labels[notification.kind] || 'اعلان پروژه'));
-    row.append(button(notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
+    const mention = notification.kind === 'chat_mention' ? JSON.parse(notification.payload) : null;
+    if (mention) row.append(node('p', mention.title));
+    row.append(button(mention ? 'مشاهدهٔ پیام' : notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
       if (!notification.read_at) await call('read_notification', {id: notification.id});
+      if (mention) return chatUi.open(mention.room, mention.message_id);
       if (notification.kind === 'project_invite') return invites();
       return openAssignments();
     }));
@@ -2341,7 +2370,7 @@ async function saveSharedPreferences(patch){
   preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
 }
 function sessionChanged() {
-  desktopChat?.session();
+  chatUi?.session();
   preferenceLoad=null;preferenceWrite=null;
   let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);TusTaskPreferences.apply(document);
   void loadProfileAvatar();
@@ -2366,7 +2395,7 @@ function restorePreferenceRoute(){
     return;
   }
   const saved = savedWorkspace();
-  if(saved?.route==='chat'&&desktopProject.matches){openChat();return;}
+  if(saved?.route==='chat'){openChat();return;}
   if (saved?.route === 'projects') {
     const tab = Number.isInteger(saved.tab) && saved.tab >= 0 && saved.tab < 9 ? saved.tab : 0;
     void projectHome({projectId: saved.projectId, tab});

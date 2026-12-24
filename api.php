@@ -50,6 +50,7 @@ function auth($db, $in) {
 try {
   require_once __DIR__ . '/lib/api/projects-api.php';
   require_once __DIR__ . '/lib/api/chat-api.php';
+  require_once __DIR__ . '/lib/api/chat-files-api.php';
   require_once __DIR__ . '/lib/api/project-structure-api.php';
   require_once __DIR__ . '/lib/api/support-api.php';
   require_once __DIR__ . '/lib/api/reminders.php';
