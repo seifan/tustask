@@ -457,7 +457,7 @@
     --timeline-week-line:#e9edf4;
     --timeline-warning:#a96700;
   }
-  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"].project-timeline-active {
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] {
     --vt-bg:#121829;
     --vt-surface:#171f33;
     --vt-elev:#202a42;
@@ -465,17 +465,36 @@
     --vt-text:#f2f5ff;
     --vt-muted:#b1bfdb;
     --vt-accent:#32e2bc;
+    --vt-success:#10b981;
+    --accbg:#103b38;
+    --on:#06251f;
     --timeline-grid:#29354e;
     --timeline-week-line:#222d43;
     --timeline-warning:#f6bf58;
     color-scheme:dark;
   }
-  html:not([data-theme="light"]) body:has(#app:not([hidden]) #projectWorkspace[data-project-view="detail"].project-timeline-active:not([hidden])) {
+  html:not([data-theme="light"]) body:has(#app:not([hidden]) #projectWorkspace[data-project-view="detail"]:not([hidden])) {
     background:#101627;
   }
-  html:not([data-theme="light"]) #app:has(#projectWorkspace.project-timeline-active:not([hidden])) > :is(.vt-sidebar,.vt-header) {
+  html:not([data-theme="light"]) #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > :is(.vt-sidebar,.vt-header) {
     background:#0e1424;
   }
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] .project-detail-identity > svg {background:var(--accbg)}
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] .project-detail-tabs button[aria-pressed="true"] {box-shadow:inset 0 -3px var(--vt-accent)}
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] .project-timeline-chart button.project-gantt-undated {background:var(--vt-elev)}
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] .project-structure-pane input[type="search"] {
+    color:var(--vt-text);
+    background:var(--vt-surface);
+    border:1px solid var(--vt-border);
+    border-radius:12px;
+    padding-inline:12px;
+  }
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] input::placeholder {color:var(--vt-muted);opacity:1}
+  /* The sidebar and header stay navy in the light theme, so their ink must be light. */
+  html[data-theme="light"] #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-sidebar img.tustask-wordmark {
+    content:url("../../icons/tustask-wordmark-on-dark.svg");
+  }
+  #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-header #who {color:var(--vt-muted)}
   #projectWorkspace.project-timeline-active .project-overview-description {display:none}
   #projectWorkspace .project-detail-tabs {
     overflow-x:auto;
