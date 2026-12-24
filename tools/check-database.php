@@ -26,7 +26,7 @@ try {
             echo "TYPE REVIEW REQUIRED: $table.$column ($type; expected signed INT)\n"; $missing++;
         }
     }
-    echo $missing ? "Schema needs review ($missing findings). Do not switch production database.\n" : "All 37 expected tables and column names are present. Constraints and data still require integration tests.\n";
+    echo $missing ? "Schema needs review ($missing findings). Do not switch production database.\n" : "All ".count($expected)." expected tables and column names are present. Constraints and data still require integration tests.\n";
     exit($missing ? 1 : 0);
 } catch(Throwable $e) {
     fwrite(STDERR,"Database check failed. SQLSTATE: ".viraSqlState($e)."\n");

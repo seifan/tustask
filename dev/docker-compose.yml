@@ -15,7 +15,6 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - ../database/install.sql:/docker-entrypoint-initdb.d/01-install.sql:ro
-      - ../migrations/005_project_structure.sql:/docker-entrypoint-initdb.d/02-project-structure.sql:ro
     tmpfs:
       - /var/lib/mysql
     healthcheck:

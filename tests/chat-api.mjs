@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {createAccount} from './test-account.mjs';
+const base=new URL(process.env.VIRATASK_TEST_URL||'http://127.0.0.1:8082');
+assert.equal(base.hostname,'127.0.0.1');
+const tokens={};
+async function call(action,user,data={},status=200){
+ const response=await fetch(new URL('/api.php',base),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token:tokens[user],...data}),signal:AbortSignal.timeout(10000)});
+ const result=await response.json();assert.equal(response.status,status,action+' '+JSON.stringify(result));return result;
+}
+for(const user of ['owner','member','outsider'])tokens[user]=await createAccount(base,'chat-'+user+'-'+randomUUID()+'@example.test',randomUUID());
+const owner=(await call('chat_rooms','owner')).user_id,member=(await call('chat_rooms','member')).user_id;
+const title='chat test '+randomUUID();
+const {id:team}=await call('v2_create_project','owner',{title,kind:'team',members:[{user_id:Number(member),role:'Member'}]});
+const invite=(await call('v2_invitations','member')).invitations.find(x=>x.kind==='team'&&x.title===title);
+assert.ok(invite);
+await call('v2_accept','member',{invitation_id:invite.id});
+const room='team:'+team,dm='direct:'+Math.min(owner,member)+':'+Math.max(owner,member);
+assert.ok((await call('chat_rooms','member')).rooms.some(r=>r.key===room));
+assert.ok((await call('chat_rooms','member')).rooms.some(r=>r.key===dm));
+await call('chat_messages','outsider',{room},403);
+await call('chat_send','outsider',{room,body:'forbidden',client_id:randomUUID()},403);
+const client_id=randomUUID(),body='پیام تیمی <script> نمونه';
+const a=await call('chat_send','owner',{room,body,client_id});
+assert.equal((await call('chat_send','owner',{room,body,client_id})).id,a.id);
+const history=await call('chat_messages','member',{room});assert.equal(history.messages.filter(m=>Number(m.id)===a.id).length,1);assert.equal(history.messages.at(-1).body,body);
+assert.equal((await call('chat_rooms','member')).rooms.find(r=>r.key===room).unread,1);
+await call('chat_read','member',{room,last_id:a.id});
+assert.equal((await call('chat_rooms','member')).rooms.find(r=>r.key===room).unread,0);
+await call('chat_send','member',{room:dm,body:'خصوصی',client_id:randomUUID()});
+await call('chat_messages','outsider',{room:dm},403);
+await call('v2_team_member','owner',{team_id:team,user_id:member,role:'remove'});
+await call('chat_messages','member',{room},403);
+await call('chat_rooms',null,{},401);
+console.log('Chat access, delivery, deduplication, read state and revocation passed.');

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createAccount} from './test-account.mjs';
 import {randomBytes, randomUUID} from 'node:crypto';
 
 const root=new URL(process.env.VIRATASK_TEST_URL||'http://127.0.0.1:8082');
@@ -15,9 +16,9 @@ async function expect(action, auth, input, status=200) {
   return result.data;
 }
 async function account() {
-  const email='focus'+randomBytes(8).toString('hex');
+  const email='focus'+randomBytes(8).toString('hex')+'@example.test';
   const password=randomBytes(24).toString('hex');
-  return (await expect('register',null,{email,password})).token;
+  return createAccount(root,email,password);
 }
 const owner=await account(), outsider=await account();
 const {id:project}=await expect('v2_create_project',owner,{

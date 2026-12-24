@@ -10,13 +10,13 @@ import assert from 'node:assert/strict';
 const root = resolve(import.meta.dirname, '..');
 const assets = new Map([
   ['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']],
-  ['/ui-v2.css', ['ui-v2.css', 'text/css']],
-  ['/focus-ui.css', ['focus-ui.css', 'text/css']],
-  ['/focus-core.js', ['focus-core.js', 'text/javascript']],
-  ['/focus-ui.js', ['focus-ui.js', 'text/javascript']],
-  ['/personal-sync.js', ['personal-sync.js', 'text/javascript']],
-  ['/personal-backup.js', ['personal-backup.js', 'text/javascript']],
-  ['/projects-ui.js', ['projects-ui.js', 'text/javascript']], ['/support-ui.js', ['support-ui.js', 'text/javascript']],
+  ['/assets/css/ui-v2.css', ['assets/css/ui-v2.css', 'text/css']],
+  ['/assets/css/focus-ui.css', ['assets/css/focus-ui.css', 'text/css']],
+  ['/assets/js/focus-core.js', ['assets/js/focus-core.js', 'text/javascript']],
+  ['/assets/js/focus-ui.js', ['assets/js/focus-ui.js', 'text/javascript']],
+  ['/assets/js/personal-sync.js', ['assets/js/personal-sync.js', 'text/javascript']],
+  ['/assets/js/personal-backup.js', ['assets/js/personal-backup.js', 'text/javascript']],
+  ['/assets/js/projects-ui.js', ['assets/js/projects-ui.js', 'text/javascript']], ['/assets/js/support-ui.js', ['assets/js/support-ui.js', 'text/javascript']],
   ['/sw.js', ['sw.js', 'text/javascript']], ['/manifest.json', ['manifest.json', 'application/json']],
   ...['viratask-logo.png','pomodoro-icon-192.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png']
     .map(name => ['/icons/'+name, ['icons/'+name, 'image/png']])

@@ -30,7 +30,7 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Preview-mode mobile and desktop regression tests
-        run: node --test tests/mobile-task-editor.test.cjs
+        run: node --test tests/mobile-task-editor.test.cjs tests/chat-browser.cjs
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -44,7 +44,7 @@ jobs:
       - name: Validate schema and PHP syntax
         run: |
           count=$(docker compose -f dev/docker-compose.yml exec -T db mariadb -uviratask -pviratask-dev viratask -N -e 'SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE="BASE TABLE";')
-          test "$count" = '42'
+          test "$count" = "$(python3 -c 'import json; print(len(json.load(open("database/expected-schema.json"))))')"
           docker compose -f dev/docker-compose.yml exec -T web sh -c 'find /var/www/html -name "*.php" -type f -print0 | xargs -0 -n1 php -l'
       - name: Run existing and expanded disposable API smoke tests
         run: VIRATASK_TEST_ONLY=1 VIRATASK_TEST_URL=http://127.0.0.1:8080/ node tests/http-smoke.mjs

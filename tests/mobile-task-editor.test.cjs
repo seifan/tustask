@@ -28,7 +28,7 @@ async function runPreview(t,mobile,run){
   const page=await context.newPage();
   const errors=[];page.on('pageerror',err=>errors.push(err.message));
   await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
-  await page.goto(url);await page.locator('#bPreview').click();await page.locator('[data-vt-route="tasks"]').click();
+  await page.goto(url);await page.evaluate(()=>enterPreview());await page.locator('[data-vt-route="tasks"]').click();
   await run(page);
   assert.deepEqual(errors,[]);
 }
