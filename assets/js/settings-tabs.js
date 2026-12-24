@@ -3,7 +3,7 @@
 const oldMount=window.TusTaskSettings.mount;
 const colors=['#00c9ae','#3b82f6','#8b5cf6','#10b981','#f59e0b','#ec7292','#94a3b8'];
 const kinds=[['todo','در انتظار شروع'],['doing','در حال انجام'],['done','تکمیل شده']];
-const menu=[['account','حساب و امنیت','team'],['appearance','ظاهر و نمایش','settings'],['start','صفحه شروع','home'],['workflow','گردش کار','activity'],['reports','گزارشات','reports'],['alerts','اعلان‌ها و تمرکز','calendar'],['data','داده‌ها و همگام‌سازی','sort'],['help','راهنما و پشتیبانی','search']];
+const menu=[['account','حساب و امنیت','team'],['appearance','ظاهر و نمایش','settings'],['workflow','گردش کار','activity'],['reports','گزارشات','reports'],['alerts','اعلان‌ها و تمرکز','calendar'],['data','داده‌ها و همگام‌سازی','sort'],['help','راهنما و پشتیبانی','search']];
 window.TusTaskSettings.mount=function(ctx){
  const state={...ctx.preferences(),tab:'account',scope:'personal',project:''};
  const p=oldMount(ctx),grid=p.querySelector('.ts-settings-grid'),original=Array.from(grid.children),profile=p.querySelector('.ts-settings-profile'),notice=p.querySelector('.ts-settings-notice');
@@ -37,11 +37,11 @@ window.TusTaskSettings.mount=function(ctx){
  const calendars=e('div','pref-segments');
  function paintCalendars(){calendars.replaceChildren();for(const [v,label] of [['jalali','شمسی'],['gregorian','میلادی']]){let x=b(label,()=>{state.calendar=v;paintCalendars();});x.setAttribute('aria-pressed',String((state.calendar||'jalali')===v));calendars.append(x);}}
  paintCalendars();dates.append(calendars,b('ذخیره تقویم',()=>persist({calendar:state.calendar||'jalali'}),'pref-primary'));panels.get('appearance').append(dates);
- // Home page
- const home=section('صفحه شروع برنامه','انتخاب کنید بعد از ورود کدام صفحه نمایش داده شود.');
+ // Page shown after login.
+ const home=section('صفحه پیش‌فرض هنگام ورود','انتخاب کنید بعد از ورود کدام صفحه نمایش داده شود.');
  const homeGrid=e('div','pref-home-grid');
  function paintHome(){homeGrid.replaceChildren();for(const [v,label,ico] of [['dashboard','داشبورد','reports'],['tasks','وظایف من','tasks'],['projects','پروژه‌ها','projects']]){let x=b('',()=>{state.home=v;paintHome();},'pref-home-choice');x.setAttribute('aria-pressed',String(state.home===v));const preview=e('span','pref-mini');for(let i=0;i<4;i++)preview.append(e('i'));x.append(ctx.icon(ico),e('strong','',label),preview);homeGrid.append(x);}}
- paintHome();home.append(homeGrid,b('ذخیره صفحه شروع',()=>persist({home:state.home}),'pref-primary'));panels.get('start').append(home);
+ paintHome();home.append(homeGrid,b('ذخیره صفحه پیش‌فرض',()=>persist({home:state.home}),'pref-primary'));panels.get('appearance').append(home);
  // Report preferences
  const report=section('پیش‌فرض‌های گزارشات','شاخص‌های موردنیاز را برای هر نوع گزارش انتخاب کنید.');
  const reportGrid=e('div','pref-report-grid');
