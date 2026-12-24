@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../projects-ui.js'),'utf8');
+const source=fs.readFileSync(require.resolve('../assets/js/projects-ui.js'),'utf8');
 class Element{
  constructor(tag,attrs={},children=[]){this.tag=tag;this.attrs=attrs;this.children=children;this.value='';this.textContent=attrs.text||'';this.isConnected=true;}
  append(...nodes){this.children.push(...nodes)}
@@ -45,7 +45,7 @@ test('desktop overview separates received and sent, filters, and preserves exist
 test('desktop route stays isolated from the original assignment list and cache invalidates',()=>{
  assert.match(source,/if\(desktopProject\.matches\) mountDesktopAssignments\(\);\s*else panel\.append\(\$\('assignedTasks'\)\)/);
  assert.match(source,/if\(currentShellRoute==='assigned'&&token&&!previewMode/);
- const css=fs.readFileSync(require.resolve('../ui-v2.css'),'utf8');
+ const css=fs.readFileSync(require.resolve('../assets/css/ui-v2.css'),'utf8');
  assert.match(css,/@media\(min-width:901px\)\{\s*\.vt-extra button\[data-vt-route=assigned\]/);
- const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');assert.match(sw,/desktop-assignments-49/);
+ const sw=fs.readFileSync(require.resolve('../sw.js'),'utf8');assert.match(sw,/asset-folders-50/);
 });

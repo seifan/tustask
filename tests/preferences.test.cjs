@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),p=require('../preferences.js');
+const test=require('node:test'),assert=require('node:assert/strict'),p=require('../assets/js/preferences.js');
 const items=new Map(),store={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v)};
 test('server-confirmed preferences are cached per account, including theme',()=>{p.use('a',store);p.accept(p.payload({home:'tasks',reportRange:'7',theme:'light'}),1);p.use('b',store);assert.equal(p.read().home,'dashboard');assert.equal(p.read().theme,'');p.use('a',store);assert.equal(p.read().home,'tasks');assert.equal(p.read().theme,'light');assert.equal(p.revision(),null);assert.equal(p.hasCache(),true);});
 test('server preferences override an older device cache',()=>{p.use('a',store);p.accept(p.payload({home:'projects',font:'large'}),3);assert.equal(p.read().home,'projects');assert.equal(p.revision(),3);p.use('a',store);p.accept(p.payload({home:'dashboard'}),4);assert.equal(p.read().home,'dashboard');assert.equal(p.revision(),4);});

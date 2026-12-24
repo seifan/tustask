@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const m=require('../reports-ui.js');
+const m=require('../assets/js/reports-ui.js');
 test('date-only does not roll invalid dates; empty is missing',()=>{assert.equal(m.date('2025-02-31'),null);assert.equal(m.date(null),null);assert.equal(m.date('2026-12-23').getDate(),23)});
 test('ranges are inclusive on start and exclusive on end',()=>{const r=m.rangeFor('custom',new Date(),'2026-12-01','2026-12-10');assert.equal(m.matchTask({occurrenceAt:'2026-12-10T23:59'},r),true);assert.equal(m.matchTask({occurrenceAt:'2026-12-11T00:00'},r),false);assert.equal(m.matchTask({},r),false);assert.equal(m.matchTask({},m.rangeFor('all')),true)});
 test('deadline is not overdue until next local day',()=>{assert.equal(m.overdue({status:'todo',due_at:'2026-12-23'},new Date(2026,11,23,23)),false);assert.equal(m.overdue({status:'todo',due_at:'2026-12-23'},new Date(2026,11,24)),true);assert.equal(m.overdue({status:'done',due_at:'2026-12-23'},new Date(2026,11,24)),false)});

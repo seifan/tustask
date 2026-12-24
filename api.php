@@ -48,15 +48,15 @@ function auth($db, $in) {
 }
 
 try {
-  require_once __DIR__ . '/projects-api.php';
-  require_once __DIR__ . '/project-structure-api.php';
-  require_once __DIR__ . '/support-api.php';
-  require_once __DIR__ . '/reminders.php';
-  require_once __DIR__ . '/focus-api.php';
-  require_once __DIR__ . '/profile-avatar-api.php';
-  require_once __DIR__ . '/preferences-api.php';
-  require_once __DIR__ . '/email-auth.php';
-  require_once __DIR__ . '/google-auth.php';
+  require_once __DIR__ . '/lib/api/projects-api.php';
+  require_once __DIR__ . '/lib/api/project-structure-api.php';
+  require_once __DIR__ . '/lib/api/support-api.php';
+  require_once __DIR__ . '/lib/api/reminders.php';
+  require_once __DIR__ . '/lib/api/focus-api.php';
+  require_once __DIR__ . '/lib/api/profile-avatar-api.php';
+  require_once __DIR__ . '/lib/api/preferences-api.php';
+  require_once __DIR__ . '/lib/api/email-auth.php';
+  require_once __DIR__ . '/lib/api/google-auth.php';
   viraGoogleDispatch($db, $in, $act);
   viraEmailDispatch($db, $in, $act);
   supportDispatch($db, $in, $act);

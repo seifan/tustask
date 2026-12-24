@@ -583,7 +583,7 @@ html:root[data-theme=light] {
 
 /* Demo-only synthetic portraits, keyed by the exact seeded login name. */
 .tustask-demo-user-photo {
-  background-image:url("./demo-avatars.webp") !important;
+  background-image:url("../../demo-avatars.webp") !important;
   background-size:500% 300% !important;
   background-position:var(--demo-portrait-x) var(--demo-portrait-y) !important;
   background-repeat:no-repeat !important;

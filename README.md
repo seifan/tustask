@@ -20,10 +20,12 @@
 | manifest.json | مشخصات PWA |
 | sw.js | Service Worker و مدیریت کش |
 | icons/ | آیکون‌های برنامه |
-| projects-ui.js | رابط پروژه‌ها، دعوت‌نامه‌ها و وظایف ارجاعی در «وظایف من» |
-| projects-api.php | عملیات احراز هویت‌شدهٔ پروژه‌ها |
-| focus-core.js، focus-ui.js، focus-ui.css | ماشین حالت و رابط تایمر تمرکز |
-| focus-api.php | ثبت و دریافت جلسه‌های تمرکز |
+| assets/js/، assets/css/ | اسکریپت‌ها و سبک‌های رابط |
+| lib/api/ | ماژول‌های API که فقط از طریق api.php اجرا می‌شوند |
+| assets/js/projects-ui.js | رابط پروژه‌ها، دعوت‌نامه‌ها و وظایف ارجاعی در «وظایف من» |
+| lib/api/projects-api.php | عملیات احراز هویت‌شدهٔ پروژه‌ها |
+| assets/js/focus-core.js، assets/js/focus-ui.js، assets/css/focus-ui.css | ماشین حالت و رابط تایمر تمرکز |
+| lib/api/focus-api.php | ثبت و دریافت جلسه‌های تمرکز |
 | api.php | API نسخهٔ قبلی با اتصال به عملیات V2 |
 | database/v2.sql | تعریف جدول‌های پروژه‌ها برای نصب تازهٔ V2 کنار داده‌های V1 |
 

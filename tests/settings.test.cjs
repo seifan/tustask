@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {mount}=require('../settings-ui.js');
+const {mount}=require('../assets/js/settings-ui.js');
 class Element{
  constructor(tag,doc){this.tagName=tag.toUpperCase();this.ownerDocument=doc;this.children=[];this.dataset={};this.attrs={};this.className='';this.textContent='';this.disabled=false;this.hidden=false;this.classList={add:(c)=>{this.className+=' '+c}};}
  append(...children){this.children.push(...children);}

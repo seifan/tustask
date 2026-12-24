@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import core from '../focus-core.js';
+import core from '../assets/js/focus-core.js';
 
 const start=1700000000000;
 const session='01234567-89ab-cdef-0123-456789abcdef';

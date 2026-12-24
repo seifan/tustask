@@ -1,9 +1,9 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-tustask-desktop-assignments-49';
-var FILES = ['./', './index.html', './ui-v2.css', './project-gantt.css', './project-gantt.js', './focus-ui.css', './focus-core.js', './focus-ui.js', './personal-sync.js', './projects-ui.js', './support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
-FILES.push('./project-drag.js','./project-tree.js','./project-tree.css','./project-draft.js','./project-draft.css');
+var CACHE = 'my-tasks-v2-tustask-asset-folders-50';
+var FILES = ['./', './index.html', './assets/css/ui-v2.css', './assets/css/project-gantt.css', './assets/js/project-gantt.js', './assets/css/focus-ui.css', './assets/js/focus-core.js', './assets/js/focus-ui.js', './assets/js/personal-sync.js', './assets/js/projects-ui.js', './assets/js/support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
+FILES.push('./assets/js/project-drag.js','./assets/js/project-tree.js','./assets/css/project-tree.css','./assets/js/project-draft.js','./assets/css/project-draft.css');
 FILES.push('./icons/tustask-wordmark.svg','./icons/tustask-wordmark-on-dark.svg','./icons/tustask-icon.svg');
-FILES.push('./email-auth.js','./email-auth.css','./demo-avatars.webp','./reports-ui.js','./reports-ui.css','./calendar-ui.js','./calendar-ui.css','./settings-ui.js','./settings-tabs.js','./settings-tabs.css','./preferences.js','./profile-avatar.js','./settings-ui.css','./personal-backup.js');
+FILES.push('./assets/js/email-auth.js','./assets/css/email-auth.css','./demo-avatars.webp','./assets/js/reports-ui.js','./assets/css/reports-ui.css','./assets/js/calendar-ui.js','./assets/css/calendar-ui.css','./assets/js/settings-ui.js','./assets/js/settings-tabs.js','./assets/css/settings-tabs.css','./assets/js/preferences.js','./assets/js/profile-avatar.js','./assets/css/settings-ui.css','./assets/js/personal-backup.js');
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {

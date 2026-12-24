@@ -493,16 +493,16 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
  .vt-nav button,.vt-primary,.vt-row-title button{transition:background .15s,color .15s}
 }
 </style>
-<link rel="stylesheet" href="ui-v2.css">
-<link rel="stylesheet" href="reports-ui.css">
-<link rel="stylesheet" href="settings-ui.css">
-<link rel="stylesheet" href="settings-tabs.css">
-<link rel="stylesheet" href="calendar-ui.css">
-<link rel="stylesheet" href="project-gantt.css">
- <link rel="stylesheet" href="project-tree.css">
- <link rel="stylesheet" href="project-draft.css">
-<link rel="stylesheet" href="focus-ui.css">
-<link rel="stylesheet" href="email-auth.css">
+<link rel="stylesheet" href="assets/css/ui-v2.css">
+<link rel="stylesheet" href="assets/css/reports-ui.css">
+<link rel="stylesheet" href="assets/css/settings-ui.css">
+<link rel="stylesheet" href="assets/css/settings-tabs.css">
+<link rel="stylesheet" href="assets/css/calendar-ui.css">
+<link rel="stylesheet" href="assets/css/project-gantt.css">
+ <link rel="stylesheet" href="assets/css/project-tree.css">
+ <link rel="stylesheet" href="assets/css/project-draft.css">
+<link rel="stylesheet" href="assets/css/focus-ui.css">
+<link rel="stylesheet" href="assets/css/email-auth.css">
 </head>
 <body>
 <main id="auth" class="auth" hidden>
@@ -585,8 +585,8 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
   <div class="sync-actions"><button type="button" data-sync-choice="local">نسخهٔ محلی</button><button type="button" data-sync-choice="remote">نسخهٔ سرور</button><button type="button" data-sync-choice="later">بعداً</button></div>
 </dialog>
 <dialog id="supportDialog" class="support-dialog" aria-labelledby="supportTitle"></dialog>
-<script src="personal-sync.js"></script>
-<script src="personal-backup.js"></script>
+<script src="assets/js/personal-sync.js"></script>
+<script src="assets/js/personal-backup.js"></script>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -1503,20 +1503,20 @@ if(token)enter();else show(false);
 }
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
-<script src="project-gantt.js"></script>
-<script src="project-drag.js"></script>
-<script src="project-tree.js"></script>
-<script src="project-draft.js"></script>
-<script src="reports-ui.js"></script>
-<script src="profile-avatar.js"></script>
-<script src="preferences.js"></script>
-<script src="settings-ui.js"></script>
-<script src="settings-tabs.js"></script>
-<script src="calendar-ui.js"></script>
-<script src="projects-ui.js"></script>
-<script src="support-ui.js"></script>
-<script src="focus-core.js"></script>
-<script src="focus-ui.js"></script>
-<script src="email-auth.js"></script>
+<script src="assets/js/project-gantt.js"></script>
+<script src="assets/js/project-drag.js"></script>
+<script src="assets/js/project-tree.js"></script>
+<script src="assets/js/project-draft.js"></script>
+<script src="assets/js/reports-ui.js"></script>
+<script src="assets/js/profile-avatar.js"></script>
+<script src="assets/js/preferences.js"></script>
+<script src="assets/js/settings-ui.js"></script>
+<script src="assets/js/settings-tabs.js"></script>
+<script src="assets/js/calendar-ui.js"></script>
+<script src="assets/js/projects-ui.js"></script>
+<script src="assets/js/support-ui.js"></script>
+<script src="assets/js/focus-core.js"></script>
+<script src="assets/js/focus-ui.js"></script>
+<script src="assets/js/email-auth.js"></script>
 </body>
 </html>

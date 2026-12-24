@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/team-api.php';
 // The existing api.php supplies auth() and out(); out() must roll back failed transactions and exit.
-require_once __DIR__ . '/lib/database.php';
+require_once __DIR__ . '/../database.php';
 function v2teamProjectMasks($db,$p,$u){
  return v2query($db,"SELECT r.permissions FROM team_projects l
   JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0

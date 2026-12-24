@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../projects-ui.js'),'utf8');
+const source=fs.readFileSync(require.resolve('../assets/js/projects-ui.js'),'utf8');
 const index=fs.readFileSync(require.resolve('../index.html'),'utf8');
 const extract=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
 class Node {

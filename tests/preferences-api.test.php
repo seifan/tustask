@@ -2,7 +2,7 @@
 // Pure validation checks: php tests/preferences-api.test.php
 if (PHP_SAPI !== 'cli') {http_response_code(404);exit;}
 function out($body,$code=200){throw new RuntimeException($body['error']??'out',$code);}
-require __DIR__.'/../preferences-api.php';
+require __DIR__.'/../lib/api/preferences-api.php';
 function check($value,$message){if(!$value)throw new RuntimeException($message);}
 function rejects($fn){try{$fn();}catch(RuntimeException $e){check($e->getCode()===400,'expected validation failure');return;}throw new RuntimeException('expected rejection');}
 $base=tusDefaultWorkflow();

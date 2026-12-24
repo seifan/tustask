@@ -245,7 +245,7 @@
   #projectWorkspace[data-project-view="detail"] > :is(.project-detail-stats,.project-detail-progress) {display:none}
   #projectWorkspace .project-detail-avatar.project-demo-portrait {
     color:transparent;
-    background-image:url("./demo-member-portraits.png");
+    background-image:url("../../demo-member-portraits.png");
     background-size:300% 300%;
     background-position:var(--portrait-x) var(--portrait-y);
   }

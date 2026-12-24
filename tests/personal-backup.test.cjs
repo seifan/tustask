@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const backup=require('../personal-backup.js');
-const sync=require('../personal-sync.js');
-const focus=require('../focus-core.js');
+const backup=require('../assets/js/personal-backup.js');
+const sync=require('../assets/js/personal-sync.js');
+const focus=require('../assets/js/focus-core.js');
 const task=(id,title,extra={})=>({id,title,status:'todo',cat:'کار',steps:[{id:'a',text:'مرحله',done:false}],...extra});
 const meta=categories=>({_viratasksMeta:true,categories});
 const initial=[task('a','کار اول'),meta(['کار'])];

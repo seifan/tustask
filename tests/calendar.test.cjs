@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),c=require('../calendar-ui.js');
+const test=require('node:test'),assert=require('node:assert/strict'),c=require('../assets/js/calendar-ui.js');
 const d=s=>c.parseDate(s);
 test('Persian month rows align Saturday to Friday and include adjacent days',()=>{
  const days=c.monthDays(d('2026-12-24'));assert.equal(days[0].getDay(),6);assert.equal(days.at(-1).getDay(),5);assert.equal(days.length,35);assert.deepEqual(c.parts(d('2026-12-24')),{month:10,day:3,year:1405});assert.equal(c.iso(c.monthStart(days[10])),'2026-12-22');

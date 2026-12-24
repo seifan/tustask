@@ -21,13 +21,13 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql
-      - run: php -l api.php && php -l projects-api.php && php -l support-api.php
+      - run: php -l api.php && php -l lib/api/projects-api.php && php -l lib/api/support-api.php
       - run: php -l tests/router.php
-      - run: node --check projects-ui.js && node --check support-ui.js
+      - run: node --check assets/js/projects-ui.js && node --check assets/js/support-ui.js
       - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs tests/assignments.test.cjs
-      - run: php -l reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
-      - run: php -l focus-api.php && node --check focus-ui.js && node --test tests/focus-core.mjs
-      - run: node --check personal-sync.js && node --test tests/personal-sync.mjs
+      - run: php -l lib/api/reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
+      - run: php -l lib/api/focus-api.php && node --check assets/js/focus-ui.js && node --test tests/focus-core.mjs
+      - run: node --check assets/js/personal-sync.js && node --test tests/personal-sync.mjs
       - name: Apply the schema twice and test the multi-user HTTP API
         env:
           MYSQL_PWD: test-only

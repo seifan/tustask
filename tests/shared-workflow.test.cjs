@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),prefs=require('../preferences.js');
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),prefs=require('../assets/js/preferences.js');
 class N{constructor(tag,doc){this.tagName=tag;this.ownerDocument=doc;this.children=[];this.parent=null;this.attrs={};this.dataset={};this.style={};this.className='';this.textContent='';this.hidden=false;this.value='';}
  append(...nodes){for(const n of nodes){n.remove();n.parent=this;this.children.push(n);}}
  prepend(n){n.remove();n.parent=this;this.children.unshift(n)}
@@ -13,7 +13,7 @@ async function setup(canManage=true){
  grid.className='ts-settings-grid';profile.className='ts-settings-profile';notice.className='ts-settings-notice';
  for(let i=0;i<5;i++)grid.append(d.createElement('section'));p.append(profile,notice,grid);
  const window={TusTaskSettings:{mount:()=>p},TusTaskPreferences:prefs};prefs.use('',null);
- vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../settings-tabs.js'),'utf8'),{window});
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../assets/js/settings-tabs.js'),'utf8'),{window});
  let project=prefs.base(),revision=10,updates=0,reject=false,patches=[];
  const ctx={icon:()=>d.createElement('svg'),active:()=>true,signedIn:true,preferences:()=>prefs.read(),savePreferences:async patch=>{patches.push(patch);},confirm:()=>true,replaceStatus:()=>{},projects:async()=>[{id:12,title:'Site'}],projectWorkflow:async()=>({workflow:project,revision,can_manage:canManage}),saveProjectWorkflow:async(id,workflow,rev)=>{assert.equal(id,'12');assert.equal(rev,revision);if(reject)throw Error('conflict');updates++;project=workflow;return {workflow,revision:++revision};}};
  window.TusTaskSettings.mount(ctx);await Promise.resolve();await Promise.resolve();

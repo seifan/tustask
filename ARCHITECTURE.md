@@ -17,3 +17,4 @@
 - database/v2.sql جداول V2 را به پایگاه دادهٔ MySQL اضافه می‌کند. workspace_kinds نوع فضای مشترک را مشخص می‌کند.
 - پیوست پروژه هنگام ایجاد، در تراکنش پروژه با سقف ۲ مگابایت ذخیره می‌شود. دانلود از API موجود فقط برای اعضای پروژه فعال است.
 - tests/router.php و tests/projects.mjs API چندکاربره را با دادهٔ آزمایشی بررسی می‌کنند. GitHub Actions تست‌های شاخهٔ v2-development را اجرا می‌کند.
+- چیدمان فایل‌ها: اسکریپت‌های رابط در `assets/js/`، سبک‌ها در `assets/css/` و ماژول‌های API در `lib/api/` هستند. `index.html`، `sw.js`، `manifest.json`، `api.php` و `reminder-worker.php` به‌دلیل نشانی ثابت در ریشه می‌مانند.

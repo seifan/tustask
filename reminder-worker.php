@@ -2,7 +2,7 @@
 // Run once per minute via the host scheduler.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__.'/config.php';
-require __DIR__.'/reminders.php';
+require __DIR__.'/lib/api/reminders.php';
 
 function v2query($db,$sql,$args=[]) {
     $statement=$db->prepare($sql);
