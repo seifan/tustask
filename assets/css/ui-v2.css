@@ -383,15 +383,14 @@ html:root[data-theme=light] {
   border:1px solid var(--vt-border); background:var(--vt-surface);
   box-shadow:0 12px 40px var(--vt-shadow); position:relative;
 }
-#sheet .sheet > .close { position:absolute; top:8px; inset-inline-end:12px; z-index:2; }
-#sheet .sheet-title { margin:12px 0; padding-inline-end:48px; font-size:20px; }
-#sheet .sheet:has(.reminder-picker:not([hidden])) > .sheet-title { display:none; }
+#sheet .sheet-header { background:var(--vt-surface); border-color:var(--vt-border); }
+#sheet .sheet-title { color:var(--vt-text); }
 #sheet .task-title-label { display:grid; gap:6px; color:var(--vt-muted); font-size:14px; }
 #sheet .task-title-input:focus-visible {
   outline:2px solid var(--vt-accent)!important; outline-offset:2px;
   border-color:var(--vt-accent)!important;
 }
-#sheet .sheet-actions .primary { color:var(--vt-primary-ink); background:var(--vt-accent); }
+#sheet .sheet-header .primary { color:var(--vt-primary-ink); background:var(--vt-accent); }
 #projectWorkspace.vt-workspace .workspace-section .vt-week-chart { min-height:150px; }
 @media(max-width:600px) {
   #personalWorkspace .personal-heading { align-items:flex-start; }

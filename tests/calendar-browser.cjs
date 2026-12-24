@@ -22,10 +22,14 @@ for(const viewport of [{width:1440,height:900},{width:390,height:844}])test('cal
  await cal.getByRole('button',{name:'روزانه',exact:true}).click();assert.equal(await cal.locator('.tt-cal-agenda-row').count(),1);
  await cal.getByRole('button',{name:'فهرست',exact:true}).click();assert.equal(await cal.locator('.tt-cal-agenda-row').count(),1);
  await cal.getByRole('button',{name:'ماهانه',exact:true}).click();
+ const asked=[];page.on('dialog',d=>{asked.push(d.message());d.accept();});
+ await cal.locator('.tt-cal-add').click();await page.locator('#sheet').waitFor();
+ await page.locator('#sheet .close').click();assert.equal(await page.locator('#sheet').isVisible(),false);
+ assert.deepEqual(asked,[],'closing an untouched calendar task does not ask about a draft');
  await cal.locator('.tt-cal-add').click();await page.locator('#sheet').waitFor();
  assert.equal(await page.evaluate(()=>newReminderAt),await page.evaluate(()=>localISO(new Date())+'T09:00'));
  await page.locator('#sheet .task-title-input').fill('کار جدید از تقویم');
- await page.locator('#sheet .sheet-actions .primary').click();
+ await page.locator('#sheet .sheet-header .primary').click();
  assert.equal(await cal.locator('.tt-cal-event').count(),2);
  await page.evaluate(()=>document.getElementById('personalOpen').click());await page.locator('#personalWorkspace').waitFor();
  assert.equal(await page.locator('.tt-cal').count(),1,'calendar only remains in hidden workspace');

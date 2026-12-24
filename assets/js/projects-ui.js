@@ -509,7 +509,7 @@ async function taskCalendar() {
     create:day=>{
       if(!active()||!window.TusTaskCalendar.parseDate(day))return;
       // The selected day becomes an editable reminder (09:00 default) in the existing form.
-      adding=true;openId=null;newT='';newC='';newPri=0;newSteps=[];newNote='';newRepeat='';newReminderAt=day+'T09:00';renderSheet();
+      adding=true;openId=null;newT='';newC='';newPri=0;newSteps=[];newNote='';newRepeat='';newReminderAt=prefilledReminder=day+'T09:00';renderSheet();
     },
     open:t=>{
       if(!active())return;
