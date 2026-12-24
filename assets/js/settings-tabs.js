@@ -32,6 +32,11 @@ window.TusTaskSettings.mount=function(ctx){
  const fonts=e('div','pref-segments');
  function paintFonts(){fonts.replaceChildren();for(const [v,label] of [['small','کوچک'],['normal','متوسط'],['large','بزرگ']]){let x=b(label,()=>{state.font=v;applyLook();paintFonts();});x.setAttribute('aria-pressed',String(state.font===v));fonts.append(x);}}
  paintColors();paintFonts();look.append(e('h4','','رنگ اصلی برنامه'),swatches,e('h4','','اندازه نوشته‌ها'),fonts,e('div','pref-sample','نمونه نمایش کارها — جلسه بررسی پروژه'),b('ذخیره تنظیمات',()=>persist({accent:state.accent,font:state.font}),'pref-primary'));panels.get('appearance').append(look);applyLook();
+ // Calendar of the personal task form and list.
+ const dates=section('تقویم وظایف شخصی','موعد و یادآوری در فرم و فهرست «وظایف من» با این تقویم نمایش داده می‌شود. سایر صفحه‌ها شمسی می‌مانند.');
+ const calendars=e('div','pref-segments');
+ function paintCalendars(){calendars.replaceChildren();for(const [v,label] of [['jalali','شمسی'],['gregorian','میلادی']]){let x=b(label,()=>{state.calendar=v;paintCalendars();});x.setAttribute('aria-pressed',String((state.calendar||'jalali')===v));calendars.append(x);}}
+ paintCalendars();dates.append(calendars,b('ذخیره تقویم',()=>persist({calendar:state.calendar||'jalali'}),'pref-primary'));panels.get('appearance').append(dates);
  // Home page
  const home=section('صفحه شروع برنامه','انتخاب کنید بعد از ورود کدام صفحه نمایش داده شود.');
  const homeGrid=e('div','pref-home-grid');

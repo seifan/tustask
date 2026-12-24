@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
     if (in_array($path, ['/', '/index.html', '/assets/js/projects-ui.js', '/assets/js/support-ui.js', '/assets/css/ui-v2.css', '/assets/css/login.css', '/assets/js/personal-sync.js', '/assets/js/personal-backup.js',
-        '/assets/js/assigned-tasks.js', '/assets/css/assigned-tasks.css', '/assets/js/project-activity.js', '/assets/css/project-activity.css', '/assets/js/project-members.js', '/assets/css/project-members.css', '/assets/js/chat-ui.js', '/assets/css/chat-ui.css', '/assets/js/focus-core.js', '/assets/js/focus-ui.js', '/assets/css/focus-ui.css', '/sw.js', '/manifest.json',
+        '/assets/js/assigned-tasks.js', '/assets/css/assigned-tasks.css', '/assets/js/project-activity.js', '/assets/css/project-activity.css', '/assets/js/project-members.js', '/assets/css/project-members.css', '/assets/js/task-schedule.js', '/assets/js/task-form.js', '/assets/css/task-form.css', '/assets/js/chat-ui.js', '/assets/css/chat-ui.css', '/assets/js/focus-core.js', '/assets/js/focus-ui.js', '/assets/css/focus-ui.css', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
         '/icons/apple-touch-icon.png', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png',
         '/icons/tustask-wordmark.svg', '/icons/tustask-wordmark-on-dark.svg', '/icons/login-astrolabe.svg'], true)) {

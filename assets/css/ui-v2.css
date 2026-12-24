@@ -287,12 +287,6 @@ html:root[data-theme=light] {
 #personalWorkspace .meta :is(.tag,.task-priority,.task-reminder) {
   padding:4px 9px; border-radius:999px; font-size:12px; background:var(--vt-elev); color:var(--vt-muted);
 }
-#personalWorkspace .task-priority[data-priority="2"] {
-  color:var(--vt-urgent-text); background:var(--vt-urgent-surface);
-}
-#personalWorkspace .task-priority[data-priority="1"] {
-  color:var(--vt-important-text); background:var(--vt-important-surface);
-}
 #projectWorkspace.vt-workspace > h2:first-child { font-size:clamp(23px,2.5vw,32px); }
 #projectWorkspace[data-project-view] .project-card {
   background:var(--vt-surface); border:1px solid var(--vt-border); color:var(--vt-text);

@@ -31,12 +31,13 @@
     const raw=task.due_at||task.reminderAt||task.occurrenceAt||'';
     const date=parseDate(raw);
     const match=/[T ](\d{2}):(\d{2})/.exec(String(raw));
-    const time=match&&+match[1]<24&&+match[2]<60&&!(task.due_at&&match[1]==='23'&&match[2]==='59')?match[1]+':'+match[2]:'';
+    const time=match&&+match[1]<24&&+match[2]<60&&!(task.due_at&&!task.personal&&match[1]==='23'&&match[2]==='59')?match[1]+':'+match[2]:'';
     return {date:date?iso(date):'',time,kind:task.due_at?'due':task.reminderAt?'reminder':'occurrence'};
   }
-  function priority(t){return t.personal?(Number(t.pri)===2?'urgent':Number(t.pri)===1?'important':'normal'):(['urgent','important'].includes(t.priority)?t.priority:'normal');}
+  function priority(t){return t.personal?(['normal','important','high','urgent'][Number(t.pri)]||'normal'):(['urgent','important'].includes(t.priority)?t.priority:'normal');}
   function tone(t,today){if(priority(t)==='urgent'&&t.status!=='done')return 'urgent';const v=taskDate(t);if(v.date&&v.date<=today&&v.kind==='due'&&t.status!=='done')return 'due';return t.personal?'personal':'project';}
-  function filtered(items,f){return items.filter(t=>(!f.scope||(f.scope==='personal'?t.personal:!t.personal))&&(!f.project||!t.personal&&String(t.project?.id)===f.project)&&(!f.priority||priority(t)===f.priority)&&(!f.status||t.status===f.status));}
+  // Project tasks have three levels, and other pages label their highest one 'بالا'.
+  function filtered(items,f){return items.filter(t=>(!f.scope||(f.scope==='personal'?t.personal:!t.personal))&&(!f.project||!t.personal&&String(t.project?.id)===f.project)&&(!f.priority||priority(t)===f.priority||f.priority==='high'&&!t.personal&&priority(t)==='urgent')&&(!f.status||t.status===f.status));}
   function sortTasks(a,b){const x=taskDate(a),y=taskDate(b);return (x.time||'24:00').localeCompare(y.time||'24:00')||(a.status==='done')-(b.status==='done')||String(a.title).localeCompare(String(b.title),'fa');}
   function group(items){const map=new Map();for(const t of items){const k=taskDate(t).date;if(!map.has(k))map.set(k,[]);map.get(k).push(t);}for(const list of map.values())list.sort(sortTasks);return map;}
   function mount(ctx){
@@ -64,7 +65,7 @@
       const focus=filters.contains?.(d.activeElement)?d.activeElement.getAttribute('aria-label'):null;
       filters.replaceChildren(select('نوع وظیفه',[['','همه وظایف'],['personal','شخصی'],['project','پروژه‌ای']], 'scope'),
         select('پروژه',[['','همه پروژه‌ها'],...projects.map(p=>[String(p.id),p.title])],'project'),
-        select('اولویت',[['','همه اولویت‌ها'],['urgent','فوری'],['important','مهم'],['normal','عادی']],'priority'),
+        select('اولویت',[['','همه اولویت‌ها'],['urgent','فوری'],['high','بالا'],['important','متوسط'],['normal','پایین']],'priority'),
         select('وضعیت',[['','همه وضعیت‌ها'],['todo','در انتظار'],['doing','در حال انجام'],['done','تکمیل شده']],'status'));
       if(focus)Array.from(filters.querySelectorAll('select')).find(n=>n.getAttribute('aria-label')===focus)?.focus();
     }

@@ -279,11 +279,11 @@ async function drawDashboard(){
       const p=projects.find(x=>x.id==t.project_id);
       if(p)void showProject(p).catch(error=>alert(error.message));
     };
-    const priority=t.priority||(Number(t.pri)===2?'urgent':Number(t.pri)===1?'important':'normal');
+    const priority=t.priority||['normal','important','high','urgent'][TusTaskSchedule.priority(t.pri).id];
     const row=el('div',{class:index<3?'vt-row':'vt-row vt-today-desktop-only'},[check,
       el('div',{class:'vt-row-title'},[el('button',{type:'button',text:t.title,onclick:open})]),
       el('span',{class:'vt-pill',text:t.personal?(t.cat||'شخصی'):(t.project_title||'پروژه')}),
-      el('span',{class:'vt-pill','data-priority':priority,text:({urgent:'بالا',important:'متوسط',normal:'عادی'})[priority]||'عادی'})
+      el('span',{class:'vt-pill','data-priority':priority,text:t.personal?TusTaskSchedule.priority(t.pri).label:({urgent:'بالا',important:'متوسط',normal:'عادی'})[priority]||'عادی'})
     ]);
     todayPanel.append(row);
   }
@@ -493,7 +493,7 @@ async function searchTasks() {
       const deadline=task.due_at||'';
       const matchDate=!due.value||
         due.value==='today'&&deadline.slice(0,10)===localISO(new Date())||
-        due.value==='overdue'&&task.status!=='done'&&localTime(deadline)<Date.now()||
+        due.value==='overdue'&&(task.personal?TusTaskSchedule.isOverdue(task):task.status!=='done'&&localTime(deadline)<Date.now())||
         due.value==='dated'&&deadline||due.value==='none'&&!deadline;
       return (!term||key(task.title||'').includes(term)||key(task.description||'').includes(term))&&
         (!status.value||task.status===status.value)&&(!project.value||String(task.project?.id)===project.value)&&
@@ -519,8 +519,8 @@ async function taskCalendar() {
     personalStatus:t=>window.TusTaskPreferences?.item('personal',t.customStatus,t.status)?.name,
     create:day=>{
       if(!active()||!window.TusTaskCalendar.parseDate(day))return;
-      // The selected day becomes an editable reminder (09:00 default) in the existing form.
-      adding=true;openId=null;newT='';newC='';newPri=0;newSteps=[];newNote='';newRepeat='';newReminderAt=prefilledReminder=day+'T09:00';renderSheet();
+      // The selected day becomes the due date of the new task.
+      adding=true;openId=null;resetNewTask();newDue=prefilledDue=day;renderSheet();
     },
     open:t=>{
       if(!active())return;

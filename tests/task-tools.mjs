@@ -16,6 +16,7 @@ const context = createContext({
   navigator:{},
   requestAnimationFrame(){return 1;}
 });
+runInContext(readFileSync(new URL('../assets/js/task-schedule.js', import.meta.url), 'utf8'),context);
 runInContext(inline.slice(0,inline.indexOf("$('bLogin').addEventListener")),context);
 for (const [repeat, day] of [['daily', '2026-12-16'], ['weekly', '2026-12-22']]) {
   const result = runInContext(`
@@ -44,3 +45,11 @@ const [p,next,hour] = JSON.parse(monthly);
 assert.equal(next.month,p.month+1);
 assert.equal(next.day,30);
 assert.equal(hour,9);
+const dated=JSON.parse(runInContext(`
+  tasks=[TusTaskSchedule.apply({id:'d',title:'Due',status:'todo',repeat:'weekly',steps:[],remindedAt:'old'},'2026-12-15',[{before:1440},{at:'2026-12-14T20:00'}])];
+  setTaskStatus(tasks[0],'done');JSON.stringify(tasks[0]);
+`,context));
+assert.equal(dated.due_at,'2026-12-22');
+assert.deepEqual(dated.reminders,[{before:1440},{at:'2026-12-21T20:00'}]);
+assert.equal(dated.reminderAt,'2026-12-21T09:00');
+assert.equal(dated.remindedAt,undefined);
