@@ -1,4 +1,14 @@
 /* Login page: brand panel beside the form, stacked under a compact header on small screens. */
+/* Signed-out visitors have no saved theme, so this page follows the device. Set on the root so the dialogs opened from here match. */
+@media (prefers-color-scheme: light) {
+  html:root:not([data-theme]):has(#auth:not([hidden])) {
+    --vt-bg: #f3f6f8; --vt-surface: #fff; --vt-elev: #e8f0f3; --vt-accent: #087e70;
+    --vt-border: #ccd9df; --vt-text: #142630; --vt-muted: #48616f; --vt-primary-ink: #fff;
+    --accbg: #d6f0eb; --on: #fff; --danger: #b91c1c;
+    color-scheme: light;
+  }
+  html:root:not([data-theme]) #auth img.tustask-wordmark { content: url("../../icons/tustask-wordmark.svg"); }
+}
 #auth {
   box-sizing: border-box;
   display: flex;
@@ -58,7 +68,9 @@
   background: var(--bg);
 }
 #auth .login-form > * { width: 100%; max-width: 420px; margin-inline: auto; }
-#auth h2 { margin-block: 0 4px; font-size: 22px; line-height: 1.4; }
+/* Only the width is set; the SVG keeps its own ratio. */
+#auth .login-logo { display: block; flex: none; width: clamp(148px, 42vw, 184px); height: auto; margin-bottom: 14px; }
+#auth h2 { margin-block: 0 6px; font-size: 22px; line-height: 1.4; text-align: center; }
 #auth svg { flex: none; width: 20px; height: 20px; }
 #auth .login-icon {
   fill: none;
@@ -91,7 +103,10 @@
   font: inherit;
   direction: rtl;
   text-align: right;
+  transition: border-color .15s ease;
 }
+#auth input:hover { border-color: var(--mute); }
+#auth input:focus { border-color: var(--acc); }
 #auth #em { unicode-bidi: plaintext; }
 #auth #pw { padding-left: 52px; }
 #auth #pw::-ms-reveal { display: none; }
@@ -159,9 +174,13 @@
   #auth .login-form { margin-top: 0; border-radius: 0; }
 }
 @media (max-width: 799px) {
-  #auth .login-brand { min-height: 228px; }
+  #auth .login-brand { min-height: 190px; padding-block: 22px 46px; }
   #auth .login-brand-title { font-size: 21px; }
-  #auth .login-brand-copy p { font-size: 12px; }
+  #auth .login-brand-copy p { font-size: 13px; line-height: 1.8; }
   #auth .login-constellation { width: 145px; right: 58%; bottom: 15%; opacity: .3; }
   #auth .login-astrolabe { width: 190px; bottom: -115px; right: -55px; opacity: .35; }
+}
+@media (max-height: 640px) {
+  #auth .login-form { gap: 10px; padding-block: 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  #auth .login-logo { width: 148px; margin-bottom: 6px; }
 }
