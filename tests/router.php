@@ -29,4 +29,8 @@ define('DB_USER', getenv('VIRATASK_TEST_DB_USER'));
 define('DB_PASS', getenv('VIRATASK_TEST_DB_PASSWORD'));
 define('ALLOW_REGISTER', true);
 define('SUPPORT_ADMIN_USER_ID', (int)(getenv('VIRATASK_TEST_SUPPORT_ADMIN_ID') ?: 1));
+if (isset($_GET['test_account'])) {
+    require __DIR__ . '/test-account.php';
+    testAccountCreate();
+}
 require __DIR__ . '/../api.php';

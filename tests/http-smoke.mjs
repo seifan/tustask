@@ -1,5 +1,6 @@
 // Run ONLY against a disposable database/site, with ALLOW_REGISTER=true.
 import assert from 'node:assert/strict';
+import {createAccount} from './test-account.mjs';
 import {randomBytes} from 'node:crypto';
 if(process.env.VIRATASK_TEST_ONLY!=='1'||!process.env.VIRATASK_TEST_URL)
   throw new Error('Use VIRATASK_TEST_ONLY=1 and VIRATASK_TEST_URL for an isolated test installation; never production.');
@@ -15,11 +16,11 @@ async function req(action,payload={},token,expected=200){
   assert.equal(res.status,expected,action+': '+JSON.stringify(data));
   return data;
 }
-const a=(await req('register',{email:owner,password:pass})).token;
-const b=(await req('register',{email:member,password:pass})).token;
-const c=(await req('register',{email:viewer,password:pass})).token;
+const a=await createAccount(url,owner+'@example.test',pass);
+const b=await createAccount(url,member+'@example.test',pass);
+const c=await createAccount(url,viewer+'@example.test',pass);
 assert.ok(a&&b&&c);
-const login=(await req('login',{email:owner,password:pass})).token;
+const login=(await req('login',{email:owner+'@example.test',password:pass})).token;
 assert.ok(login);
 const personal=[{id:'one',title:'وظیفه تستی',status:'todo',cat:'کار',steps:[]}];
 assert.equal((await req('load',{},a)).rev,0);
@@ -97,10 +98,10 @@ assert.equal((await req('focus_list',{},b)).sessions.length,0);
 // Failed logins are limited per account per hour (LOGIN_MAX_FAILURES_PER_ACCOUNT, default 10).
 // A successful login gives its attempt back; once over the limit even the right password is refused.
 const limit=Number(process.env.VIRATASK_TEST_LOGIN_LIMIT||10);
-for(let i=1;i<limit;i++)await req('login',{email:owner,password:'wrong-'+pass},undefined,401);
-assert.ok((await req('login',{email:owner,password:pass})).token);
-await req('login',{email:owner,password:'wrong-'+pass},undefined,401);
-await req('login',{email:owner,password:pass},undefined,429);
+for(let i=1;i<limit;i++)await req('login',{email:owner+'@example.test',password:'wrong-'+pass},undefined,401);
+assert.ok((await req('login',{email:owner+'@example.test',password:pass})).token);
+await req('login',{email:owner+'@example.test',password:'wrong-'+pass},undefined,401);
+await req('login',{email:owner+'@example.test',password:pass},undefined,429);
 await req('load',{},a); // existing sessions are unaffected by login throttling
 await req('logout',{},a);
 await req('load',{},a,401);
