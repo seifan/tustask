@@ -11,7 +11,7 @@ if ($path !== '/api.php') {
         '/assets/js/assigned-tasks.js', '/assets/css/assigned-tasks.css', '/assets/js/chat-ui.js', '/assets/css/chat-ui.css', '/assets/js/focus-core.js', '/assets/js/focus-ui.js', '/assets/css/focus-ui.css', '/sw.js', '/manifest.json',
         '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
         '/icons/apple-touch-icon.png', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png',
-        '/icons/tustask-wordmark.svg', '/icons/tustask-wordmark-on-dark.svg'], true)) {
+        '/icons/tustask-wordmark.svg', '/icons/tustask-wordmark-on-dark.svg', '/icons/login-astrolabe.svg'], true)) {
         return false;
     }
     http_response_code(404);

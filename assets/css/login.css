@@ -30,30 +30,32 @@
   gap: 8px;
   min-width: 0;
   padding: 30px 24px 52px;
-  background: radial-gradient(circle at 42% 72%, #102c51 0, #081b36 52%, #06162d 100%);
+  background: radial-gradient(circle at 42% 62%, #092244 0, #051a38 52%, #03142e 100%);
   color: #fff3df;
 }
 #auth .login-brand-copy { position: relative; z-index: 1; width: min(100%, 620px); text-align: center; }
 #auth .login-brand-title { margin: 0 0 10px; font-size: clamp(20px, 2.7vw, 38px); line-height: 1.5; font-weight: 800; }
 #auth .login-brand-copy p { margin: 0; font-size: clamp(12px, 1.25vw, 17px); line-height: 1.9; font-weight: 400; }
 #auth .login-sky { position: absolute; inset: 0; pointer-events: none; }
-#auth .login-constellation { position: absolute; width: min(52%, 340px); height: auto; right: 35%; bottom: 12%; opacity: .46; color: #b78a4c; }
-#auth .login-star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #e5bf7c; opacity: .7; }
-#auth .login-star:nth-child(1) { top: 10%; left: 18%; animation: login-twinkle 7s ease-in-out infinite; }
-#auth .login-star:nth-child(2) { top: 18%; left: 54%; }
-#auth .login-star:nth-child(3) { top: 13%; left: 80%; animation: login-twinkle 9s ease-in-out 2s infinite; }
-#auth .login-star:nth-child(4) { top: 35%; left: 14%; }
-#auth .login-star:nth-child(5) { top: 44%; left: 70%; animation: login-twinkle 8s ease-in-out 4s infinite; }
-#auth .login-star:nth-child(6) { top: 58%; left: 25%; }
-#auth .login-star:nth-child(7) { top: 72%; left: 59%; animation: login-twinkle 10s ease-in-out 1s infinite; }
-#auth .login-star:nth-child(8) { top: 87%; left: 13%; }
-#auth .login-star:nth-child(9) { top: 91%; left: 78%; }
-#auth .login-astrolabe { position: absolute; width: min(72%, 440px); aspect-ratio: 1; right: -12%; bottom: -31%; color: #b78a4c; opacity: .7; animation: login-astrolabe-drift 16s ease-in-out infinite; }
-#auth .login-astrolabe svg { width: 100%; height: 100%; overflow: visible; animation: login-gold-shine 12s ease-in-out infinite; }
+#auth .login-constellation { position: absolute; left: 7%; top: 43.5%; width: min(32%, 31vh); height: auto; }
+#auth .login-star { position: absolute; width: 2.5px; height: 2.5px; border-radius: 50%; background: #f1e6cf; box-shadow: 0 0 4px rgba(241,230,207,.45); opacity: .75; }
+#auth .login-star:nth-child(1) { top: 8%; left: 13.6%; animation: login-twinkle 7s ease-in-out infinite; }
+#auth .login-star:nth-child(2) { top: 14.7%; left: 25.1%; }
+#auth .login-star:nth-child(3) { top: 20.4%; left: 8.6%; animation: login-twinkle 9s ease-in-out 2s infinite; }
+#auth .login-star:nth-child(4) { top: 11.5%; left: 54.7%; }
+#auth .login-star:nth-child(5) { top: 19.4%; left: 49%; animation: login-twinkle 8s ease-in-out 4s infinite; }
+#auth .login-star:nth-child(6) { top: 17.2%; left: 73%; }
+#auth .login-star:nth-child(7) { top: 34.9%; left: 91.5%; }
+#auth .login-star:nth-child(8) { top: 51.8%; left: 57.7%; animation: login-twinkle 10s ease-in-out 1s infinite; }
+#auth .login-star:nth-child(9) { top: 62%; left: 44.3%; }
+#auth .login-star:nth-child(10) { top: 86.9%; left: 6.3%; }
+#auth .login-star:nth-child(11) { top: 94.6%; left: 26.6%; }
+#auth .login-astrolabe { position: absolute; right: -3.2%; bottom: 0; width: min(61%, 58vh); margin-bottom: max(-12.4%, -11.8vh); animation: login-astrolabe-drift 16s ease-in-out infinite; }
+#auth .login-astrolabe img { display: block; width: 100%; height: auto; animation: login-gold-shine 12s ease-in-out infinite; }
 @keyframes login-twinkle { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.7); } }
 @keyframes login-astrolabe-drift { 0%, 100% { transform: translate3d(0,0,0) rotate(-1deg); } 50% { transform: translate3d(0,-6px,0) rotate(1deg); } }
 @keyframes login-gold-shine { 0%, 68%, 86%, 100% { filter: brightness(1); } 76% { filter: brightness(1.45) drop-shadow(0 0 4px rgba(245,200,119,.35)); } }
-@media (prefers-reduced-motion: reduce) { #auth .login-star, #auth .login-astrolabe, #auth .login-astrolabe svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #auth .login-star, #auth .login-astrolabe, #auth .login-astrolabe img { animation: none; } }
 #auth .login-form {
   position: relative;
   box-sizing: border-box;
@@ -169,18 +171,21 @@
 @media (min-width: 800px) {
   #auth { flex-direction: row; }
   #auth .login-brand, #auth .login-form { flex: 1 1 50%; justify-content: center; padding: 32px 48px; }
-  #auth .login-brand { min-height: 100dvh; }
-  #auth .login-brand-copy { transform: translateY(-17vh); }
+  #auth .login-brand { justify-content: flex-start; min-height: 100dvh; padding-top: 23vh; }
+  #auth .login-brand-title { font-size: clamp(22px, min(3vw, 5.6vh), 48px); }
+  #auth .login-brand-copy p { max-width: 23em; margin-inline: auto; font-size: clamp(13px, min(1.45vw, 2.8vh), 23px); line-height: 1.7; }
   #auth .login-form { margin-top: 0; border-radius: 0; }
 }
 @media (max-width: 799px) {
   #auth .login-brand { min-height: 190px; padding-block: 22px 46px; }
   #auth .login-brand-title { font-size: 21px; }
   #auth .login-brand-copy p { font-size: 13px; line-height: 1.8; }
-  #auth .login-constellation { width: 145px; right: 58%; bottom: 15%; opacity: .3; }
-  #auth .login-astrolabe { width: 190px; bottom: -115px; right: -55px; opacity: .35; }
+  #auth .login-constellation { width: 90px; top: 18%; opacity: .3; }
+  #auth .login-star:nth-child(8), #auth .login-star:nth-child(9), #auth .login-star:nth-child(10) { display: none; }
+  #auth .login-astrolabe { width: 128px; right: -44px; margin-bottom: -72px; opacity: .5; }
 }
 @media (max-height: 640px) {
   #auth .login-form { gap: 10px; padding-block: 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
   #auth .login-logo { width: 148px; margin-bottom: 6px; }
+  #auth .login-star:nth-child(5), #auth .login-star:nth-child(6) { display: none; }
 }
