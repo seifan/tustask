@@ -2,9 +2,9 @@
 /* Signed-out visitors have no saved theme, so this page follows the device. Set on the root so the dialogs opened from here match. */
 @media (prefers-color-scheme: light) {
   html:root:not([data-theme]):has(#auth:not([hidden])) {
-    --vt-bg: #f3f6f8; --vt-surface: #fff; --vt-elev: #e8f0f3; --vt-accent: #087e70;
-    --vt-border: #ccd9df; --vt-text: #142630; --vt-muted: #48616f; --vt-primary-ink: #fff;
-    --accbg: #d6f0eb; --on: #fff; --danger: #b91c1c;
+    --vt-bg: #f3f4f4; --vt-surface: #fff; --vt-elev: #e7e9e9; --vt-accent: #256f64;
+    --vt-border: #dfe2e2; --vt-text: #17201f; --vt-muted: #54605e; --vt-primary-ink: #fff;
+    --accbg: #dce9e7; --on: #fff; --danger: #9c3448;
     color-scheme: light;
   }
   html:root:not([data-theme]) #auth img.tustask-wordmark { content: url("../../icons/tustask-wordmark.svg"); }

@@ -82,9 +82,11 @@
       selected=iso(day);draw();
     }
     function status(t){return t.personal?(ctx.personalStatus?.(t)||ctx.statusNames[t.status]||'—'):(t.custom_status_name||ctx.statusNames[t.status]||'—');}
+    // Personal tasks take the hue of their category, project tasks the hue of their project.
+    function paint(node,t){node.dataset.kind=t.personal?'personal':'project';if(ctx.hue)node.style.setProperty('--h',ctx.hue(t));}
     function event(t,today){
       const ti=taskDate(t),b=btn('',()=>ctx.open(t),'tt-cal-event',t.title+'، '+status(t));
-      b.dataset.tone=tone(t,today);b.dataset.done=String(t.status==='done');
+      b.dataset.tone=tone(t,today);b.dataset.done=String(t.status==='done');paint(b,t);
       const dot=make('span','tt-cal-dot'),text=make('span','tt-cal-event-title',t.title||'بدون عنوان');b.append(dot,text);return b;
     }
     function choose(day,focus=true){selected=day;draw();if(focus)main.querySelector('[data-day="'+day+'"] .tt-cal-day-select')?.focus();}
@@ -113,7 +115,7 @@
       const list=make('div','tt-cal-timeline');
       if(!items.length){const empty=make('div','tt-cal-empty');empty.append(icon('calendar'),make('p','','برای این روز وظیفه‌ای ثبت نشده است.'),btn('ایجاد وظیفه',()=>ctx.create(selected),'tt-cal-empty-add'));list.append(empty);return list;}
       for(const t of items){
-        const ti=taskDate(t),row=btn('',()=>ctx.open(t),'tt-cal-agenda-row',t.title+'، '+status(t));row.dataset.tone=tone(t,today);
+        const ti=taskDate(t),row=btn('',()=>ctx.open(t),'tt-cal-agenda-row',t.title+'، '+status(t));row.dataset.tone=tone(t,today);paint(row,t);
         const dateLabel=ti.time?fa(ti.time)+(ti.kind==='due'?' مهلت':ti.kind==='reminder'?' یادآوری':''):ti.kind==='due'?'مهلت روز':ti.date?'بدون ساعت':'بدون تاریخ';
         const time=make('span','tt-cal-time',dateLabel),dot=make('span','tt-cal-dot'),copy=make('span','tt-cal-copy');
         const text=make('strong','',t.title||'بدون عنوان'),meta=make('span','tt-cal-meta');
@@ -129,7 +131,7 @@
       }
       return box;
     }
-    function legend(){const box=make('div','tt-cal-legend');for(const [k,text] of [['personal','شخصی'],['project','پروژه'],['due','موعد رسیده'],['urgent','فوری']]){const n=make('span');n.dataset.tone=k;n.append(make('i','tt-cal-dot'),make('span','',text));box.append(n);}return box;}
+    function legend(){const box=make('div','tt-cal-legend');for(const [k,text] of [['personal','شخصی'],['project','پروژه'],['due','موعد رسیده'],['urgent','فوری']]){const n=make('span');n.dataset.tone=k;n.dataset.kind=k;n.append(make('i','tt-cal-dot'),make('span','',text));box.append(n);}return box;}
     function draw(){
       if(!ctx.active())return;
       const date=parseDate(selected)||dateOnly(new Date()),today=iso(new Date()),month=monthStart(date),items=all(),map=group(items),dayItems=map.get(selected)||[];

@@ -15,7 +15,10 @@ function saveLocal(patch){prefs={...prefs,...copy(patch)};return read();}
 function flow(scope='personal'){return scope==='personal'?copy(prefs.flows.personal):base();}
 function choice(options,id,type){return options.find(x=>x.id===id&&x.type===type)||options.find(x=>x.type===type);}
 function item(scope,id,type){return choice(flow(scope),id,type);}
-function apply(doc){const r=doc.documentElement;const c=colors.includes(prefs.accent)?prefs.accent:colors[0];if(c===colors[0]){r.style.removeProperty('--vt-accent');r.style.removeProperty('--vt-primary-ink');}else{r.style.setProperty('--vt-accent',c);r.style.setProperty('--vt-primary-ink','#08171e');}r.dataset.prefFont=['small','normal','large'].includes(prefs.font)?prefs.font:'normal';if(prefs.theme)r.dataset.theme=prefs.theme;else delete r.dataset.theme;}
-root.TusTaskPreferences={use,read,payload,accept,saveLocal,flow,choice,item,apply,base,colors,revision:()=>revision,hasCache:()=>cached};
+// The built-in status colours follow the theme; colours the user picked stay as they are.
+const builtIn={'todo#94a3b8':'var(--vt-control)','doing#3b82f6':'var(--go)','done#10b981':'var(--ok)'};
+function statusColor(type,color){return builtIn[type+color]||color||'';}
+function apply(doc){const r=doc.documentElement;const c=colors.includes(prefs.accent)?prefs.accent:colors[0];if(c===colors[0]){r.style.removeProperty('--vt-accent');r.style.removeProperty('--vt-primary-ink');}else{r.style.setProperty('--vt-accent',c);r.style.setProperty('--vt-primary-ink','#08171e');}r.dataset.prefFont=['small','normal','large'].includes(prefs.font)?prefs.font:'normal';if(prefs.theme)r.dataset.theme=prefs.theme;else delete r.dataset.theme;doc.querySelector?.('meta[name="theme-color"]')?.setAttribute('content',prefs.theme==='light'?'#f3f4f4':'#121716');}
+root.TusTaskPreferences={use,read,payload,accept,saveLocal,flow,choice,item,statusColor,apply,base,colors,revision:()=>revision,hasCache:()=>cached};
 if(typeof module==='object'&&module.exports)module.exports=root.TusTaskPreferences;
 })(typeof globalThis!=='undefined'?globalThis:this);

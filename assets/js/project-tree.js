@@ -393,7 +393,8 @@
       const priority=Object.fromEntries(priorityOptions)[task.priority]||'عادی';
       const columns=[['مسئولان',ownerText('task',id)||'—','owner'],['وضعیت',blocked?'در انتظار پیش‌نیاز':statusLabel||'—','state'],
         ['اولویت',priority,'priority'],['موعد انجام',end?(config.formatDate?config.formatDate(end):end):'—','date']];
-      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';if(!blocked&&/^#[0-9a-f]{6}$/i.test(task.custom_status_color||''))row.dataset.workflowColor=task.custom_status_color;
+      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';const picked=window.TusTaskPreferences?.statusColor(status||'todo',task.custom_status_color)||task.custom_status_color;
+      if(!blocked&&/^#[0-9a-f]{6}$/i.test(picked||''))row.dataset.workflowColor=task.custom_status_color;
       return branch(k,task.title,row,children,columns);
     }
     function phaseRow(phase) {

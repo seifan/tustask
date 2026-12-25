@@ -89,7 +89,7 @@
 .pm-choice small,.pm-hint,.pm-empty { font-size:13px; color:var(--vt-muted); }
 .pm-dialog input[type=text] { width:100%; padding:0 12px; border:1px solid var(--vt-border); border-radius:12px; background:var(--vt-elev); color:var(--vt-text); }
 .pm-warning { padding:10px 14px; border:1px solid color-mix(in srgb,var(--vt-warning) 55%,var(--vt-border)); border-radius:12px; font-size:14px; line-height:1.8; }
-.pm-danger footer .add { background:#b91c1c; color:#fff; }
+.pm-danger footer .add { background:var(--vt-error); color:var(--vt-on-error); }
 
 @media(max-width:900px) {
   #projectWorkspace .pm-tools { grid-template-columns:minmax(0,1fr) minmax(0,150px); }

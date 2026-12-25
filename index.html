@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="googlebot" content="noindex, nofollow, noarchive">
 <title>TusTask</title>
-<meta name="theme-color" content="#08171e">
+<meta name="theme-color" content="#121716">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TusTask">
@@ -14,7 +14,7 @@
 <link rel="icon" href="icons/tustask-icon.svg" type="image/svg+xml">
 <link rel="alternate icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap">
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#111827;--mute:#566170;--line:#e3e8ed;--acc:#0f766e;--accbg:#e0f2f0;--track:#e6ebf0;--on:#fff;--danger:#b91c1c;
 --p1bg:#fff8eb;--p1bd:#f1ddb0;--p1t:#9a6700;--p1pill:#fef3c7;--p2bg:#fff0f0;--p2bd:#f2b8b8;--p2t:#b42318;--p2pill:#fee2e2;--sc-todo:#64748b;--sc-done:#15803d;
@@ -279,23 +279,36 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </style>
 <style id="vira-design-system">
 /* Shared tokens and shell. The explicit light preference remains available. */
+/* Roadmap palette: one green accent, quiet neutrals, seven category hues (--c0 to --c6). Colour carries meaning only. */
 html:root,html:root[data-theme],html:root:not([data-theme="light"]){
- --vt-bg:#08171e;--vt-surface:#11232b;--vt-elev:#172c35;--vt-accent:#00c9ae;
- --vt-border:#263840;--vt-text:#f1f5f9;--vt-muted:#a3b8c5;
- --vt-success:#10b981;--vt-warning:#f59e0b;--vt-error:#ef4444;--vt-info:#3b82f6;--vt-purple:#8b5cf6;
- --vt-primary-ink:#06251f;--vt-on-error:#08171e;--vt-urgent-text:#ff8585;--vt-urgent-surface:#40272c;
- --vt-important-text:#ffc361;--vt-important-surface:#3a3123;--vt-shadow:#0004;
- --vt-font:Vazirmatn,Tahoma,sans-serif;--vt-gap:14px;--vt-pad:16px;
- --vt-radius:16px;--vt-button:12px;--vt-side:248px;--vt-gutter:clamp(16px,2.3vw,36px);
+ --vt-bg:#121716;--vt-surface:#1a201f;--vt-elev:#262e2c;--vt-accent:#72bdae;--vt-accent-default:#72bdae;
+ --vt-border:#2b3331;--vt-control:#66726f;--vt-text:#e9edec;--vt-muted:#a5b0ad;
+ --vt-success:#a5c283;--vt-warning:#d9b876;--vt-error:#e58c97;--vt-info:#93aede;--vt-purple:#b6a3d8;
+ --vt-primary-ink:#06251f;--vt-on-error:#2a0c11;--vt-urgent-text:#ee9ba6;--vt-urgent-surface:#3a2529;
+ --vt-important-text:#d9b876;--vt-important-surface:#332d1f;--vt-shadow:#0006;
+ --c0:#93aede;--c1:#dd8a96;--c2:#d6a384;--c3:#72bdae;--c4:#b6a3d8;--c5:#a5c283;--c6:#d9b876;
+ --ok:#a5c283;--go:#d9b876;--rd-fill:100%;--rd-on:#121315;
+ --rd-side:#0d1211;--rd-side-ink:#a5b0ad;--rd-side-up:#222a28;
+ --vt-font:Vazirmatn,Tahoma,sans-serif;--rd-display:"Noto Kufi Arabic",Vazirmatn,Tahoma,sans-serif;--vt-gap:20px;--vt-pad:20px;
+ --vt-radius:14px;--vt-button:9px;--vt-side:224px;--vt-gutter:24px;
  --bg:var(--vt-bg);--card:var(--vt-surface);--ink:var(--vt-text);--mute:var(--vt-muted);
- --line:var(--vt-border);--acc:var(--vt-accent);--accbg:#103b38;--track:var(--vt-elev);
- --on:#06251f;--danger:var(--vt-error);--dashboard-bg:var(--vt-bg);--dashboard-surface:var(--vt-surface);
+ --line:var(--vt-border);--acc:var(--vt-accent);--accbg:color-mix(in srgb,var(--vt-accent) 16%,var(--vt-surface));--track:var(--vt-elev);
+ --on:var(--vt-primary-ink);--danger:var(--vt-error);--dashboard-bg:var(--vt-bg);--dashboard-surface:var(--vt-surface);
  --dashboard-text:var(--vt-text);--dashboard-muted:var(--vt-muted);--dashboard-border:var(--vt-border);
- --dashboard-accent:var(--vt-accent);--dashboard-hover:var(--vt-elev);color-scheme:dark;
+ --dashboard-accent:var(--vt-accent);--dashboard-hover:var(--vt-elev);
+ --p1bg:var(--vt-important-surface);--p1bd:var(--vt-border);--p1t:var(--vt-important-text);--p1pill:var(--vt-important-surface);
+ --p2bg:var(--vt-urgent-surface);--p2bd:var(--vt-border);--p2t:var(--vt-urgent-text);--p2pill:var(--vt-urgent-surface);
+ --sc-todo:var(--vt-muted);--sc-done:var(--vt-success);color-scheme:dark;
 }
 html:root[data-theme="light"]{
- --vt-bg:#f3f6f8;--vt-surface:#fff;--vt-elev:#e8f0f3;--vt-accent:#087e70;
- --vt-border:#ccd9df;--vt-text:#142630;--vt-muted:#48616f;--accbg:#d6f0eb;--on:#fff;color-scheme:light;
+ --vt-bg:#f3f4f4;--vt-surface:#fff;--vt-elev:#e7e9e9;--vt-accent:#256f64;--vt-accent-default:#256f64;
+ --vt-border:#dfe2e2;--vt-control:#8b9492;--vt-text:#17201f;--vt-muted:#54605e;
+ --vt-success:#526a36;--vt-warning:#785d26;--vt-error:#9c3448;--vt-info:#46629f;--vt-purple:#6b5799;
+ --vt-primary-ink:#fff;--vt-on-error:#fff;--vt-urgent-text:#9c3448;--vt-urgent-surface:#f6e6e9;
+ --vt-important-text:#785d26;--vt-important-surface:#f5eedd;--vt-shadow:#17201f26;
+ --c0:#46629f;--c1:#9c4354;--c2:#8d5138;--c3:#2f685f;--c4:#6b5799;--c5:#526a36;--c6:#785d26;
+ --ok:#93b872;--go:#dfb566;--rd-fill:68%;--rd-on:#fff;
+ --rd-side:#17201f;--rd-side-ink:#a9b5b3;--rd-side-up:#2c3937;color-scheme:light;
 }
 body{background:var(--vt-bg);color:var(--vt-text);font-family:var(--vt-font)}
 button,input,select,textarea{font-family:inherit}
@@ -421,7 +434,6 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
  body.vt-collapsed .vt-nav button,body.vt-collapsed .vt-extra button{justify-content:center;padding-inline:8px}
 }
 @media(max-width:1100px) and (min-width:901px){
- html:root[data-theme],html:root:not([data-theme]){--vt-side:205px}
  .vt-stat{padding:12px}.vt-stat .vt-stat-icon{width:36px;height:36px}
  .vt-progress-body{justify-content:center}
 }
@@ -493,6 +505,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 <link rel="stylesheet" href="assets/css/project-activity.css">
 <link rel="stylesheet" href="assets/css/project-members.css">
 <link rel="stylesheet" href="assets/css/task-form.css">
+<link rel="stylesheet" href="assets/css/roadmap-ui.css">
 </head>
 <body>
 <main id="auth" class="auth" hidden>
@@ -581,6 +594,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
   <section class="deck" id="personalBoard" aria-label="وضعیت کارها">
     <div class="section-head"><strong>وضعیت کارها</strong></div>
     <div class="tabs" id="tabs"></div>
+    <div id="dayStrip"></div>
     <div class="board" id="board"></div>
   </section>
   <section id="assignedTasks" hidden aria-labelledby="assignedHeading">
@@ -621,6 +635,8 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 <script src="assets/js/personal-sync.js"></script>
 <script src="assets/js/personal-backup.js"></script>
 <script src="assets/js/task-schedule.js"></script>
+<script src="assets/js/roadmap-ui.js"></script>
+<script src="assets/js/task-form.js"></script>
 <script>
 var K='my-tasks-v2',PK='my-tasks-preview-v1',TK='my-tasks-token',EK='my-tasks-email',DK='my-tasks-dirty';
 var META_ID='__viratasks_meta__';
@@ -668,6 +684,7 @@ function restoreSync(){try{
 if(token)restoreSync();
   var filter='',focus='all',openId=null,adding=false,newT='',newC='',newPri=0,newDue='',newReminders=[],newSteps=[],newNote='',newRepeat='';
 var assignedFilter=false,assignedCount=0;
+var dayPick=null,dayOffsetShown=0; // dayPick: null follows today, '' is every day, 'none' is undated, else a date.
 var completedGroupOpen=false;
 var ERR={bad_login:'ایمیل یا نام کاربری و رمز را بررسی کن',exists:'این نام کاربری قبلاً گرفته شده',closed:'ساخت حساب جدید بسته است',email:'ایمیل یا نام کاربری را بررسی کن',short:'رمز باید حداقل ۸ کاراکتر باشد',rate_limit:'تعداد تلاش‌ها زیاد است. کمی بعد دوباره تلاش کن.',db:'اتصال به دیتابیس برقرار نیست',server:'خطای سرور'};
 function $(id){return document.getElementById(id)}
@@ -679,7 +696,8 @@ function setServerOnline(online){
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function fa(n){return String(n).replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})}
-function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+// Categories take their colour from their place in the saved list.
+function categoryHue(name){return TusTaskRoadmap.categoryHue(categoryList,name)}
 
 /* ---------- sync ---------- */
 function api(action,extra){
@@ -1200,7 +1218,7 @@ function create(){
   resetNewTask();adding=false;openId=null;
   if(t.reminderAt)scheduleReminder(t);
   if(filter&&c!==filter)filter='';
-  focus='all';
+  focus='all';showTaskDay(t);
   save(Boolean(t.reminderAt));render();
 }
 var mountedEditor=null, viewportFrame=0, prefilledDue=''; // The calendar prefills the due date; that alone is not a draft.
@@ -1277,12 +1295,12 @@ function deleteTask(t){
   openId=null;adding=false;save();render();
   if(!previewMode){clearTimeout(timer);push()}
 }
-function card(t){
+function card(t,brief){
   var d=t.steps.filter(function(s){return s.done}).length;
   var box=el('div',{class:'card p'+t.pri+(t.status==='done'?' isdone':'')});
   var top=el('div',{class:'ctop'});
   var hasTitle=!!(t.title&&t.title.trim());
-  var check=el('input',{type:'checkbox','aria-label':'تکمیل '+(t.title||'کار')});
+  var check=el('input',{type:'checkbox',class:'rd-check','data-status':t.status,'aria-label':'تکمیل '+(t.title||'کار')});
   check.checked=t.status==='done';
   check.onchange=function(){setStatus(t,check.checked?'done':'todo')};
   top.appendChild(el('label',{class:'task-check'},[check]));
@@ -1295,22 +1313,23 @@ function card(t){
     }}));
   }
   box.appendChild(top);
-  var meta=el('div',{class:'meta'});
-  if(t.cat)meta.appendChild(el('span',{class:'tag'},[el('i',{style:'background:hsl('+hue(t.cat)+',60%,48%)'}),document.createTextNode(t.cat)]));
+  var meta=el('div',{class:'meta'}),sub=el('div',{class:'task-sub'});
+  if(t.due_at){
+    var late=TusTaskSchedule.isOverdue(t),dueText=TusTaskForm.momentLabel(t.due_at,true),clock=TusTaskSchedule.time(t.due_at);
+    sub.appendChild(el('span',{class:'task-due'+(late?' is-overdue':''),title:(late?'موعد گذشته: ':'موعد: ')+dueText},[document.createTextNode(brief&&clock?fa(clock):dueText)]));
+  }
+  if(t.cat)sub.appendChild(el('span',{class:'tag rd-chip',style:'--h:'+categoryHue(t.cat),text:t.cat}));
+  if(t.reminderAt)sub.appendChild(el('span',{class:'task-reminder',title:'یادآوری تنظیم شده'},[TusTaskForm.icon('bell'),document.createTextNode('یادآوری')]));
+  if(t.steps.length)sub.appendChild(el('span',{class:'task-steps',text:fa(d)+' از '+fa(t.steps.length)+' مرحله'}));
+  if(sub.childNodes.length)meta.appendChild(sub);
   if(t.pri){
     var level=TusTaskSchedule.priority(t.pri);
     meta.appendChild(el('span',{class:'task-priority','data-level':level.name},[TusTaskForm.icon(level.name),document.createTextNode(level.label)]));
   }
-  if(t.due_at){
-    var late=TusTaskSchedule.isOverdue(t),dueText=TusTaskForm.momentLabel(t.due_at,true);
-    meta.appendChild(el('span',{class:'task-due'+(late?' is-overdue':''),title:(late?'موعد گذشته: ':'موعد: ')+dueText},[TusTaskForm.icon('calendar'),document.createTextNode(dueText)]));
-  }
-  if(t.reminderAt)meta.appendChild(el('span',{class:'task-reminder',text:'یادآوری',title:'یادآوری تنظیم شده'}));
-  if(t.steps.length)meta.appendChild(el('span',{text:fa(d)+'/'+fa(t.steps.length)}));
   if(window.TusTaskPreferences){
     var options=TusTaskPreferences.flow(),chosen=TusTaskPreferences.item('personal',t.customStatus,t.status);
     var statusSelect=el('select',{class:'task-custom-status','aria-label':'وضعیت '+t.title},options.map(function(o){return el('option',{value:o.id,text:o.name})}));
-    statusSelect.value=chosen?.id||t.status;statusSelect.style.borderColor=chosen?.color||'';
+    statusSelect.value=chosen?.id||t.status;statusSelect.style.borderColor=chosen?TusTaskPreferences.statusColor(chosen.type,chosen.color):'';
     statusSelect.onchange=function(){var next=options.find(o=>o.id===statusSelect.value);if(!next)return;setTaskStatus(t,next.type);t.customStatus=next.id;save(Boolean(t.reminderAt));render();};
     meta.appendChild(statusSelect);
   }
@@ -1388,6 +1407,44 @@ function scheduleReminder(t){
 }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){});}
 
+function taskDay(t){return String(t.due_at||t.reminderAt||t.occurrenceAt||'').slice(0,10)}
+function shownDay(){
+  if(dayPick!==null)return dayPick;
+  if(focus==='done')return '';
+  var today=localISO(new Date());
+  return tasks.some(function(t){return taskDay(t)===today&&(!filter||t.cat===filter)&&(focus==='all'||t.status===focus)})?today:'';
+}
+function showTaskDay(t){
+  var day=taskDay(t),today=localISO(new Date());
+  if(dayPick===''||shownDay()===(day||'none'))return;
+  dayPick=day||'none';
+  if(day)dayOffsetShown=TusTaskRoadmap.weekOffset(today,day);
+}
+// Seven days with a dot for each task; a day opens its own list instead of a long scroll.
+function dayStrip(match){
+  var road=TusTaskRoadmap,today=localISO(new Date()),at=shownDay(),active=document.activeElement,kept=active&&active.closest('.day-strip')?active.getAttribute('data-key'):'';
+  var pick=function(day){dayPick=day;render()};
+  var strip=el('div',{class:'day-strip',role:'group','aria-label':'انتخاب روز'});
+  var arrow=function(step,label){
+    var b=el('button',{type:'button',class:'day-arrow','data-key':'step'+step,'aria-label':label,title:label,onclick:function(){dayOffsetShown+=step;render()}});
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(step<0?'m9 5 7 7-7 7':'m15 5-7 7 7 7')+'"/></svg>';return b;
+  };
+  var days=el('div',{class:'day-list'});
+  road.week(today,dayOffsetShown).forEach(function(day){
+    var list=tasks.filter(function(t){return match(t)&&taskDay(t)===day}),dots=el('span',{class:'day-dots','aria-hidden':'true'});
+    list.slice(0,5).forEach(function(t){dots.appendChild(el('i',{'data-done':String(t.status==='done'),style:'--h:'+(t.cat?categoryHue(t.cat):'var(--vt-muted)')}))});
+    days.appendChild(el('button',{type:'button',class:day===today?'is-today':'','data-key':day,'aria-pressed':String(at===day),
+      'aria-label':road.jalali(day,{weekday:'long'})+' '+road.dayMonth(day)+'، '+(list.length?fa(list.length)+' وظیفه':'بدون وظیفه'),onclick:function(){pick(day)}},
+      [el('span',{text:day===today?'امروز':road.jalali(day,{weekday:'long'})}),el('b',{text:road.jalali(day,{day:'numeric'})}),dots]));
+  });
+  strip.append(arrow(-7,'۷ روز قبل'),days,arrow(7,'۷ روز بعد'));
+  if(dayOffsetShown)strip.appendChild(el('button',{type:'button',class:'day-more','data-key':'today',text:'امروز',onclick:function(){dayOffsetShown=0;pick(today)}}));
+  var undated=tasks.filter(function(t){return match(t)&&!taskDay(t)}).length;
+  if(undated||at==='none')strip.appendChild(el('button',{type:'button',class:'day-more','data-key':'none','aria-pressed':String(at==='none'),onclick:function(){pick('none')}},[document.createTextNode('بدون تاریخ'),el('small',{text:fa(undated)})]));
+  strip.appendChild(el('button',{type:'button',class:'day-more','data-key':'all','aria-pressed':String(at===''),text:'همه روزها',onclick:function(){pick('')}}));
+  $('dayStrip').replaceChildren(strip);
+  if(kept)Array.from(strip.querySelectorAll('[data-key]')).find(function(b){return b.dataset.key===kept})?.focus({preventScroll:true});
+}
 function taskStatIcon(kind){
   var paths={
     all:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
@@ -1407,7 +1464,7 @@ function render(){
   var chip=function(name,n){
     var selected=!assignedFilter&&filter===name;
     var pick=el('button',{class:selected?'on':'','aria-pressed':selected?'true':'false'},[
-      document.createTextNode(name||'همه'),el('b',{text:fa(n)})
+      el('i',{class:'rd-square','aria-hidden':'true',style:'--h:'+(name?categoryHue(name):'var(--vt-text)')}),document.createTextNode(name||'همه'),el('b',{text:fa(n)})
     ]);
     pick.addEventListener('click',function(){assignedFilter=false;filter=name;render()});
     ch.appendChild(pick);
@@ -1416,7 +1473,7 @@ function render(){
   if(token&&!previewMode){
     ch.appendChild(el('button',{class:assignedFilter?'on':'','aria-pressed':String(assignedFilter),onclick:function(){
       filter='';assignedFilter=true;render();
-    }},[document.createTextNode('ارجاعی'),el('b',{text:fa(assignedCount)})]));
+    }},[el('i',{class:'rd-square','aria-hidden':'true',style:'--h:var(--vt-control)'}),document.createTextNode('ارجاعی'),el('b',{text:fa(assignedCount)})]));
   }
   $('personalBoard').hidden=assignedFilter;
   $('assignedTasks').hidden=!token||previewMode||Boolean(filter);
@@ -1434,30 +1491,47 @@ function render(){
       taskStatIcon(s.k),el('span',{class:'lb'},[el('b',{text:fa(n)}),el('span',{text:s.l})])
     ]));
   });
+  var road=TusTaskRoadmap,today=localISO(new Date()),at=shownDay();
+  dayStrip(function(t){return inView(t,focus)});
   var board=$('board');board.innerHTML='';board.className='board';
-  var groups=focus==='all'?[{k:'todo',l:'در انتظار'},{k:'doing',l:'در حال انجام'},{k:'done',l:'تکمیل شده'}]:[{k:focus,l:''}];
-  var shown=0;
-  groups.forEach(function(group){
-    var list=tasks.filter(function(t){return inView(t,group.k)}).sort(function(a,b){return b.pri-a.pri});
-    if(!list.length)return;
-    shown+=list.length;
-    var col=el('div',{class:'col'});
-    list.forEach(function(t){col.appendChild(card(t))});
-    var section=el('section',{class:'task-group'});
-    if(group.k==='done'){
-      col.id='completedTaskGroup';
-      col.hidden=!completedGroupOpen;
-      var toggle=el('button',{type:'button',class:'task-group-toggle','aria-controls':col.id,
-        'aria-expanded':String(completedGroupOpen),text:'تکمیل شده · '+fa(list.length)+' وظیفه',onclick:function(){
-          completedGroupOpen=!completedGroupOpen;
-          col.hidden=!completedGroupOpen;
-          toggle.setAttribute('aria-expanded',String(completedGroupOpen));
-        }});
-      section.appendChild(el('h3',{class:'task-group-heading'},[toggle]));
-    }else if(group.l)section.appendChild(el('h3',{class:'task-group-heading',text:group.l+' · '+fa(list.length)+' وظیفه'}));
-    section.appendChild(col);board.appendChild(section);
+  var list=tasks.filter(function(t){
+    if(!inView(t,focus))return false;
+    var day=taskDay(t);
+    // Overdue tasks stay in view on today's list.
+    return at===''||(at==='none'?!day:day===at||at===today&&day&&day<today&&t.status!=='done');
   });
-  if(!shown)board.appendChild(el('p',{class:'none',text:'وظیفه‌ای در این بخش وجود ندارد.'}));
+  var open=list.filter(function(t){return t.status!=='done'}),done=list.filter(function(t){return t.status==='done'}),groups=[];
+  var late=open.filter(function(t){var day=taskDay(t);return day&&day<today});
+  var lateGroup=late.length?[{title:'عقب‌افتاده',late:true,list:late}]:[];
+  // A single day starts with its own tasks; the full list starts with the overdue ones.
+  if(at==='')groups=lateGroup;
+  Array.from(new Set(open.map(taskDay))).filter(function(day){return day>=today}).sort().forEach(function(day){
+    groups.push({title:road.dayName(day,today),note:road.dayMonth(day),brief:true,list:open.filter(function(t){return taskDay(t)===day})});
+  });
+  var undatedOpen=open.filter(function(t){return !taskDay(t)});
+  if(undatedOpen.length)groups.push({title:'بدون تاریخ',list:undatedOpen});
+  if(at!=='')groups=groups.concat(lateGroup);
+  var byTime=function(a,b){return String(a.due_at||'').localeCompare(String(b.due_at||''))||b.pri-a.pri};
+  groups.forEach(function(group){
+    var col=el('div',{class:'col'});
+    group.list.sort(byTime).forEach(function(t){col.appendChild(card(t,group.brief))});
+    board.appendChild(el('section',{class:'task-group'+(group.late?' is-late':'')},[
+      el('h3',{class:'task-group-heading'},[document.createTextNode(group.title),el('small',{text:(group.note?group.note+'، ':'')+fa(group.list.length)+' وظیفه'})]),col
+    ]));
+  });
+  if(done.length){
+    var doneCol=el('div',{class:'col',id:'completedTaskGroup'});
+    done.sort(function(a,b){return String(b.completedAt||'').localeCompare(String(a.completedAt||''))||b.pri-a.pri}).forEach(function(t){doneCol.appendChild(card(t))});
+    doneCol.hidden=!completedGroupOpen;
+    var toggle=el('button',{type:'button',class:'task-group-toggle','aria-controls':doneCol.id,
+      'aria-expanded':String(completedGroupOpen),text:'تکمیل شده · '+fa(done.length)+' وظیفه',onclick:function(){
+        completedGroupOpen=!completedGroupOpen;
+        doneCol.hidden=!completedGroupOpen;
+        toggle.setAttribute('aria-expanded',String(completedGroupOpen));
+      }});
+    board.appendChild(el('section',{class:'task-group'},[el('h3',{class:'task-group-heading'},[toggle]),doneCol]));
+  }
+  if(!list.length)board.appendChild(el('p',{class:'none',text:at&&at!=='none'?'برای این روز وظیفه‌ای نیست.':'وظیفه‌ای در این بخش وجود ندارد.'}));
   renderSheet();
   tasks.forEach(scheduleReminder);
   window.ViraDashboardRefresh?.();
@@ -1484,7 +1558,7 @@ function enterPreview(){
       {id:uid(),title:'مرتب‌سازی فایل‌ها',cat:'شخصی',pri:0,status:'done',steps:[]}
     ];lset(PK,JSON.stringify(packedTasks()));
   }
-  filter='';focus='all';openId=null;adding=false;setServerOnline(false);show(true);$('who').textContent='پیش‌نمایش';render();
+  filter='';focus='all';dayPick=null;dayOffsetShown=0;openId=null;adding=false;setServerOnline(false);show(true);$('who').textContent='پیش‌نمایش';render();
 }
 function msg(t){$('msg').textContent=t}
 var authAttempt=0;
@@ -1519,12 +1593,12 @@ function authGo(mode){
   }).catch(function(){if(attempt===authAttempt)msg('اتصال به سرور برقرار نشد')});
 }
 function logout(forced){
- if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';$('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';show(false);showPassword(false);resetAuth();return}
+ if(previewMode){previewMode=false;email=null;tasks=[];openId=null;adding=false;filter='';focus='all';dayPick=null;dayOffsetShown=0;$('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';show(false);showPassword(false);resetAuth();return}
   if(!forced&&dirty&&!confirm('تغییرات ارسال‌نشده‌ای هست و با خروج از بین می‌رود. خارج شوم؟'))return;
   var keepDraft=forced&&dirty;
   if(keepDraft)persistSync();else ldel(syncKey());
   if(token&&!forced)api('logout').catch(function(){});
- token=null;email=null;tasks=[];dirty=false;openId=null;adding=false;filter='';focus='all';
+ token=null;email=null;tasks=[];dirty=false;openId=null;adding=false;filter='';focus='all';dayPick=null;dayOffsetShown=0;
   ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);clearSaveError();retryWhenVisible=false;editSeq++;
   if($('syncDialog').open)$('syncDialog').close('later');
   $('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';
@@ -1590,7 +1664,6 @@ if(token)enter();else show(false);
 }
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
-<script src="assets/js/task-form.js"></script>
 <script src="assets/js/project-gantt.js"></script>
 <script src="assets/js/project-drag.js"></script>
 <script src="assets/js/project-tree.js"></script>
