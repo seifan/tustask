@@ -86,6 +86,41 @@ function teamSummary($db,$id,$user) {
  return ['manager_id'=>$settings['manager_id'],'manager_name'=>$settings['username'],'member_count'=>(int)$count,
   'members'=>$members,'projects'=>$projects];
 }
+// People who can hold tasks in the team or its projects now, as [project => [user, ...]]. Call before changing
+// the team: it also locks those projects, so nobody is assigned while access is being removed.
+function teamAssignees($db,$team) {
+ $projects=v2query($db,'SELECT id FROM projects WHERE id=? OR id IN (SELECT project_id FROM team_projects WHERE team_id=?)
+  OR id IN (SELECT project_id FROM team_project_recipients WHERE team_id=?) ORDER BY id FOR UPDATE',[$team,$team,$team])->fetchAll(PDO::FETCH_COLUMN);
+ $held=[];
+ foreach($projects as $project)
+  foreach(v2query($db,'SELECT m.user_id FROM team_members m WHERE m.team_id=? AND (
+    EXISTS(SELECT 1 FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=? AND a.user_id=m.user_id)
+    OR EXISTS(SELECT 1 FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id=m.user_id))
+    ORDER BY m.user_id LOCK IN SHARE MODE',[$team,$project,$project])->fetchAll(PDO::FETCH_COLUMN) as $member)
+   if(in_array(v2role($db,$project,(int)$member),['admin','member'],true))$held[(int)$project][]=(int)$member;
+ return $held;
+}
+// Call after the change with the earlier list. Whoever can no longer work on a project is unassigned from its
+// tasks and phases, and the project manager gets one notice per project.
+function teamReleaseAssignees($db,$held,$actor) {
+ foreach($held as $project=>$members){
+  $lost=array_values(array_filter($members,fn($member)=>!in_array(v2role($db,$project,$member),['admin','member'],true)));
+  if(!$lost)continue;
+  $before=activitySnapshot($db,$project);
+  $marks=implode(',',array_fill(0,count($lost),'?'));
+  $tasks=v2query($db,"SELECT COUNT(DISTINCT t.id) FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=? AND a.user_id IN ($marks)
+   AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$project,...$lost])->fetchColumn();
+  $phases=v2query($db,"SELECT COUNT(DISTINCT f.id) FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id IN ($marks)",[$project,...$lost])->fetchColumn();
+  v2query($db,"DELETE a FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=? AND a.user_id IN ($marks)",[$project,...$lost]);
+  v2query($db,"DELETE a FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id IN ($marks)",[$project,...$lost]);
+  v2touchProject($db,$project);
+  if($before!==null)foreach(activityDiff($before,activitySnapshot($db,$project)) as [$event,$payload])activityLog($db,$project,$actor,$event,$payload);
+  $info=v2query($db,'SELECT owner_id,title FROM projects WHERE id=?',[$project])->fetch(PDO::FETCH_ASSOC);
+  $people=v2query($db,"SELECT u.id AS user_id,f.username FROM users u LEFT JOIN user_profiles f ON f.user_id=u.id WHERE u.id IN ($marks) ORDER BY u.id",$lost)->fetchAll(PDO::FETCH_ASSOC);
+  if((int)$tasks||(int)$phases)v2notify($db,(int)$info['owner_id'],'tasks_unassigned',['project_id'=>$project,'title'=>$info['title'],
+   'people'=>array_map('activityName',$people),'tasks'=>(int)$tasks,'phases'=>(int)$phases]);
+ }
+}
 function teamDispatch($db,$in,$act,$u) {
  if(strpos($act,'v2_team_')!==0)return false;
  $id=(int)($in['team_id']??0);
@@ -150,12 +185,14 @@ function teamDispatch($db,$in,$act,$u) {
    'activity'=>v2query($db,'SELECT * FROM team_activity WHERE team_id=? ORDER BY id DESC LIMIT 100',[$id])->fetchAll(PDO::FETCH_ASSOC)]);
  }
  if(!$write)out(['error'=>'unknown_action'],400);
+ $held=in_array($act,['v2_team_update','v2_team_member','v2_team_role','v2_team_link','v2_team_delete'],true)?teamAssignees($db,$id):[];
  if($act==='v2_team_delete') {
   if((int)$settings['manager_id']!==$u)out(['error'=>'forbidden'],403);
   v2query($db,"UPDATE invitations i JOIN team_invitation_origins o ON o.invitation_id=i.id SET i.status='revoked' WHERE o.team_id=? AND i.status='pending'",[$id]);
   v2query($db,'DELETE FROM team_members WHERE team_id=?',[$id]);
-  v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready') AND JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(payload),payload,'{}'),'$.project_id'))=?",[(string)$id]);
+  v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready','tasks_unassigned') AND JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(payload),payload,'{}'),'$.project_id'))=?",[(string)$id]);
   v2query($db,'DELETE FROM projects WHERE id=?',[$id]);
+  unset($held[$id]);
  } elseif($act==='v2_team_update') {
   if((int)$settings['manager_id']!==$u)out(['error'=>'forbidden'],403);
   $title=v2text($in,'title');$description=v2optionalText($in,'description',2000);
@@ -240,5 +277,6 @@ function teamDispatch($db,$in,$act,$u) {
   } else v2query($db,'INSERT IGNORE INTO team_projects VALUES(?,?)',[$id,$project]);
   teamLog($db,$id,$u,!empty($in['remove'])?'unlink_project':'link_project',$project);
  }
+ teamReleaseAssignees($db,$held,$u);
  $db->commit();out(['ok'=>true]);
 }

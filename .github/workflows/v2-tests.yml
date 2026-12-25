@@ -54,6 +54,7 @@ jobs:
           node tests/projects.mjs
           node tests/project-activity-api.mjs
           node tests/project-members-api.mjs
+          node tests/team-access-api.mjs
           node tests/focus-api.mjs
           node tests/personal-sync-api.mjs
           node tests/team-management-completion.mjs

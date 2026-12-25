@@ -217,12 +217,13 @@ function v2assign($db,$in,$project,$task,$assigner=null){
 function v2notifyReady($db,$condition,$id){
  $assignees=v2query($db,"SELECT DISTINCT t.id,t.project_id,a.user_id FROM project_tasks t
   JOIN task_assignees a ON a.task_id=t.id
-  JOIN project_members m ON m.project_id=t.project_id AND m.user_id=a.user_id
-  WHERE $condition AND t.status='todo' AND m.role IN ('admin','member')
+  WHERE $condition AND t.status='todo'
   AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)
   AND NOT EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id
                   WHERE d.task_id=t.id AND pre.status<>'done')",[$id])->fetchAll(PDO::FETCH_ASSOC);
- foreach($assignees as $a)v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
+ // v2role covers people who reach the project through a team as well as direct members.
+ foreach($assignees as $a)if(in_array(v2role($db,$a['project_id'],(int)$a['user_id']),['admin','member'],true))
+  v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
 }
 // Tasks assigned to the user, with everything the My Tasks list shows.
 function v2myTasks($db,$u){
@@ -387,7 +388,7 @@ function v2dispatch($db,$in,$act){
  case 'v2_delete_project':
  v2lockProject($db,$p);v2admin($db,$p,$u);
  if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
- v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready')
+ v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready','tasks_unassigned')
   AND JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(payload),payload,'{}'),'$.project_id'))=?",[(string)$p]);
  v2query($db,'DELETE FROM projects WHERE id=?',[$p]);
  $db->commit();out(['ok'=>true]);

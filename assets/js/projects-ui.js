@@ -342,7 +342,7 @@ async function drawDashboard(){
   }
   projectPanel.append(dashboardLink('مشاهده همه پروژه‌ها ←',()=>$('projectsOpen').click()));
   const activity=dashboardPanel('فعالیت‌های اخیر','activity','vt-activity');
-  const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه',chat_mention:'نام شما در یک گفت‌وگو'};
+  const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه',tasks_unassigned:'حذف از فهرست مسئولان',chat_mention:'نام شما در یک گفت‌وگو'};
   const events=notifications.map(n=>{
     let payload={};try{payload=JSON.parse(n.payload)||{}}catch{}
     const task=assigned.find(t=>String(t.id)===String(payload.task_id));
@@ -2309,6 +2309,7 @@ async function showNotifications() {
     project_invite: 'دعوت‌نامهٔ جدید پروژه',
     task_assigned: 'وظیفهٔ جدید به شما ارجاع شد',
     task_ready: 'پیش‌نیازها تکمیل شدند و وظیفه آمادهٔ شروع است',
+    tasks_unassigned: 'مسئول برخی کارها حذف شد',
     chat_mention: 'در یک گفت‌وگو از شما نام برده شد'
   };
   if (!result.notifications.length) panel.append(node('p', 'اعلانی ندارید.'));
@@ -2318,10 +2319,24 @@ async function showNotifications() {
     row.append(node('strong', labels[notification.kind] || 'اعلان پروژه'));
     const mention = notification.kind === 'chat_mention' ? JSON.parse(notification.payload) : null;
     if (mention) row.append(node('p', mention.title));
-    row.append(button(mention ? 'مشاهدهٔ پیام' : notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
+    const unassigned = notification.kind === 'tasks_unassigned' ? JSON.parse(notification.payload) : null;
+    if (unassigned) {
+      const amounts = [[unassigned.tasks, 'وظیفه'], [unassigned.phases, 'مرحله']].filter(([count]) => count)
+        .map(([count, unit]) => count.toLocaleString('fa-IR') + ' ' + unit).join(' و ');
+      const text = node('p', `«${unassigned.title}»: با قطع دسترسی، `);
+      unassigned.people.forEach((name, index) => text.append(index ? '، ' : '', el('bdi', {text: name})));
+      text.append(` از فهرست مسئولان ${amounts} حذف شد. در صورت نیاز مسئول تازه تعیین کنید.`);
+      row.append(text);
+    }
+    row.append(button(mention ? 'مشاهدهٔ پیام' : unassigned ? 'مشاهدهٔ کارها' : notification.kind === 'project_invite' ? 'دعوت‌نامه‌ها' : 'وظایف ارجاعی', async () => {
       if (!notification.read_at) await call('read_notification', {id: notification.id});
       if (mention) return chatUi.open(mention.room, mention.message_id);
       if (notification.kind === 'project_invite') return invites();
+      if (unassigned) {
+        const project = (await call('projects')).projects.find(item => String(item.id) === String(unassigned.project_id));
+        if (!project) alert('این پروژه دیگر در دسترس نیست.');
+        return project ? showProject(project) : home();
+      }
       return openAssignments();
     }));
     panel.append(row);
