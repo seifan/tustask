@@ -50,7 +50,7 @@
       b.append(thumbnail,e('span','ts-theme-label',label));themeChoices.append(b);themeButtons.push(b);
     }
     const updateTheme=()=>themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===ctx.getTheme())));
-    appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();
+    appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();ctx.watchTheme?.(updateTheme);
     const security=card('حساب و امنیت','team');
     row(security,'بازیابی رمز عبور','ارسال لینک به ایمیل تأییدشده حساب',action('بازیابی رمز',ctx.resetPassword));
     row(security,'نشست فعلی','خروج از حساب در همین دستگاه',action('خروج از حساب',()=>{if(ctx.confirm('از حساب کاربری خارج شوید؟'))ctx.logout();},'ts-danger'));

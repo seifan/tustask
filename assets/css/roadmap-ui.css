@@ -35,6 +35,14 @@ html[data-theme] #app .vt-sidebar img.tustask-wordmark{content:url("../../icons/
 #app .vt-sidebar svg,#app .vt-header svg{width:18px;height:18px;stroke-width:1.5}
 #app .vt-sidebar #accountOpen:is(.has-demo-account-avatar,:has(img)) svg{display:none}
 #app .vt-sidebar button:focus-visible{outline-color:#fff;outline-offset:-2px}
+/* Account button, theme switch and the account menu */
+#app .vt-account{display:flex;align-items:center;gap:4px}
+#app .vt-theme-toggle{display:grid;place-items:center;flex:none;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:8px;background:none;color:var(--vt-muted)}
+#app .vt-account-menu:not([hidden]){position:fixed;z-index:19;display:grid;gap:4px;min-width:200px;max-width:min(280px,calc(100vw - 16px));padding:8px;border:1px solid var(--vt-border);border-radius:var(--vt-radius);background:var(--vt-surface);box-shadow:0 8px 24px var(--vt-shadow);outline:0}
+#app .vt-account-role{margin:0;padding:6px 12px 10px;border-bottom:1px solid var(--vt-border);color:var(--vt-muted);font-size:14px;overflow-wrap:anywhere}
+#app .vt-account-menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:var(--vt-button);background:none;color:var(--vt-error);font:inherit;font-size:14px;font-weight:600;text-align:start}
+#app .vt-account-menu button:hover{background:var(--vt-elev)}
+#app .vt-account-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:901px){
  #app .vt-sidebar :is(.vt-nav,.vt-extra) button{min-height:36px;padding:0 11px;border-radius:8px;gap:10px}
  #app .vt-sidebar .vt-quick{display:none}
@@ -42,7 +50,10 @@ html[data-theme] #app .vt-sidebar img.tustask-wordmark{content:url("../../icons/
  #app .vt-sidebar .vt-collapse:hover{background:var(--rd-side-up);color:#fff}
  #app .vt-sidebar .vt-collapse .vt-label{display:none}
  #app .vt-sidebar .vt-collapse[aria-pressed=true] svg{fill:currentColor}
- #app .vt-sidebar #accountOpen{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:auto;padding:6px 7px;border-radius:8px;background:none;color:#fff;font:inherit;font-size:14px;text-align:start}
+ #app .vt-sidebar #accountOpen{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;padding:6px 7px;border-radius:8px;background:none;color:#fff;font:inherit;font-size:14px;text-align:start}
+ #app .vt-sidebar .vt-account{margin-top:auto}
+ #app .vt-sidebar .vt-theme-toggle{color:var(--rd-side-ink)}
+ #app .vt-sidebar .vt-theme-toggle:hover{background:var(--rd-side-up);color:#fff}
  #app .vt-sidebar #accountOpen:hover{background:var(--rd-side-up)}
  #app .vt-sidebar #accountOpen svg{width:26px;height:26px;fill:none;stroke:currentColor}
  #app .vt-sidebar #accountOpen :is(img,.demo-account-avatar){width:28px;height:28px}
@@ -53,7 +64,9 @@ html[data-theme] #app .vt-sidebar img.tustask-wordmark{content:url("../../icons/
  body.vt-collapsed #app .vt-sidebar .vt-brand-mark{width:32px;height:32px;border-radius:8px}
  body.vt-collapsed #app .vt-sidebar :is(.vt-nav,.vt-extra) button{position:relative;min-height:40px;padding:0}
  body.vt-collapsed #app .vt-sidebar #who{display:none}
- body.vt-collapsed #app .vt-sidebar #accountOpen{justify-content:center;padding:0}
+ body.vt-collapsed #app .vt-sidebar #accountOpen{flex:none;justify-content:center;padding:0}
+ body.vt-collapsed #app .vt-sidebar .vt-account{flex-direction:column-reverse;align-items:stretch}
+ body.vt-collapsed #app .vt-sidebar .vt-theme-toggle{width:100%}
  body.vt-collapsed #app .tt-chat-nav-count{position:absolute;top:0;inset-inline-end:0}
 
  /* Header icons share the line of the page title */
@@ -355,6 +368,14 @@ html[data-theme] #app .vt-sidebar img.tustask-wordmark{content:url("../../icons/
  #app #personalWorkspace .card .task-priority{grid-column:2;grid-row:3}
  #app #personalWorkspace .card .task-custom-status{grid-column:3;grid-row:3;width:auto;min-height:40px}
 }
+/* Narrow phones: make room for the theme switch. Support staff have one more header icon, so the logo gives way. */
+@media(max-width:400px){
+ #app .vt-header{gap:4px}
+ #app .vt-account{gap:0}
+ #app .vt-theme-toggle{width:36px}
+ #app .vt-header:has(#supportDashboard:not([hidden])) .vt-mobile-brand img{width:88px}
+}
+@media(max-width:360px){#app .vt-header:has(#supportDashboard:not([hidden])) .vt-mobile-brand{display:none}}
 @media(prefers-reduced-motion:no-preference){#app :is(button,a){transition:background-color .15s cubic-bezier(.22,1,.36,1),color .15s cubic-bezier(.22,1,.36,1)}}
 @media(min-width:901px){
  #app .tt-chat[data-full=true]{height:calc(100dvh - 40px)}

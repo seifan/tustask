@@ -72,6 +72,9 @@ const shellIcons={
   projects:'<path d="M3 6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   team:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
   reports:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  signOut:'<path d="M10 4H4v16h6m-2-8h12m-4-4 4 4-4 4"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -141,7 +144,7 @@ function initShell(){
   const routes=[
     ['dashboard','داشبورد','home','dashboardBack'],['tasks','وظایف من','tasks','personalOpen'],
     ['projects','پروژه‌ها','projects','projectsOpen'],['teams','مدیریت تیم','team','teamOpen'],
-    ['reports','گزارشات','reports','reportsOpen'],['settings','تنظیمات','settings','accountOpen']
+    ['reports','گزارشات','reports','reportsOpen'],['settings','تنظیمات','settings','settingsOpen']
   ];
   for(const [route,label,icon,target] of routes){
     const b=shellButton(label,icon,()=>$(target).click());
@@ -187,12 +190,13 @@ function initShell(){
   $('bOut').append(el('span',{text:'خروج'}));
   menu.append($('bOut'));more.append(summary,menu);
   actions.append($('supportDashboard'),$('notificationsOpen'),chatHeader,more);
-  const account=$('accountOpen');account.append($('who'));
+  $('accountOpen').append($('who'));
+  const account=el('div',{class:'vt-account'},[$('accountOpen'),themeToggle]);
   // The account sits under the menu on desktop and in the header on phones.
   const placeAccount=()=>desktopProject.matches?side.append(account):header.append(account);
   desktopProject.addEventListener('change',placeAccount);
   header.append(headerProjectPath,search,mobileBrand,actions);placeAccount();
-  app.prepend(side,header);
+  app.prepend(side,header);app.append(accountMenu);
   const dashboard=$('dashboard');
   const oldNav=dashboard.querySelector('.dashboard-grid');
   oldNav.hidden=true;app.append(oldNav);
@@ -201,6 +205,77 @@ function initShell(){
   activateShell('dashboard');
 }
 function openChat(){reset('پیام‌ها');}
+// Everything except the light theme uses the dark colours, including the device default.
+const themeToggle=el('button',{type:'button',class:'vt-theme-toggle',onclick:()=>void toggleTheme()});
+let settingsTheme=null,themeSaving=false;
+function applyPreferences(){
+  TusTaskPreferences.apply(document);
+  const light=TusTaskPreferences.read().theme==='light',label=light?'تغییر به پوسته تاریک':'تغییر به پوسته روشن';
+  themeToggle.replaceChildren(shellIcon(light?'moon':'sun'));
+  themeToggle.title=label;themeToggle.setAttribute('aria-label',label);
+}
+async function toggleTheme(){
+  if(themeSaving)return;
+  const session=token,before=TusTaskPreferences.read().theme,theme=before==='light'?'dark':'light';
+  // An open settings page tracks the revision it was loaded with, so it has to do the saving.
+  const page=settingsTheme?.active()?settingsTheme:null;
+  themeSaving=true;
+  TusTaskPreferences.saveLocal({theme});applyPreferences();
+  try{
+    if(page)await page.save({theme});
+    else try{await saveSharedPreferences({theme});}
+    catch{
+      // Another device may have saved newer settings. Fetch them and try once more.
+      if(token!==session)return;
+      await loadSharedPreferences();
+      if(token!==session)return;
+      await saveSharedPreferences({theme});
+    }
+  }catch{
+    if(token!==session)return;
+    TusTaskPreferences.saveLocal({theme:before});applyPreferences();
+    alert('تغییر پوسته ذخیره نشد. دوباره تلاش کنید.');
+  }finally{themeSaving=false;if(page?.active())page.refresh();}
+}
+const accountRole=el('p',{class:'vt-account-role'});
+const accountMenu=el('div',{class:'vt-account-menu',id:'accountMenu',role:'dialog','aria-label':'حساب کاربری',tabindex:'-1'},[
+  accountRole,shellButton('خروج از حساب','signOut',()=>{closeAccountMenu();$('bOut').click();})
+]);
+accountMenu.hidden=true;
+function closeAccountMenu(refocus){
+  if(accountMenu.hidden)return;
+  accountMenu.hidden=true;$('accountOpen').setAttribute('aria-expanded','false');
+  if(refocus)$('accountOpen').focus();
+}
+function openAccountMenu(){
+  accountMenu.hidden=false;$('accountOpen').setAttribute('aria-expanded','true');
+  // The sidebar scrolls, so the menu is placed on the page instead of inside it.
+  const at=$('accountOpen').getBoundingClientRect(),width=document.documentElement.clientWidth,style=accountMenu.style;
+  const below=at.top<innerHeight/2,right=at.left+at.width/2>width/2;
+  style.top=below?at.bottom+8+'px':'auto';style.bottom=below?'auto':innerHeight-at.top+8+'px';
+  style.right=right?Math.max(8,width-at.right)+'px':'auto';style.left=right?'auto':Math.max(8,at.left)+'px';
+  accountMenu.focus({preventScroll:true});
+  void showAccountRole();
+}
+async function showAccountRole(){
+  if(!token||previewMode){accountRole.textContent='نقش: پیش‌نمایش';return;}
+  const session=token;
+  if(accountRole.dataset.ready!=='true')accountRole.textContent='در حال دریافت نقش…';
+  try{
+    const {workspace_role:role,team_roles:teams}=await call('team_my_roles');
+    if(token!==session)return;
+    const names=role==='User'&&teams.length?teams:[role];
+    accountRole.textContent='نقش: '+names.map(teamRoleName).join('، ');accountRole.dataset.ready='true';
+  }catch{if(token===session&&accountRole.dataset.ready!=='true')accountRole.textContent='نقش دریافت نشد';}
+}
+document.addEventListener('pointerdown',event=>{
+  if(!accountMenu.contains(event.target)&&!$('accountOpen').contains(event.target))closeAccountMenu();
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!accountMenu.hidden)closeAccountMenu(true);});
+accountMenu.addEventListener('focusout',event=>{
+  if(event.relatedTarget&&!accountMenu.contains(event.relatedTarget)&&event.relatedTarget!==$('accountOpen'))closeAccountMenu();
+});
+window.addEventListener('resize',()=>closeAccountMenu());
 function routeForTitle(title){
   return ({'پیام‌ها':'chat','مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
     'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
@@ -2426,14 +2501,14 @@ async function loadSharedPreferences(){
       else if(initial.status===409){const current=await api('preferences_get');if(!active())return;if(!current.ok)throw preferenceError(current);prefs.accept(current.j.preferences,current.j.revision);}
       else throw preferenceError(initial);
     }else prefs.accept(got.j.preferences,got.j.revision);
-    prefs.apply(document);render();
+    applyPreferences();render();
   })();
   preferenceLoad=pending;try{await pending;}finally{if(preferenceLoad===pending)preferenceLoad=null;}
 }
 async function saveSharedPreferences(patch){
   const session=token,account=email;
   const active=()=>token===session&&email===account&&!previewMode;
-  if(previewMode){TusTaskPreferences.saveLocal(patch);TusTaskPreferences.apply(document);return;}
+  if(previewMode){TusTaskPreferences.saveLocal(patch);applyPreferences();return;}
   if(!session)throw Error('ابتدا وارد حساب شوید.');
   if(preferenceWrite)throw Error('لطفاً تا پایان ذخیره قبلی صبر کنید.');
   const job=(async()=>{
@@ -2444,14 +2519,15 @@ async function saveSharedPreferences(patch){
     const result=await api('preferences_save',{revision:TusTaskPreferences.revision(),preferences:TusTaskPreferences.payload(patch)});
     if(!active())throw Error('نشست تغییر کرده است.');
     if(!result.ok)throw preferenceError(result);
-    TusTaskPreferences.accept(result.j.preferences,result.j.revision);TusTaskPreferences.apply(document);render();
+    TusTaskPreferences.accept(result.j.preferences,result.j.revision);applyPreferences();render();
   })();
   preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
 }
 function sessionChanged() {
   chatUi?.session();
+  closeAccountMenu();accountRole.dataset.ready='false';
   preferenceLoad=null;preferenceWrite=null;
-  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);TusTaskPreferences.apply(document);
+  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);applyPreferences();
   void loadProfileAvatar();
   ++dashboardRequest;
   $('dashboard').replaceChildren();
@@ -2482,7 +2558,7 @@ function restorePreferenceRoute(){
   }
   if(saved?.route==='workflow'){void projectHome({kind:'workflow',projectId:saved.projectId,tab:0});return;}
   const targets = new Map([
-    ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','accountOpen'],
+    ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','settingsOpen'],
     ['assigned','assignedOpen'], ['calendar','taskCalendar'],
     ['search','taskSearch'], ['notifications','notificationsOpen']
   ]);
@@ -2502,7 +2578,8 @@ personal.onclick = () => {
   render();
 };
 $('dashboardBack').onclick = showDashboard;
-$('accountOpen').onclick = async () => {
+$('accountOpen').onclick = () => accountMenu.hidden ? openAccountMenu() : closeAccountMenu(true);
+$('settingsOpen').onclick = async () => {
   const current=reset('تنظیمات'), session=token, account=email;
   const active=()=>current===view && token===session && email===account && !$('app').hidden;
   let preferenceWarning='';
@@ -2514,6 +2591,7 @@ $('accountOpen').onclick = async () => {
     if(!previewMode&&pagePreferenceRevision!==TusTaskPreferences.revision())throw Error('تنظیمات تغییر کرده‌اند؛ صفحه تنظیمات را دوباره باز کنید.');
     await saveSharedPreferences(patch);pagePreferenceRevision=TusTaskPreferences.revision();
   };
+  settingsTheme={active,save:pageSave,refresh(){}};
   const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
   const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
   const settingsPage=window.TusTaskSettings.mount({
@@ -2529,7 +2607,7 @@ $('accountOpen').onclick = async () => {
     chooseAvatar:async file=>{const data=await window.TusTaskProfileAvatar.encode(file);if(!active())throw Error('نشست کاربری تغییر کرد.');await setProfileAvatar(data);},removeAvatar:()=>setProfileAvatar(null),
     watchAvatar:fn=>{window.ViraSettingsPortraitRefresh=()=>{if(active())fn();};},emailAccount:node=>window.ViraEmailAccount?.(node),
     getTheme:()=>TusTaskPreferences.read().theme,
-    setTheme:value=>pageSave({theme:value}),
+    setTheme:value=>pageSave({theme:value}),watchTheme:fn=>{settingsTheme.refresh=fn;},
     resetPassword:()=>$('bForgot').click(),logout:()=>$('bOut').click(),confirm:message=>window.confirm(message),
     notifications:()=>({description:!('Notification' in window)?'اعلان در این مرورگر پشتیبانی نمی‌شود.':Notification.permission==='denied'?'مجوز اعلان مسدود است؛ از تنظیمات مرورگر تغییر دهید.':Notification.permission==='granted'?(backgroundRemindersActive()?'اعلان پس‌زمینه فعال است.':'مجوز اعلان صادر شده؛ ارسال پس‌زمینه هنوز تأیید نشده است.'):'مجوز اعلان هنوز صادر نشده است.'}),
     enableAlerts:async()=>{if(await enableNotifications())await connectBackgroundReminders();},

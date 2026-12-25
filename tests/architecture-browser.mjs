@@ -215,7 +215,7 @@ try {
       input.value='وظیفه آزمایشی';input.dispatchEvent(new Event('input',{bubbles:true}));
       document.querySelector('#sheet .sheet-header .primary').click()})()`);
     await until(() => evaluate("document.querySelector('#personalWorkspace .board').textContent.includes('وظیفه آزمایشی')"), 'created task');
-    await evaluate("document.querySelector('#accountOpen').click()");
+    await evaluate("document.querySelector('#settingsOpen').click()");
     await until(() => evaluate("!!document.querySelector('#projectWorkspace .workspace-section')"), 'settings');
     await delay(250);
     const settings=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth})");

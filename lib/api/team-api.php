@@ -124,6 +124,10 @@ function teamReleaseAssignees($db,$held,$actor) {
 function teamDispatch($db,$in,$act,$u) {
  if(strpos($act,'v2_team_')!==0)return false;
  $id=(int)($in['team_id']??0);
+ if($act==='v2_team_my_roles')out(['workspace_role'=>teamWorkspaceRole($db,$u),
+  'team_roles'=>v2query($db,"SELECT m.role_name FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0
+   WHERE m.user_id=? AND m.active=1 GROUP BY m.role_name
+   ORDER BY CASE m.role_name WHEN 'Team Manager' THEN 0 WHEN 'Supervisor' THEN 1 WHEN 'Viewer' THEN 3 ELSE 2 END,m.role_name",[$u])->fetchAll(PDO::FETCH_COLUMN)]);
  if($act==='v2_team_directory'){
   $q=$in['query']??'';
   if(!is_string($q)||strlen($q)>64||!preg_match('/^[a-zA-Z0-9_]*$/D',$q))out(['error'=>'username'],400);
