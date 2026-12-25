@@ -543,6 +543,11 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
     <button class="ghost workspace-icon" id="supportAdmin" aria-label="پنل پشتیبانی" title="پنل پشتیبانی" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v12H9l-6 4Z"/><path d="M7 9h10m-10 4h7"/></svg></button>
     <button class="ghost workspace-icon" id="bOut" aria-label="خروج" title="خروج"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m-2-8h12m-4-4 4 4-4 4"/></svg></button>
   </div>
+  <div id="saveNotice" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.5 20h19ZM12 10v4m0 3v.01"/></svg>
+    <p role="alert"><strong id="saveNoticeTitle"></strong> <span id="saveNoticeText"></span></p>
+    <button type="button" id="saveRetry">تلاش دوباره</button>
+  </div>
   <section class="dashboard" id="dashboard" aria-labelledby="dashboardTitle">
     <header class="dashboard-head">
       <h1 id="dashboardTitle"><img class="brand-logo tustask-wordmark" src="icons/tustask-wordmark.svg" alt="TusTask" width="1364" height="320"></h1>
@@ -591,6 +596,14 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
 <div class="ov" id="sheet" hidden></div>
 <style>
 .sync-retry{margin:6px;padding:8px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+#saveNotice{position:sticky;top:calc(82px + env(safe-area-inset-top,0px));z-index:11;display:flex;align-items:center;gap:12px;margin-block:12px;padding:10px 14px;border:1px solid var(--vt-important-text);border-radius:var(--vt-radius);background:var(--vt-important-surface);color:var(--vt-text)}
+#saveNotice svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--vt-important-text);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#saveNotice p{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.7}
+#saveNotice strong{color:var(--vt-important-text)}
+#saveNotice button{flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--vt-important-text);background:transparent;color:var(--vt-text)}
+#saveNotice button[aria-disabled=true]{opacity:.6;cursor:default}
+@media(max-width:900px){#saveNotice{top:calc(70px + env(safe-area-inset-top,0px))}}
+@media(max-width:480px){#saveNotice{gap:8px;padding:8px 10px}#saveNotice svg{display:none}#saveNotice p{font-size:13px;line-height:1.6}#saveNotice button{padding:8px 10px}}
 .sync-dialog{direction:rtl;width:min(680px,calc(100% - 24px));max-height:85dvh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px}
 .sync-dialog::backdrop{background:#0008}.sync-dialog h2,.sync-dialog h3{margin:0 0 8px}
 .sync-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 18px}
@@ -617,7 +630,7 @@ var STAT=[{k:'todo',l:'لیست کارها'},{k:'doing',l:'در حال انجا�
 var NEXT={todo:'doing',doing:'done',done:'todo'};
 var reminderTimers={};var reminderPermissionAsked=false;var pushQueue=Promise.resolve();var reminderPushSession=null;
 function lget(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lset(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function lset(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 function ldel(k){try{localStorage.removeItem(k)}catch(e){}}
 function norm(a){
   if(!Array.isArray(a))a=[];
@@ -644,6 +657,7 @@ function packedTasks(){
 var tasks=[];try{tasks=norm(JSON.parse(lget(K))||[])}catch(e){tasks=[]}
 var token=lget(TK),email=lget(EK),dirty=lget(DK)==='1',timer=null,previewMode=false;
 var BK='my-tasks-sync-state:',syncBase=null,editSeq=0,conflictBlocked=false,retryWhenVisible=false;
+var saveError=null,saveRetryTimer=null,saveRetries=0,storedLocally=true;
 function syncKey(){return BK+encodeURIComponent(email||'')}
 function restoreSync(){try{
   var storedState=JSON.parse(lget(syncKey()));
@@ -689,7 +703,7 @@ function save(flush){
 function persistSync(){
   var local=packedTasks();
   // Keep the baseline and its matching local document together across reloads.
-  ldel(K);
+  ldel(K);storedLocally=true;
   try{
     localStorage.setItem(syncKey(),JSON.stringify({owner:email,base:syncBase,local:local,dirty:dirty}));
     ldel(DK);
@@ -699,7 +713,7 @@ function persistSync(){
       localStorage.setItem(syncKey(),JSON.stringify({owner:email,base:null,local:local,dirty:dirty}));
       ldel(DK);return;
     }catch(ignore){}
-    ldel(syncKey());lset(K,JSON.stringify(local));
+    ldel(syncKey());storedLocally=lset(K,JSON.stringify(local));
     if(dirty)lset(DK,'1');else ldel(DK);
   }
 }
@@ -714,6 +728,35 @@ function rememberBase(rev,data){
 }
 function setSyncBlocked(blocked){
   conflictBlocked=blocked;$('syncRetry').hidden=!blocked;
+}
+var SAVE_ERR={
+  network:'اتصال به سرور برقرار نشد؛ خودکار دوباره تلاش می‌شود.',
+  server:'سرور تغییرات را ثبت نکرد؛ خودکار دوباره تلاش می‌شود.',
+  too_big:'فضای فهرست وظایف پر شده است؛ وظایف انجام‌شده را حذف یا توضیحات طولانی را کوتاه کن.',
+  rejected:'سرور تغییرات را نپذیرفت؛ دوباره تلاش کن یا به پشتیبانی پیام بده.'
+};
+function clearSaveError(){
+  clearTimeout(saveRetryTimer);saveRetryTimer=null;
+  if(!saveError)return;
+  saveError=null;saveRetries=0;$('saveNotice').hidden=true;
+}
+function saveFailed(status){
+  var failure=ViraPersonalSync.saveFailure(status);
+  var title='وظایف شخصی ذخیره نشد.',text=SAVE_ERR[failure.kind]+' '+(storedLocally?'تغییرات روی این دستگاه محفوظ است.':'حافظهٔ این دستگاه هم پر است؛ تا ذخیره‌شدن تغییرات این صفحه را نبند.');
+  saveError=failure.kind;
+  // Unchanged text stays untouched so screen readers do not repeat it after every retry.
+  if($('saveNoticeTitle').textContent!==title)$('saveNoticeTitle').textContent=title;
+  if($('saveNoticeText').textContent!==text)$('saveNoticeText').textContent=text;
+  $('saveNotice').hidden=false;
+  clearTimeout(saveRetryTimer);saveRetryTimer=null;
+  if(failure.temporary)scheduleSaveRetry();
+}
+function scheduleSaveRetry(){
+  saveRetryTimer=setTimeout(function(){
+    // A conflict found while the editor is open would rebuild it and drop typed text. Closing it syncs at once.
+    if(adding||openId){scheduleSaveRetry();return}
+    saveRetries++;push();
+  },ViraPersonalSync.retryDelay(saveRetries));
 }
 function reviewSync(differences,whole){
   var dialog=$('syncDialog'),list=$('syncDifferences');
@@ -751,6 +794,7 @@ document.querySelectorAll('[data-sync-choice]').forEach(function(button){
 });
 $('syncRetry').addEventListener('click',function(){setSyncBlocked(false);push()});
 async function reconcile(rev,data,session){
+  clearSaveError();
   var remote=normalizedSnapshot(data),local=packedTasks(),merged;
   if(ViraPersonalSync.equal(local,remote)){
     rememberBase(rev,remote);dirty=false;persistSync();return false;
@@ -781,7 +825,7 @@ function push(){
         var initial=await api('load');
         if(token!==session||previewMode)return;
         if(initial.status===401){logout(true);return}
-        if(!initial.ok||!Number.isInteger(initial.j.rev))return;
+        if(!initial.ok||!Number.isInteger(initial.j.rev)){saveFailed(initial.status);return}
         if(!await reconcile(initial.j.rev,initial.j.data,session))return;
       }
       var snap=JSON.stringify(packedTasks()),rev=syncBase.rev;
@@ -791,12 +835,16 @@ function push(){
       if(r.status===409&&r.j.error==='conflict'&&Number.isInteger(r.j.rev)){
         if(await reconcile(r.j.rev,r.j.data,session))setTimeout(push,0);
       }else if(r.ok&&Number.isInteger(r.j.rev)){
+        clearSaveError();
         rememberBase(r.j.rev,JSON.parse(snap));
         if(JSON.stringify(packedTasks())===snap)dirty=false;
         else setTimeout(push,0);
         persistSync();
-      }
-    }catch(e){/* Unsaved changes remain queued locally. */}
+      }else saveFailed(r.status);
+    }catch(e){
+      // Unsaved changes remain queued locally.
+      if(token===session&&!previewMode&&dirty)saveFailed(0);
+    }
   };
   pushQueue=pushQueue.then(operation,operation);
   return pushQueue;
@@ -1477,7 +1525,7 @@ function logout(forced){
   if(keepDraft)persistSync();else ldel(syncKey());
   if(token&&!forced)api('logout').catch(function(){});
  token=null;email=null;tasks=[];dirty=false;openId=null;adding=false;filter='';focus='all';
-  ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);retryWhenVisible=false;editSeq++;
+  ldel(TK);ldel(EK);ldel(DK);ldel(K);syncBase=null;setSyncBlocked(false);clearSaveError();retryWhenVisible=false;editSeq++;
   if($('syncDialog').open)$('syncDialog').close('later');
   $('sheet').replaceChildren();$('sheet').hidden=true;mountedEditor=null;document.body.style.overflow='';
   showPassword(false);resetAuth();show(false);
@@ -1499,6 +1547,13 @@ $('pwToggle').addEventListener('click',function(){showPassword($('pw').type==='p
 $('em').addEventListener('input',resetAuth);
 $('pw').addEventListener('input',resetAuth);
 $('bOut').addEventListener('click',function(){logout(false)});
+$('saveRetry').addEventListener('click',function(){
+  var button=this;
+  if(button.getAttribute('aria-disabled')==='true')return;
+  // aria-disabled keeps keyboard focus on the button while the request runs.
+  button.setAttribute('aria-disabled','true');button.textContent='در حال تلاش…';
+  push().finally(function(){button.removeAttribute('aria-disabled');button.textContent='تلاش دوباره'});
+});
 $('fab').addEventListener('click',function(){adding=true;openId=null;resetNewTask();if(filter)newC=filter;renderSheet()});
 function closeActiveSheet(){
   var schedule=$('sheet').querySelector('.tf-schedule');

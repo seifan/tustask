@@ -137,7 +137,7 @@
 }
 @media print{
  html:has(.reports-page) body #app{padding:0!important;background:white!important;color:#111!important}
- html:has(.reports-page) body :is(.vt-sidebar,.vt-header,#workspaceHeader,.focus-mini,.rp-toolbar,.rp-more,.rp-detail-dialog){display:none!important}
+ html:has(.reports-page) body :is(.vt-sidebar,.vt-header,#workspaceHeader,#saveNotice,.focus-mini,.rp-toolbar,.rp-more,.rp-detail-dialog){display:none!important}
  #projectWorkspace .reports-page{--vt-text:#172b35;--vt-muted:#4b606c;--vt-surface:#fff;--vt-elev:#edf2f4;--vt-border:#d4dde2;--vt-accent:#087e70;--vt-primary-ink:#fff;color:#172b35;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  #projectWorkspace .rp-card,#projectWorkspace .rp-stat{break-inside:avoid}
  #projectWorkspace .rp-grid{grid-template-columns:1fr 1fr}

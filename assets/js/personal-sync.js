@@ -36,5 +36,13 @@
     });
     return {data: data, conflicts: differences.length, differences: differences};
   }
-  return {merge: merge, equal: function(a, b) { return stable(a) === stable(b); }};
+  // status 0 means that no response arrived. A 2xx passed here had no usable body.
+  function saveFailure(status) {
+    if (status === 0) return {kind: 'network', temporary: true};
+    if (status === 413) return {kind: 'too_big', temporary: false};
+    if (status >= 500 || status < 400 || [408, 409, 425, 429].includes(status)) return {kind: 'server', temporary: true};
+    return {kind: 'rejected', temporary: false};
+  }
+  function retryDelay(attempt) { return Math.min(5000 * Math.pow(2, attempt), 300000); }
+  return {merge: merge, saveFailure: saveFailure, retryDelay: retryDelay, equal: function(a, b) { return stable(a) === stable(b); }};
 });

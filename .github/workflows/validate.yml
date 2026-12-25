@@ -30,7 +30,7 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Preview-mode mobile and desktop regression tests
-        run: node --test tests/mobile-task-editor.test.cjs tests/chat-browser.cjs
+        run: node --test tests/mobile-task-editor.test.cjs tests/chat-browser.cjs tests/save-failure-browser.cjs
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15

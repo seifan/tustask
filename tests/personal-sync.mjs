@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import test from 'node:test';
-const {merge, equal} = createRequire(import.meta.url)('../assets/js/personal-sync.js');
+const {merge, equal, saveFailure, retryDelay} = createRequire(import.meta.url)('../assets/js/personal-sync.js');
 const task = (id, title) => ({id, title});
 const meta = categories => ({_viratasksMeta: true, categories});
 
@@ -30,4 +30,12 @@ test('identical edits, metadata conflicts and invalid IDs are safe', () => {
   assert.equal(merge([meta(['a'])], [meta(['b'])], [meta(['c'])]).conflicts, 1);
   assert.equal(merge([], [task('a','A'), task('a','B')], []).conflicts, 1);
   assert.ok(equal({a:1,b:2}, {b:2,a:1}));
+});
+
+test('failed saves are classified and temporary ones back off up to five minutes', () => {
+  assert.deepEqual(saveFailure(0), {kind: 'network', temporary: true});
+  assert.deepEqual(saveFailure(413), {kind: 'too_big', temporary: false});
+  assert.deepEqual(saveFailure(400), {kind: 'rejected', temporary: false});
+  for (const status of [200, 409, 429, 500, 503]) assert.deepEqual(saveFailure(status), {kind: 'server', temporary: true});
+  assert.deepEqual([0, 1, 2, 10, 5000].map(retryDelay), [5000, 10000, 20000, 300000, 300000]);
 });
