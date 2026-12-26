@@ -1,4 +1,4 @@
-// Theme switch and account menu against a simulated API. No real API or user account is used.
+// Modern template's theme switch and account menu against a simulated API.
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -46,7 +46,7 @@ async function session(t,viewport){
   page.on('dialog',dialog=>{dialogs.push(dialog.message());void dialog.accept()});
   t.after(()=>assert.deepEqual(errors,[]));
   await page.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort());
-  await page.addInitScript(()=>{if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.setItem('my-tasks-token','test');localStorage.setItem('my-tasks-email','demotus')}});
+  await page.addInitScript(()=>{if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.setItem('tustask-app-template','modern');localStorage.setItem('my-tasks-token','test');localStorage.setItem('my-tasks-email','demotus')}});
   await page.goto(url);
   await page.waitForFunction(()=>TusTaskPreferences.revision()!==null);
   return {page,state,dialogs,toggle:page.locator('.vt-theme-toggle'),account:page.locator('#accountOpen'),menu:page.locator('#accountMenu')};
