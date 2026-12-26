@@ -41,7 +41,7 @@ async function call(action, data) {
   return result.j;
 }
 let view = 0;
-let dashboardRequest=0, dashboardTimer=0;
+let dashboardRequest=0, dashboardTimer=0, dashboardSignature='';
 const shellIcons={
   chat:'<path d="M4 4h16v12H9l-5 4z"/><path d="M8 9h8m-8 3h5"/>',
   back:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
@@ -51,7 +51,7 @@ const shellIcons={
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   edit:'<path d="m4 20 1-5L16 4l4 4L9 19z"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
-  pin:'<path d="M9 3h6l-1 7 4 4H6l4-4zM12 14v7"/>',
+  pin:'<path d="M9 3h6l-1 6 4 4H6l4-4zm3 10v8"/>',
   bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4"/>',
   bellOff:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4M4 4l16 16"/>',
   clip:'<path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/>',
@@ -66,17 +66,13 @@ const shellIcons={
   expand:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
   send:'<path d="m3 12 18-9-5 18-4-7-9-2zm9 2 9-11"/>',
-  home:'<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
-  tasks:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
-  assigned:'<path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"/>',
-  projects:'<path d="M3 6a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  team:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
-  reports:'<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
-  signOut:'<path d="M10 4H4v16h6m-2-8h12m-4-4 4 4-4 4"/>',
-  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
-  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
-  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/>',
+  tasks:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m7 12 3 3 7-7"/>',
+  projects:'<path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3z"/>',
+  team:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+  reports:'<path d="M4 20v-7h4v7m3 0V4h4v16m3 0v-11h4v11"/>',
+  settings:'<circle cx="12" cy="12" r="4"/><path d="m9 3 1 3h4l1-3 3 2-1 3 2 3 3 1-1 4-3 1-2 2-1 3h-5l-1-3-3-2-3-1-1-4 3-1 2-3-1-3z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   activity:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',
@@ -112,7 +108,7 @@ window.addEventListener('resize',()=>{
 });
 const workspaceStateKey = 'viratask-workspace';
 function rememberWorkspace(route, projectId, tab) {
-  if (!token || previewMode || !email || $('app').hidden) return;
+  if ((!token && !previewMode) || !email || $('app').hidden) return;
   try {
     sessionStorage.setItem(workspaceStateKey, JSON.stringify({account: email, route, projectId, tab}));
   } catch { /* Navigation still works when storage is disabled. */ }
@@ -120,7 +116,7 @@ function rememberWorkspace(route, projectId, tab) {
 function savedWorkspace() {
   try {
     const state = JSON.parse(sessionStorage.getItem(workspaceStateKey));
-    if (token && !previewMode && state?.account === email) return state;
+    if ((token || previewMode) && state?.account === email) return state;
   } catch { /* Start on the default page if saved navigation is unavailable. */ }
   return null;
 }
@@ -144,13 +140,13 @@ function initShell(){
   const routes=[
     ['dashboard','داشبورد','home','dashboardBack'],['tasks','وظایف من','tasks','personalOpen'],
     ['projects','پروژه‌ها','projects','projectsOpen'],['teams','مدیریت تیم','team','teamOpen'],
-    ['reports','گزارشات','reports','reportsOpen'],['settings','تنظیمات','settings','settingsOpen']
+    ['reports','گزارشات','reports','reportsOpen'],['settings','تنظیمات','settings','accountOpen']
   ];
   for(const [route,label,icon,target] of routes){
     const b=shellButton(label,icon,()=>$(target).click());
     b.dataset.vtRoute=route;shellNav.append(b);
   }
-  const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','assigned','assignedOpen']];
+  const extraRoutes=[['تقویم','calendar','taskCalendar'],['ارجاع‌های من','tasks','assignedOpen']];
   for(const [label,icon,target] of extraRoutes){const b=shellButton(label,icon,()=>$(target).click());b.dataset.vtRoute=target==='taskCalendar'?'calendar':'assigned';extras.append(b);}
   // The sidebar entry serves desktop. Phones open the same page from the header.
   const chatNav=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-nav'),chatHeader=shellButton('پیام‌ها','chat',()=>openChat(),'tt-chat-header');
@@ -190,13 +186,9 @@ function initShell(){
   $('bOut').append(el('span',{text:'خروج'}));
   menu.append($('bOut'));more.append(summary,menu);
   actions.append($('supportDashboard'),$('notificationsOpen'),chatHeader,more);
-  $('accountOpen').append($('who'));
-  const account=el('div',{class:'vt-account'},[$('accountOpen'),themeToggle]);
-  // The account sits under the menu on desktop and in the header on phones.
-  const placeAccount=()=>desktopProject.matches?side.append(account):header.append(account);
-  desktopProject.addEventListener('change',placeAccount);
-  header.append(headerProjectPath,search,mobileBrand,actions);placeAccount();
-  app.prepend(side,header);app.append(accountMenu);
+  const account=$('accountOpen');account.append($('who'));
+  header.append(headerProjectPath,search,mobileBrand,actions,account);
+  app.prepend(side,header);
   const dashboard=$('dashboard');
   const oldNav=dashboard.querySelector('.dashboard-grid');
   oldNav.hidden=true;app.append(oldNav);
@@ -205,77 +197,6 @@ function initShell(){
   activateShell('dashboard');
 }
 function openChat(){reset('پیام‌ها');}
-// Everything except the light theme uses the dark colours, including the device default.
-const themeToggle=el('button',{type:'button',class:'vt-theme-toggle',onclick:()=>void toggleTheme()});
-let settingsTheme=null,themeSaving=false;
-function applyPreferences(){
-  TusTaskPreferences.apply(document);
-  const light=TusTaskPreferences.read().theme==='light',label=light?'تغییر به پوسته تاریک':'تغییر به پوسته روشن';
-  themeToggle.replaceChildren(shellIcon(light?'moon':'sun'));
-  themeToggle.title=label;themeToggle.setAttribute('aria-label',label);
-}
-async function toggleTheme(){
-  if(themeSaving)return;
-  const session=token,before=TusTaskPreferences.read().theme,theme=before==='light'?'dark':'light';
-  // An open settings page tracks the revision it was loaded with, so it has to do the saving.
-  const page=settingsTheme?.active()?settingsTheme:null;
-  themeSaving=true;
-  TusTaskPreferences.saveLocal({theme});applyPreferences();
-  try{
-    if(page)await page.save({theme});
-    else try{await saveSharedPreferences({theme});}
-    catch{
-      // Another device may have saved newer settings. Fetch them and try once more.
-      if(token!==session)return;
-      await loadSharedPreferences();
-      if(token!==session)return;
-      await saveSharedPreferences({theme});
-    }
-  }catch{
-    if(token!==session)return;
-    TusTaskPreferences.saveLocal({theme:before});applyPreferences();
-    alert('تغییر پوسته ذخیره نشد. دوباره تلاش کنید.');
-  }finally{themeSaving=false;if(page?.active())page.refresh();}
-}
-const accountRole=el('p',{class:'vt-account-role'});
-const accountMenu=el('div',{class:'vt-account-menu',id:'accountMenu',role:'dialog','aria-label':'حساب کاربری',tabindex:'-1'},[
-  accountRole,shellButton('خروج از حساب','signOut',()=>{closeAccountMenu();$('bOut').click();})
-]);
-accountMenu.hidden=true;
-function closeAccountMenu(refocus){
-  if(accountMenu.hidden)return;
-  accountMenu.hidden=true;$('accountOpen').setAttribute('aria-expanded','false');
-  if(refocus)$('accountOpen').focus();
-}
-function openAccountMenu(){
-  accountMenu.hidden=false;$('accountOpen').setAttribute('aria-expanded','true');
-  // The sidebar scrolls, so the menu is placed on the page instead of inside it.
-  const at=$('accountOpen').getBoundingClientRect(),width=document.documentElement.clientWidth,style=accountMenu.style;
-  const below=at.top<innerHeight/2,right=at.left+at.width/2>width/2;
-  style.top=below?at.bottom+8+'px':'auto';style.bottom=below?'auto':innerHeight-at.top+8+'px';
-  style.right=right?Math.max(8,width-at.right)+'px':'auto';style.left=right?'auto':Math.max(8,at.left)+'px';
-  accountMenu.focus({preventScroll:true});
-  void showAccountRole();
-}
-async function showAccountRole(){
-  if(!token||previewMode){accountRole.textContent='نقش: پیش‌نمایش';return;}
-  const session=token;
-  if(accountRole.dataset.ready!=='true')accountRole.textContent='در حال دریافت نقش…';
-  try{
-    const {workspace_role:role,team_roles:teams}=await call('team_my_roles');
-    if(token!==session)return;
-    const names=role==='User'&&teams.length?teams:[role];
-    accountRole.textContent='نقش: '+names.map(teamRoleName).join('، ');accountRole.dataset.ready='true';
-  }catch{if(token===session&&accountRole.dataset.ready!=='true')accountRole.textContent='نقش دریافت نشد';}
-}
-document.addEventListener('pointerdown',event=>{
-  if(!accountMenu.contains(event.target)&&!$('accountOpen').contains(event.target))closeAccountMenu();
-});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!accountMenu.hidden)closeAccountMenu(true);});
-accountMenu.addEventListener('focusout',event=>{
-  if(event.relatedTarget&&!accountMenu.contains(event.relatedTarget)&&event.relatedTarget!==$('accountOpen'))closeAccountMenu();
-});
-window.addEventListener('resize',()=>closeAccountMenu());
 function routeForTitle(title){
   return ({'پیام‌ها':'chat','مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
     'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
@@ -287,8 +208,9 @@ function scheduleDashboard(){
   dashboardTimer=setTimeout(()=>void drawDashboard(),100);
 }
 window.ViraDashboardRefresh=scheduleDashboard;
-function dashboardPanel(title,cls){
-  return el('section',{class:'rd-box '+cls},[el('h2',{text:title})]);
+function dashboardPanel(title,icon,cls){
+  const p=el('section',{class:'vt-panel '+cls});
+  p.append(el('h2',{},[shellIcon(icon),document.createTextNode(title)]));return p;
 }
 function dashboardLink(label,action){
   return el('button',{type:'button',class:'vt-link',text:label,onclick:action});
@@ -323,44 +245,12 @@ async function dashboardProjects(projects,request){
   await Promise.all(Array.from({length:Math.min(4,projects.length)},worker));
   return result.filter(Boolean);
 }
-// Roadmaps come from the project structure. The last answer is kept, so a redraw does not flash.
-const roadmapCache=new Map();let roadmapSession=null;
-const cachedRoadmap=project=>roadmapSession===token?roadmapCache.get(String(project.id)):undefined;
-async function loadRoadmaps(projects,current){
-  const session=token;let next=0;
-  if(roadmapSession!==session){roadmapCache.clear();roadmapSession=session;}
-  async function worker(){
-    while(next<projects.length&&current()&&token===session){
-      const project=projects[next++];
-      try{
-        const result=await api('project_structure_get',{project_id:project.id});
-        if(token!==session)return;
-        roadmapCache.set(String(project.id),result.ok?window.TusTaskRoadmap.model({...result.j,project:{...result.j.project,id:project.id,title:project.title}}):null);
-      }catch{if(token===session&&!roadmapCache.has(String(project.id)))roadmapCache.set(String(project.id),null);}
-    }
-  }
-  await Promise.all(Array.from({length:Math.min(4,projects.length)},worker));
-}
-function openRoadmapProject(project,taskId){
-  void showProject(project,0,null,taskId??null).catch(error=>alert(error.message));
-}
-function roadmapChart(projects,detail){
-  const blank=project=>({id:project.id,title:project.title,progress:0,start:'',end:'',lanes:[],members:[]});
-  return window.TusTaskRoadmap.chart(projects.map(project=>cachedRoadmap(project)||blank(project)),{
-    detail,today:localISO(new Date()),hue:item=>window.TusTaskRoadmap.projectHue(item.id),avatar:teamAvatar,
-    open:(item,taskId)=>openRoadmapProject(projects.find(project=>String(project.id)===String(item.id)),taskId),
-    loading:item=>{const state=cachedRoadmap(item);return state===undefined?'در حال دریافت مرحله‌ها…':state===null?'مرحله‌های این پروژه دریافت نشد.':'';}
-  });
-}
-const statusText={done:'تکمیل شده',doing:'در حال انجام',todo:'در انتظار'};
-const statusMark=status=>el('span',{class:'rd-status','data-status':status,text:statusText[status]||statusText.todo});
-function hueChip(text,hue){const chip=el('span',{class:'rd-chip',text});chip.style.setProperty('--h',hue);return chip;}
 async function drawDashboard(){
-  const target=$('dashboard'),request=++dashboardRequest,road=window.TusTaskRoadmap;
+  const target=$('dashboard'),request=++dashboardRequest;
   const now=new Date(),today=localISO(now),personal=tasks.map(t=>({...t,personal:true}));
-  const newTask=shellButton('ایجاد وظیفه','plus',()=>{$('personalOpen').click();$('fab').click()},'rd-primary');
-  const title=el('div',{class:'rd-heading'},[
-    el('h1',{id:'dashboardTitle',text:now.toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long'})+' '+road.dayMonth(today)}),newTask
+  const title=el('div',{class:'vt-dash-heading'},[
+    el('div',{},[el('h1',{id:'dashboardTitle',text:'داشبورد'}),el('p',{text:'نمای کلی از فعالیت‌ها، پروژه‌ها و تیم‌های شما'})]),
+    el('div',{class:'vt-date'},[shellIcon('calendar'),document.createTextNode(now.toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'long',day:'numeric'}))])
   ]);
   if(!target.children.length)target.append(title,el('p',{class:'vt-muted',text:'در حال دریافت اطلاعات…'}));
   let projects=[],assigned=[],notifications=[],remoteOK=!token||previewMode,projectDetails=[];
@@ -378,18 +268,33 @@ async function drawDashboard(){
   const taskDetails=new Map(projectDetails.flatMap(p=>p.items||[]).map(t=>[String(t.id),t]));
   assigned=assigned.map(t=>({...t,completed_at:taskDetails.get(String(t.id))?.completed_at}));
   const all=personal.concat(assigned);
-  const deadline=t=>String(taskDeadline(t)||'');
-  const dueToday=all.filter(t=>deadline(t).slice(0,10)===today);
-  const late=all.filter(t=>t.status!=='done'&&deadline(t)&&deadline(t).slice(0,10)<today).length;
+  const deadline=t=>taskDeadline(t);
+  const dueToday=all.filter(t=>String(deadline(t)||'').slice(0,10)===today);
+  const soonEnd=localISO(new Date(now.getFullYear(),now.getMonth(),now.getDate()+7));
+  const soon=all.filter(t=>t.status!=='done'&&t.due_at&&t.due_at.slice(0,10)>=today&&t.due_at.slice(0,10)<=soonEnd);
   const unknown=projectDetails.some(p=>p.unknown);
   const active=projectDetails.filter(p=>!p.unknown&&!p.archived);
-
-  const side=dashboardPanel('امروز','rd-today');
-  const clock=t=>/[T ]\d\d:\d\d/.test(deadline(t))&&t.personal?deadline(t).slice(11,16):'';
-  const order=dueToday.slice().sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')||(clock(a)||'99').localeCompare(clock(b)||'99'));
-  const list=el('ul',{class:'rd-tasks'});
-  for(const t of order.slice(0,6)){
-    const check=el('input',{type:'checkbox',class:'rd-check','data-status':t.status,'aria-label':'تکمیل '+t.title});check.checked=t.status==='done';
+  const teamCount=projects.filter(p=>p.kind==='team'&&!Number(p.team_archived)).length;
+  const stats=el('div',{class:'vt-stats'});
+  for(const [label,value,icon,tone,action] of [
+    ['وظایف امروز',remoteOK?dueToday.length:null,'tasks','teal',()=>$('personalOpen').click()],
+    ['پروژه‌های فعال',remoteOK&&!unknown?active.length:null,'projects','green',()=>$('projectsOpen').click()],
+    ['تیم‌های فعال',remoteOK?teamCount:null,'team','blue',()=>$('teamOpen').click()],
+    ['مهلت نزدیک',remoteOK?soon.length:null,'calendar','purple',()=>$('taskCalendar').click()]
+  ]){
+    const b=el('button',{type:'button',class:'vt-stat','data-tone':tone,onclick:action},[
+      el('div',{},[el('strong',{text:value===null?'—':fa(value)}),el('span',{text:label})]),
+      el('span',{class:'vt-stat-icon'},[shellIcon(icon)])
+    ]);
+    stats.append(b);
+  }
+  const grid=el('div',{class:'vt-dash-grid'});
+  const todayPanel=dashboardPanel('وظایف امروز','tasks','vt-today');
+  todayPanel.querySelector('h2').append(el('span',{class:'vt-muted',text:'('+fa(dueToday.length)+' مورد)'}));
+  const todayList=dueToday.slice().sort((a,b)=>Number(a.status==='done')-Number(b.status==='done')).slice(0,5);
+  if(!todayList.length)dashboardEmpty(todayPanel,remoteOK?'برای امروز وظیفه‌ای ثبت نشده است.':'دریافت همه اطلاعات ممکن نشد.');
+  for(const [index,t] of todayList.entries()){
+    const check=el('input',{type:'checkbox','aria-label':'تکمیل '+t.title});check.checked=t.status==='done';
     check.onchange=async()=>{
       check.disabled=true;
       try{
@@ -402,95 +307,93 @@ async function drawDashboard(){
     const open=()=>{
       if(t.personal){showPersonal();openId=t.id;render();return}
       const p=projects.find(x=>x.id==t.project_id);
-      if(p)openRoadmapProject(p,t.id);
+      if(p)void showProject(p).catch(error=>alert(error.message));
     };
-    const meta=el('div',{class:'rd-meta'});
-    if(clock(t))meta.append(el('time',{text:fa(clock(t))}));
-    if(t.personal){if(t.cat)meta.append(hueChip(t.cat,categoryHue(t.cat)));}
-    else meta.append(hueChip(t.project_title||'پروژه',road.projectHue(t.project_id)));
-    if((t.personal?Number(t.pri)>=2:t.priority==='urgent')&&t.status!=='done')meta.append(el('span',{class:'rd-flag',text:t.personal?TusTaskSchedule.priority(t.pri).label:'بالا'}));
-    list.append(el('li',{'data-done':String(t.status==='done')},[check,el('div',{},[el('button',{type:'button',text:t.title,onclick:open}),meta])]));
+    const priority=t.priority||['normal','important','high','urgent'][TusTaskSchedule.priority(t.pri).id];
+    const row=el('div',{class:index<3?'vt-row':'vt-row vt-today-desktop-only'},[check,
+      el('div',{class:'vt-row-title'},[el('button',{type:'button',text:t.title,onclick:open})]),
+      el('span',{class:'vt-pill',text:t.personal?(t.cat||'شخصی'):(t.project_title||'پروژه')}),
+      el('span',{class:'vt-pill','data-priority':priority,text:t.personal?TusTaskSchedule.priority(t.pri).label:({urgent:'بالا',important:'متوسط',normal:'عادی'})[priority]||'عادی'})
+    ]);
+    todayPanel.append(row);
   }
-  if(order.length)side.append(list);
-  else dashboardEmpty(side,remoteOK?'برای امروز وظیفه‌ای ثبت نشده است.':'دریافت همه اطلاعات ممکن نشد.');
-  if(order.length>6)side.append(dashboardLink(fa(order.length-6)+' وظیفه دیگر برای امروز',()=>$('personalOpen').click()));
-  if(late)side.append(el('button',{type:'button',class:'rd-late',text:fa(late)+' وظیفه عقب‌افتاده',onclick:()=>$('personalOpen').click()}));
-  const focusPanel=window.ViraFocus?.dashboardCard();
-  if(focusPanel)side.append(focusPanel);
+  todayPanel.append(el('div',{class:'vt-panel-actions'},[
+    shellButton('ایجاد وظیفه','plus',()=>{$('personalOpen').click();$('fab').click()},'vt-primary'),
+    dashboardLink('مشاهده همه وظایف ←',()=>$('personalOpen').click())
+  ]));
+  const progress=dashboardPanel('پیشرفت وظایف','reports','vt-progress');
   const counts=['done','doing','todo'].map(s=>all.filter(t=>t.status===s).length);
   const pct=all.length?Math.round(counts[0]/all.length*100):0;
-  const tally=el('div',{class:'rd-tally'},[el('div',{text:!remoteOK?'پیشرفت کلی در دسترس نیست':all.length?fa(pct)+'٪ از '+fa(all.length)+' وظیفه تمام شده':'هنوز وظیفه‌ای ندارید'})]);
-  if(remoteOK&&all.length){
-    const stack=el('div',{class:'rd-stack','aria-hidden':'true'});
-    counts.forEach((n,i)=>{if(!n)return;const part=el('i',{'data-status':['done','doing','todo'][i]});part.style.flex=n;stack.append(part);});
-    tally.append(stack,el('div',{class:'rd-meta',text:fa(counts[0])+' تمام، '+fa(counts[1])+' در جریان، '+fa(counts[2])+' در انتظار'}));
-  }
-  side.append(tally);
-  const start=dayOffset(now,-((now.getDay()+1)%7));
-  const completed=all.map(t=>stampDate(t.completedAt||t.completed_at)).filter(Boolean);
-  const days=Array.from({length:7},(_,i)=>{
-    const day=dayOffset(start,i),key=localISO(day);
-    return {day,key,count:completed.filter(d=>localISO(d)===key).length};
+  const ring=el('div',{class:'vt-ring',role:'img','aria-label':'پیشرفت '+fa(pct)+' درصد'},[
+    el('div',{class:'vt-ring-inner'},[el('strong',{text:remoteOK?fa(pct)+'٪':'—'}),el('span',{class:'vt-muted',text:'پیشرفت کلی'})])
+  ]);
+  ring.style.setProperty('--pct',pct+'%');
+  ring.style.setProperty('--end',(all.length?Math.round((counts[0]+counts[1])/all.length*100):0)+'%');
+  const legend=el('div',{class:'vt-legend'});
+  ['تکمیل شده','در حال انجام','در انتظار'].forEach((label,i)=>{
+    const dot=el('span',{class:'vt-dot'});dot.style.setProperty('--dot',['var(--vt-success)','var(--vt-info)','var(--vt-warning)'][i]);
+    legend.append(el('div',{},[dot,document.createTextNode(label),el('b',{text:remoteOK?fa(counts[i]):'—'})]));
   });
-  const finished=days.reduce((n,d)=>n+d.count,0),most=Math.max(...days.map(d=>d.count),1);
-  const squares=el('div',{class:'rd-week',role:'list','aria-label':'وظایف تکمیل‌شده در روزهای این هفته'});
-  for(const d of days){
-    const mark=el('i');mark.style.setProperty('--k',d.count?40+Math.round(d.count/most*60)+'%':'0%');
-    const name=d.day.toLocaleDateString('fa-IR',{weekday:'long'})+'، '+fa(d.count)+' وظیفه';
-    squares.append(el('span',{role:'listitem','aria-label':name,title:name,...(d.key===today?{'data-today':'true'}:{})},[mark,document.createTextNode(d.day.toLocaleDateString('fa-IR',{weekday:'narrow'}))]));
-  }
-  side.append(el('div',{class:'rd-weekly'},[
-    el('h2',{text:'عملکرد هفتگی'}),el('div',{class:'rd-meta',text:finished?fa(finished)+' وظیفه در این هفته تمام شد':'هنوز تکمیلی در این هفته ثبت نشده است.'}),
-    squares,dashboardLink('مشاهده گزارش',()=>$('reportsOpen').click())
-  ]));
-
-  const main=el('div',{class:'rd-main'}),plan=el('section',{class:'rd-plan','aria-label':'نقشه راه پروژه‌ها'}),next=dashboardPanel('مهلت‌های پیش رو','rd-next');
-  const shown=active.slice(0,4);
-  const paint=()=>{
-    if(!shown.length)plan.replaceChildren(el('div',{class:'rd-box rd-blank'},[
-      el('h2',{text:'نقشه راه پروژه‌ها'}),
-      el('p',{class:'vt-empty',text:unknown||!remoteOK?'اطلاعات پروژه‌ها در دسترس نیست.':'با ساخت اولین پروژه، فازها و زمان‌بندی آن اینجا دیده می‌شود.'}),
-      dashboardLink('رفتن به پروژه‌ها',()=>$('projectsOpen').click())
+  progress.append(el('div',{class:'vt-progress-body'},[ring,legend]));
+  const projectPanel=dashboardPanel('پروژه‌های فعال','projects','vt-projects');
+  if(!active.length)dashboardEmpty(projectPanel,unknown||!remoteOK?'اطلاعات پروژه‌ها در دسترس نیست.':'پروژه فعالی وجود ندارد.');
+  for(const p of active.slice(0,4)){
+    const done=p.items.filter(t=>t.status==='done').length,percent=p.items.length?Math.round(done/p.items.length*100):0;
+    const bar=el('span',{class:'vt-bar'},[el('i')]);bar.style.setProperty('--pct',percent+'%');
+    projectPanel.append(el('div',{class:'vt-row'},[
+      el('div',{class:'vt-row-title'},[el('button',{type:'button',text:p.title,onclick:()=>void showProject(p).catch(error=>alert(error.message))})]),
+      bar,el('span',{class:'vt-muted',text:fa(percent)+'٪'})
     ]));
-    else plan.replaceChildren(roadmapChart(shown,false),...(active.length>shown.length?[dashboardLink('مشاهده هر '+fa(active.length)+' پروژه',()=>$('projectsOpen').click())]:[]));
-    const upcoming=active.flatMap(p=>(cachedRoadmap(p)?.lanes||[]).flatMap(lane=>lane.tasks.filter(t=>t.status!=='done').map(t=>({...t,project:p}))))
-      .sort((a,b)=>a.end.localeCompare(b.end)).slice(0,5);
-    next.replaceChildren(next.firstElementChild);
-    for(const t of upcoming){
-      const mark=el('i',{class:'rd-square','aria-hidden':'true'});mark.style.setProperty('--h',road.projectHue(t.project.id));
-      next.append(el('div',{class:'rd-row'},[
-        el('button',{type:'button',title:t.project.title,onclick:()=>openRoadmapProject(t.project,t.id)},[mark,el('span',{text:t.title})]),
-        statusMark(t.status),el('span',{class:'rm-faces'},t.owners.slice(0,3).map(teamAvatar)),
-        el('span',{class:'rd-date'+(t.end<today?' is-late':''),text:road.dayMonth(t.end)})
-      ]));
-    }
-    next.hidden=!shown.length;
-    if(!upcoming.length)dashboardEmpty(next,active.some(p=>cachedRoadmap(p)===undefined)?'در حال دریافت مهلت‌ها…':'مهلت بازی در پروژه‌ها نیست.');
-  };
-  paint();
-  const activity=dashboardPanel('فعالیت‌های اخیر','rd-activity');
+  }
+  projectPanel.append(dashboardLink('مشاهده همه پروژه‌ها ←',()=>$('projectsOpen').click()));
+  const activity=dashboardPanel('فعالیت‌های اخیر','activity','vt-activity');
   const labels={project_invite:'دعوت به پروژه',task_assigned:'ارجاع وظیفه',task_ready:'آماده شدن وظیفه',tasks_unassigned:'حذف از فهرست مسئولان',chat_mention:'نام شما در یک گفت‌وگو',...approvalNotifications};
   const events=notifications.map(n=>{
     let payload={};try{payload=JSON.parse(n.payload)||{}}catch{}
     const task=assigned.find(t=>String(t.id)===String(payload.task_id));
     return {label:task&&n.kind==='task_assigned'?'ارجاع «'+task.title+'»':labels[n.kind]||'اعلان پروژه',date:stampDate(n.created_at)};
   });
-  for(const t of all)if(t.completedAt||t.completed_at)events.push({label:'تکمیل «'+t.title+'»',date:stampDate(t.completedAt||t.completed_at)});
+  for(const t of personal)if(t.completedAt)events.push({label:'تکمیل '+t.title,date:stampDate(t.completedAt)});
+  for(const t of assigned)if(t.completed_at)events.push({label:'تکمیل '+t.title,date:stampDate(t.completed_at)});
   events.sort((a,b)=>(+b.date||0)-(+a.date||0));
   if(!events.length)dashboardEmpty(activity,'فعالیت ثبت‌شده‌ای برای نمایش نیست.');
-  for(const event of events.slice(0,5))activity.append(el('div',{class:'rd-row'},[
-    el('span',{text:event.label}),el('span',{class:'rd-date',text:event.date?road.dayMonth(localISO(event.date)):''})
+  for(const event of events.slice(0,4))activity.append(el('div',{class:'vt-row'},[
+    el('span',{class:'vt-row-title',text:event.label}),el('span',{class:'vt-muted',text:event.date?event.date.toLocaleDateString('fa-IR-u-ca-persian',{month:'short',day:'numeric'}):''})
   ]));
-  activity.append(dashboardLink('مشاهده اعلان‌ها',()=>$('notificationsOpen').click()));
-  main.append(plan,el('div',{class:'rd-pair'},[next,activity]));
-  const focusedKey=target.contains(document.activeElement)?document.activeElement?.dataset.focusReturn:null;
-  target.replaceChildren(title,...(!remoteOK?[el('p',{class:'vt-error',role:'status',text:'برخی اطلاعات دریافت نشد. دوباره تلاش کنید.'}),dashboardLink('تلاش دوباره',scheduleDashboard)]:[]),el('div',{class:'rd-dash'},[side,main]));
-  if(focusedKey)Array.from(target.querySelectorAll('[data-focus-return]')).find(el=>el.dataset.focusReturn===focusedKey)?.focus({preventScroll:true});
-  if(active.length){
-    const current=()=>request===dashboardRequest&&!target.hidden&&main.isConnected;
-    await loadRoadmaps(active,current);
-    if(current())paint();
+  activity.append(dashboardLink('مشاهده اعلان‌ها ←',()=>$('notificationsOpen').click()));
+  const week=dashboardPanel('عملکرد هفتگی','reports','vt-week');
+  const start=dayOffset(now,-((now.getDay()+1)%7));
+  const completed=all.map(t=>stampDate(t.completedAt||t.completed_at)).filter(Boolean);
+  const days=Array.from({length:7},(_,i)=>{
+    const day=dayOffset(start,i),key=localISO(day);
+    return {day,count:completed.filter(d=>localISO(d)===key).length};
+  });
+  const max=Math.max(...days.map(d=>d.count));
+  if(!max)dashboardEmpty(week,'هنوز تکمیلی در این هفته ثبت نشده است.');
+  else{
+    const chart=el('div',{class:'vt-week-chart',role:'list','aria-label':'تعداد وظایف تکمیل‌شده در روزهای هفته'});
+    for(const d of days){
+      const bar=el('i');bar.style.setProperty('--pct',Math.max(2,d.count/max*90)+'%');
+      chart.append(el('div',{class:'vt-week-day',role:'listitem','aria-label':d.day.toLocaleDateString('fa-IR',{weekday:'long'})+'، '+fa(d.count)},[
+        bar,el('span',{text:d.day.toLocaleDateString('fa-IR',{weekday:'short'})})
+      ]));
+    }
+    week.append(chart);
   }
+  week.append(dashboardLink('مشاهده گزارش ←',()=>$('reportsOpen').click()));
+  const focusPanel=window.ViraFocus?.dashboardCard();
+  grid.append(todayPanel,progress,...(focusPanel?[focusPanel]:[]),projectPanel,activity,week);
+  const focusedKey=target.contains(document.activeElement)?document.activeElement?.dataset.focusReturn:null;
+  const children=[title,stats,...(!remoteOK?[el('p',{class:'vt-error',role:'status',text:'برخی اطلاعات دریافت نشد. دوباره تلاش کنید.'}),dashboardLink('تلاش دوباره',scheduleDashboard)]:[]),grid];
+  // Preserve the displayed dashboard on unchanged background refreshes.
+  const signature=window.TusTaskGlassMotion?.enabled ?
+    JSON.stringify([personal,assigned,projects,projectDetails,notifications,children.map(n=>n.outerHTML)]) : '';
+  if(!signature || signature!==dashboardSignature){
+    target.replaceChildren(...children);
+    dashboardSignature=signature;
+  }
+  document.dispatchEvent(new Event('tustask:dashboard-ready'));
+  if(focusedKey)Array.from(target.querySelectorAll('[data-focus-return]')).find(el=>el.dataset.focusReturn===focusedKey)?.focus({preventScroll:true});
 }
 function workspace(open) {
   $('dashboard').hidden = open;
@@ -509,9 +412,12 @@ function showDashboard() {
   $('fab').hidden = true;
   activateShell('dashboard');
   rememberWorkspace('dashboard');
+  document.dispatchEvent(new Event('tustask:dashboard-open'));
   scheduleDashboard();
 }
-function reset(title, pendingProject) {
+function reset(title, pendingProject, glassTeamKey) {
+  const retainTeam=window.TusTaskGlassMotion?.enabled && glassTeamKey &&
+    panel.dataset.glassTeamKey===glassTeamKey && panel.querySelector(':scope > .team-tabs');
   headerProjectPath.replaceChildren();
   workspace(true);
   restoreAssignments();
@@ -523,7 +429,14 @@ function reset(title, pendingProject) {
   delete panel.dataset.teamView;
   panel.classList.remove('project-timeline-active');
   syncProjectTabs=null;
-  panel.replaceChildren(node('h2', title));
+  if(retainTeam){
+    const tabs=panel.querySelector(':scope > .team-tabs'),head=tabs.previousElementSibling;
+    for(const child of [...panel.children])if(child!==tabs&&child!==head)child.remove();
+  }else{
+    panel.replaceChildren(node('h2', title));
+  }
+  if(window.TusTaskGlassMotion?.enabled && glassTeamKey)panel.dataset.glassTeamKey=glassTeamKey;
+  else delete panel.dataset.glassTeamKey;
   const route=routeForTitle(title);if(route)activateShell(route);
   rememberWorkspace(currentShellRoute, pendingProject?.projectId, pendingProject?.tab);
   return ++view;
@@ -662,7 +575,6 @@ async function taskCalendar() {
   calendar=window.TusTaskCalendar.mount({
     panel,titleNode:panel.firstElementChild,icon:shellIcon,active,personal:personalItems,statusNames,
     personalStatus:t=>window.TusTaskPreferences?.item('personal',t.customStatus,t.status)?.name,
-    hue:t=>t.personal?categoryHue(t.cat):window.TusTaskRoadmap.projectHue(t.project?.id),
     create:day=>{
       if(!active()||!window.TusTaskCalendar.parseDate(day))return;
       // The selected day becomes the due date of the new task.
@@ -684,7 +596,7 @@ async function taskCalendar() {
 async function overview() {
   const current=reset('گزارش‌ها'), session=token, account=email;
   window.TusTaskReports.mount({
-    panel, icon:shellIcon, call, api, personal:()=>tasks.slice(),hue:name=>categoryHue(name),preferences:()=>TusTaskPreferences.read(),
+    panel, icon:shellIcon, call, api, personal:()=>tasks.slice(),preferences:()=>TusTaskPreferences.read(),
     active:()=>current===view && token===session && email===account && !$('app').hidden,
     signedIn:()=>Boolean(token&&!previewMode),
     avatar:applyDemoUserPortrait,
@@ -898,6 +810,21 @@ async function teamEditor(team=null) {
     }
   });
 }
+function mountTeamShell(head,tabs) {
+  const old=panel.querySelector(':scope > .team-tabs');
+  if(window.TusTaskGlassMotion?.enabled && old && old.previousElementSibling?.matches('header')){
+    [...old.children].forEach((button,i)=>button.setAttribute('aria-current',tabs.children[i]?.getAttribute('aria-current')||'false'));
+    const existing=old.previousElementSibling;
+    const action=head.querySelector('button:not([aria-label="بازگشت به تیم‌ها"])');
+    if(existing.classList.contains('team-heading')){
+      const current=existing.querySelector(':scope > button');
+      if(current)current.hidden=!action;
+      else if(action)existing.append(action);
+    }
+    return;
+  }
+  panel.replaceChildren(head,tabs);
+}
 function teamMainHeader(section) {
   const head=el('header',{class:'team-heading'},[
     el('div',{},[node('h2','مدیریت تیم'),node('p','مدیریت تیم‌ها، اعضا و نقش‌ها')]),
@@ -908,7 +835,7 @@ function teamMainHeader(section) {
     const tab=projectButton(label,()=>teamManagement(key));
     tab.setAttribute('aria-current',key===section?'page':'false');tabs.append(tab);
   }
-  panel.replaceChildren(head,tabs);
+  mountTeamShell(head,tabs);
   if(teamNotice){panel.append(el('p',{class:'team-notice',role:'status',text:teamNotice}));teamNotice='';}
 }
 function teamCard(team) {
@@ -933,7 +860,7 @@ function teamCard(team) {
   return el('article',{class:'team-card'},[open,details]);
 }
 async function teamManagement(section='teams') {
-  const current=reset('مدیریت تیم');panel.dataset.teamView='main';
+  const current=reset('مدیریت تیم',undefined,'team:main');panel.dataset.teamView='main';
   teamMainHeader(section);
   const {projects}=await call('projects');
   if(current!==view)return;
@@ -1022,7 +949,7 @@ function teamProjectRow(p) {
   ]);
 }
 async function teamPage(team,section='overview') {
-  const current=reset('مدیریت تیم');panel.dataset.teamView='detail';
+  const current=reset('مدیریت تیم',undefined,'team:'+team.id);panel.dataset.teamView='detail';
   const data=await teamRequest('team_detail',{team_id:team.id});
   if(current!==view)return;
   const t=data.team,id=t.team_id,go=s=>teamPage({id},s),mask=Number(data.permissions);
@@ -1035,7 +962,7 @@ async function teamPage(team,section='overview') {
   for(const [key,label] of [['overview','نمای کلی'],['members','اعضا'],['projects','پروژه‌ها'],['roles','نقش‌ها'],['activity','فعالیت‌ها'],['settings','تنظیمات']]) {
     const tab=projectButton(label,()=>go(key));tab.setAttribute('aria-current',key===section?'page':'false');tabs.append(tab);
   }
-  panel.replaceChildren(header,tabs);
+  mountTeamShell(header,tabs);
   if(teamNotice){panel.append(el('p',{class:'team-notice',role:'status',text:teamNotice}));teamNotice='';}
   const owner=data.members.find(m=>String(m.user_id)===String(t.manager_id));
   const grantableRoles=data.roles.filter(r=>r.role_name!=='Team Manager'&&!(Number(r.permissions)&~mask)).map(r=>r.role_name);
@@ -1550,31 +1477,6 @@ function newProject(current, teams) {
   });
   void loadTeams();
 }
-// One project at a time as a full roadmap; the button on each card chooses which one.
-let roadmapPick=null;
-function projectRoadmap(list,projects,cards,current) {
-  if(!projects.length||!window.TusTaskRoadmap)return;
-  const picks=projects.map((item,index)=>{
-    const pick=el('button',{type:'button',class:'rd-pick',title:'نمایش نقشه راه «'+item.title+'» در همین صفحه',onclick:()=>{roadmapPick=item.id;paint();}},[document.createTextNode('نقشه راه')]);
-    const wrap=el('div',{class:'rd-project-card'});cards[index].before(wrap);wrap.append(cards[index],pick);
-    return pick;
-  });
-  const facts=el('dl',{class:'rd-facts'}),plan=el('div',{class:'rd-plan'});
-  const paint=()=>{
-    const project=projects.find(item=>String(item.id)===String(roadmapPick))||projects[0],model=cachedRoadmap(project),road=window.TusTaskRoadmap;
-    picks.forEach((pick,index)=>pick.setAttribute('aria-pressed',String(projects[index]===project)));
-    facts.style.setProperty('--h',road.projectHue(project.id));facts.hidden=!model;
-    if(model){
-      const now=model.lanes.find(lane=>lane.current)||model.lanes.find(lane=>lane.progress<100);
-      facts.replaceChildren(...[['پیشرفت',fa(model.progress)+'٪'],['فاز جاری',now?now.title:model.lanes.length?'تمام شده':'—'],['تحویل',model.end?road.dayMonth(model.end):'—'],['اعضا',fa(model.members.length)]]
-        .map(([label,value])=>el('div',{},[el('dt',{text:label}),el('dd',{text:value})])));
-    }
-    plan.replaceChildren(roadmapChart([project],true));
-  };
-  list.after(el('section',{class:'rd-project','aria-label':'نقشه راه پروژه'},[facts,plan]));
-  paint();
-  void loadRoadmaps(projects,current).then(()=>{if(current())paint();});
-}
 async function projectHome(restore) {
   const current = reset(workspaceNames.project, restore);
   panel.dataset.projectView = 'list';
@@ -1605,7 +1507,6 @@ async function projectHome(restore) {
       const priority=project.priority||'normal';
       const date=project.due_at?projectDateLabel(project.due_at):'';
       card.dataset.priority=priority;
-      if(typeof projectRoadmap==='function')card.style.setProperty('--h',window.TusTaskRoadmap.projectHue(project.id));
       card.title='اولویت '+projectPriorities[priority];
       card.setAttribute('aria-label',[project.title,date,card.title].filter(Boolean).join('، '));
       const details=el('span',{class:'workspace-card-details'},[node('strong',project.title)]);
@@ -1615,7 +1516,6 @@ async function projectHome(restore) {
       return card;
     });
     list.replaceChildren(...(cards.length ? cards : [node('p','هنوز پروژه‌ای ندارید.')]));
-    if(typeof projectRoadmap==='function')projectRoadmap(list,visible,cards,()=>current===view);
     // Preserve legacy process workspaces without a separate main-navigation page.
     const processes=projects.filter(project=>project.kind==='workflow');
     const flowList=el('div',{class:'workspace-list'});
@@ -1730,7 +1630,6 @@ function projectStageTable(table,members,name,addStage) {
 let membersNotice=null;
 async function showProject(project, initialTab=0, treeState=null, focusTaskId=null) {
   const current = reset(project.title);
-  panel.style.setProperty('--rd-h',window.TusTaskRoadmap.projectHue(project.id));
   const isProject = project.kind === 'project';
   const mergedStructure=isProject&&projectFormAvailable();
   if (isProject) {
@@ -2535,14 +2434,14 @@ async function loadSharedPreferences(){
       else if(initial.status===409){const current=await api('preferences_get');if(!active())return;if(!current.ok)throw preferenceError(current);prefs.accept(current.j.preferences,current.j.revision);}
       else throw preferenceError(initial);
     }else prefs.accept(got.j.preferences,got.j.revision);
-    applyPreferences();render();
+    prefs.apply(document);render();
   })();
   preferenceLoad=pending;try{await pending;}finally{if(preferenceLoad===pending)preferenceLoad=null;}
 }
 async function saveSharedPreferences(patch){
   const session=token,account=email;
   const active=()=>token===session&&email===account&&!previewMode;
-  if(previewMode){TusTaskPreferences.saveLocal(patch);applyPreferences();return;}
+  if(previewMode){TusTaskPreferences.saveLocal(patch);TusTaskPreferences.apply(document);return;}
   if(!session)throw Error('ابتدا وارد حساب شوید.');
   if(preferenceWrite)throw Error('لطفاً تا پایان ذخیره قبلی صبر کنید.');
   const job=(async()=>{
@@ -2553,17 +2452,17 @@ async function saveSharedPreferences(patch){
     const result=await api('preferences_save',{revision:TusTaskPreferences.revision(),preferences:TusTaskPreferences.payload(patch)});
     if(!active())throw Error('نشست تغییر کرده است.');
     if(!result.ok)throw preferenceError(result);
-    TusTaskPreferences.accept(result.j.preferences,result.j.revision);applyPreferences();render();
+    TusTaskPreferences.accept(result.j.preferences,result.j.revision);TusTaskPreferences.apply(document);render();
   })();
   preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
 }
 function sessionChanged() {
   chatUi?.session();
-  closeAccountMenu();accountRole.dataset.ready='false';
   preferenceLoad=null;preferenceWrite=null;
-  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(token&&!previewMode?email:'',prefStorage);applyPreferences();
+  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(previewMode?'local-preview':token?email:'',prefStorage);TusTaskPreferences.apply(document);
   void loadProfileAvatar();
   ++dashboardRequest;
+  dashboardSignature='';
   $('dashboard').replaceChildren();
   updateNotificationBadge([]);
   if ($('app').hidden) {
@@ -2592,7 +2491,7 @@ function restorePreferenceRoute(){
   }
   if(saved?.route==='workflow'){void projectHome({kind:'workflow',projectId:saved.projectId,tab:0});return;}
   const targets = new Map([
-    ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','settingsOpen'],
+    ['tasks','personalOpen'], ['teams','teamOpen'], ['reports','reportsOpen'], ['settings','accountOpen'],
     ['assigned','assignedOpen'], ['calendar','taskCalendar'],
     ['search','taskSearch'], ['notifications','notificationsOpen']
   ]);
@@ -2612,8 +2511,7 @@ personal.onclick = () => {
   render();
 };
 $('dashboardBack').onclick = showDashboard;
-$('accountOpen').onclick = () => accountMenu.hidden ? openAccountMenu() : closeAccountMenu(true);
-$('settingsOpen').onclick = async () => {
+$('accountOpen').onclick = async () => {
   const current=reset('تنظیمات'), session=token, account=email;
   const active=()=>current===view && token===session && email===account && !$('app').hidden;
   let preferenceWarning='';
@@ -2625,11 +2523,10 @@ $('settingsOpen').onclick = async () => {
     if(!previewMode&&pagePreferenceRevision!==TusTaskPreferences.revision())throw Error('تنظیمات تغییر کرده‌اند؛ صفحه تنظیمات را دوباره باز کنید.');
     await saveSharedPreferences(patch);pagePreferenceRevision=TusTaskPreferences.revision();
   };
-  settingsTheme={active,save:pageSave,refresh(){}};
   const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
   const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
   const settingsPage=window.TusTaskSettings.mount({
-    template:window.TusTaskTemplate,
+    glassColor:window.TusTaskGlassColor,
     panel,icon:shellIcon,active,account:account||'پیش‌نمایش',signedIn:Boolean(token&&!previewMode),
     preferences:()=>TusTaskPreferences.read(),
     savePreferences:pageSave,
@@ -2642,7 +2539,7 @@ $('settingsOpen').onclick = async () => {
     chooseAvatar:async file=>{const data=await window.TusTaskProfileAvatar.encode(file);if(!active())throw Error('نشست کاربری تغییر کرد.');await setProfileAvatar(data);},removeAvatar:()=>setProfileAvatar(null),
     watchAvatar:fn=>{window.ViraSettingsPortraitRefresh=()=>{if(active())fn();};},emailAccount:node=>window.ViraEmailAccount?.(node),
     getTheme:()=>TusTaskPreferences.read().theme,
-    setTheme:value=>pageSave({theme:value}),watchTheme:fn=>{settingsTheme.refresh=fn;},
+    setTheme:value=>pageSave({theme:value}),
     resetPassword:()=>$('bForgot').click(),logout:()=>$('bOut').click(),confirm:message=>window.confirm(message),
     notifications:()=>({description:!('Notification' in window)?'اعلان در این مرورگر پشتیبانی نمی‌شود.':Notification.permission==='denied'?'مجوز اعلان مسدود است؛ از تنظیمات مرورگر تغییر دهید.':Notification.permission==='granted'?(backgroundRemindersActive()?'اعلان پس‌زمینه فعال است.':'مجوز اعلان صادر شده؛ ارسال پس‌زمینه هنوز تأیید نشده است.'):'مجوز اعلان هنوز صادر نشده است.'}),
     enableAlerts:async()=>{if(await enableNotifications())await connectBackgroundReminders();},

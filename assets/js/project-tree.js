@@ -382,8 +382,8 @@
         }
         actions.push(['افزودن مورد چک‌لیست',()=>editCheck(task)]);
       }
-      if(config.openComments)actions.push(['کامنت‌ها',()=>config.openComments(task)]);
       if(config.openApproval)actions.push(['بررسی وظیفه',()=>config.openApproval(task)]);
+      if(config.openComments)actions.push(['کامنت‌ها',()=>config.openComments(task)]);
       if(config.canManageDependencies)actions.push(['پیش‌نیازها',()=>editDependencies(task)]);
       const focus=task.status!=='done'&&config.focusButton?.(task);
       if(focus)row.append(focus);
@@ -396,8 +396,7 @@
       if(task.approval_status)row.style.borderInlineStart='4px solid '+task.approval_status.color;
       const columns=[['مسئولان',ownerText('task',id)||'—','owner'],['وضعیت',task.approval_status?.name||(blocked?'در انتظار پیش‌نیاز':statusLabel||'—'),'state'],
         ['اولویت',priority,'priority'],['موعد انجام',end?(config.formatDate?config.formatDate(end):end):'—','date']];
-      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';const picked=window.TusTaskPreferences?.statusColor(status||'todo',task.custom_status_color)||task.custom_status_color;
-      if(!blocked&&/^#[0-9a-f]{6}$/i.test(picked||''))row.dataset.workflowColor=task.custom_status_color;
+      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';if(!blocked&&/^#[0-9a-f]{6}$/i.test(task.custom_status_color||''))row.dataset.workflowColor=task.custom_status_color;
       return branch(k,task.title,row,children,columns);
     }
     function phaseRow(phase) {

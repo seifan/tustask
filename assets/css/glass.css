@@ -1,9 +1,9 @@
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Light.woff") format("woff");font-weight:300;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Regular.woff") format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Medium.woff") format("woff");font-weight:500;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Bold.woff") format("woff");font-weight:700;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Light.woff") format("woff");font-weight:300;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Regular.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Medium.woff") format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Bold.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
 
 html:root[data-app-template="glass"]{
  --vt-font:PeydaGlass,Tahoma,Arial,sans-serif;--rd-display:PeydaGlass,Tahoma,Arial,sans-serif;
@@ -79,6 +79,17 @@ html[data-app-template="glass"] body :is(.vt-sidebar,.vt-header){background:var(
  }
  html[data-app-template="glass"] body .vt-header{top:16px;padding:10px 16px;margin-inline:0;margin-bottom:24px}
  html[data-app-template="glass"] body.vt-collapsed .vt-sidebar{width:72px}
+ /* Logo at the start of the top row, sidebar toggle at the end; folded, the toggle goes under the mark. */
+ html[data-app-template="glass"] body .vt-brand{justify-content:space-between;gap:8px;min-height:44px;padding-inline-start:12px}
+ html[data-app-template="glass"] body .vt-brand .vt-brand-full{width:120px;min-width:0}
+ html[data-app-template="glass"] body .vt-brand .vt-collapse{
+  flex:none;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:10px;
+ }
+ html[data-app-template="glass"] body .vt-brand .vt-collapse .vt-label{display:none}
+ html[data-app-template="glass"] body .vt-brand .vt-collapse svg{width:18px;height:18px}
+ html[data-app-template="glass"] body .vt-brand .vt-collapse[aria-pressed="true"] svg{fill:currentColor}
+ html[data-app-template="glass"] body .vt-brand .vt-collapse:focus-visible{outline:2px solid var(--vt-accent);outline-offset:-2px}
+ html[data-app-template="glass"] body.vt-collapsed .vt-brand{flex-direction:column;justify-content:center;padding:0}
 }
 html[data-app-template="glass"] body .vt-stat::after{display:none}
 html[data-app-template="glass"] body .vt-stat{background:var(--glass-surface)}
@@ -110,9 +121,9 @@ html[data-app-template="glass"] body .project-gantt-scroll{border-radius:16px;ov
 html[data-app-template="glass"] body .glass-palette{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 html[data-app-template="glass"] body .glass-palette button{border:2px solid var(--swatch);border-radius:12px}
 html[data-app-template="glass"] body .glass-palette button[aria-pressed="true"]{outline:2px solid var(--swatch);outline-offset:2px}
-html[data-app-template="glass"][data-theme="dark"] img.tustask-wordmark{content:url("../icons/tustask-wordmark-on-dark.svg")}
+html[data-app-template="glass"][data-theme="dark"] img.tustask-wordmark{content:url("../../icons/tustask-wordmark-on-dark.svg")}
 html[data-app-template="glass"][data-theme="dark"]:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) :is(.vt-brand,.vt-mobile-brand) img.tustask-wordmark{
- content:url("../icons/tustask-wordmark-project.svg");
+ content:url("../../icons/tustask-wordmark-project.svg");
 }
 @media(prefers-reduced-transparency:reduce){
  html[data-app-template="glass"]{--glass-surface:var(--glass-raised)}
@@ -192,7 +203,7 @@ html[data-app-template="glass"] #auth #bLogin{
 }
 html[data-app-template="glass"] #auth :is(.login-link,.support-link){color:var(--vt-accent)}
 html[data-app-template="glass"]:not([data-theme="dark"]) #auth img.tustask-wordmark{
- content:url("../icons/tustask-wordmark.svg");
+ content:url("../../icons/tustask-wordmark.svg");
 }
 @media(max-width:799px){
  html[data-app-template="glass"] #auth:not([hidden]){

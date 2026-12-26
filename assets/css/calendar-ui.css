@@ -33,10 +33,10 @@
 #projectWorkspace .tt-cal button.tt-cal-day-select[data-today=true]{background:var(--cal-accent);color:var(--vt-primary-ink)}
 #projectWorkspace .tt-cal-day-count{font-size:11px;color:var(--cal-muted)}
 #projectWorkspace .tt-cal-chips{display:grid;gap:4px;min-width:0}
-#projectWorkspace .tt-cal [data-tone=personal]{--event-color:var(--h,var(--cal-accent))}
-#projectWorkspace .tt-cal [data-tone=project]{--event-color:var(--h,var(--cal-muted))}
-#projectWorkspace .tt-cal [data-tone=due]{--event-color:var(--go)}
-#projectWorkspace .tt-cal [data-tone=urgent]{--event-color:var(--c1)}
+#projectWorkspace .tt-cal [data-tone=personal]{--event-color:var(--cal-accent)}
+#projectWorkspace .tt-cal [data-tone=project]{--event-color:#579ff4}
+#projectWorkspace .tt-cal [data-tone=due]{--event-color:#eab64d}
+#projectWorkspace .tt-cal [data-tone=urgent]{--event-color:#f87171}
 #projectWorkspace .tt-cal button.tt-cal-event{display:flex;align-items:center;gap:5px;text-align:start;padding:4px 5px;width:100%;min-height:28px!important;border-radius:6px;background:color-mix(in srgb,var(--event-color) 13%,var(--cal-surface));border:1px solid color-mix(in srgb,var(--event-color) 35%,var(--cal-border));color:var(--cal-text);font-size:11px;line-height:1.5}
 #projectWorkspace .tt-cal-event-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #projectWorkspace .tt-cal-event[data-done=true]{opacity:.65}

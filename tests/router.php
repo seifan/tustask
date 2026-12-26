@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
     if (!str_contains($path, '..') && (in_array($path, ['/', '/index.html', '/classic.html', '/glass.html', '/sw.js', '/manifest.json', '/demo-avatars.webp', '/demo-member-portraits.png'], true) ||
-        preg_match('~^/(?:assets|classic-assets|glass-assets|icons)/[a-zA-Z0-9_./-]+\z~D', $path)) &&
+        preg_match('~^/(?:assets|icons)/[a-zA-Z0-9_./-]+\z~D', $path)) &&
         ($path === '/' || is_file(__DIR__.'/..'.$path))) {
         return false;
     }
