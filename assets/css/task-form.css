@@ -108,4 +108,31 @@
 #personalWorkspace .meta .task-due.is-overdue { color:var(--tf-urgent-text); background:var(--tf-urgent-surface); }
 #personalWorkspace .meta .tf-icon { display:inline-grid; }
 #personalWorkspace .meta .tf-icon svg { width:13px; height:13px; }
+
+/* Task list columns: title, category, priority, status. Narrow lists keep the wrapped labels. */
+#personalWorkspace .board { container-type:inline-size; }
+#personalWorkspace .task-columns { display:none; }
+#personalWorkspace .task-extra { display:contents; }
+#personalWorkspace .meta .task-priority[data-level=low] { display:none; }
+#personalWorkspace .board .task-columns + .card { border-start-start-radius:14px; border-start-end-radius:14px; }
+@container (min-width:760px) {
+  #personalWorkspace .board :is(.task-columns,.card) {
+    display:grid; grid-template-columns:minmax(0,1fr) 170px 90px 160px; align-items:center; gap:0 14px;
+  }
+  #personalWorkspace .board .task-columns {
+    min-height:40px; padding:4px 12px; border:1px solid var(--vt-border); border-bottom:0; border-radius:14px 14px 0 0;
+    background:var(--vt-elev); color:var(--vt-muted); font-size:13px; font-weight:700;
+  }
+  #personalWorkspace .board .task-columns + .card { border-start-start-radius:0; border-start-end-radius:0; }
+  #personalWorkspace .meta { display:contents; }
+  #personalWorkspace .ctop { grid-column:1; grid-row:1; }
+  #personalWorkspace .task-extra {
+    grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px;
+    margin-inline-start:52px; padding-bottom:4px;
+  }
+  #personalWorkspace .meta :is(.tag,.task-priority,.task-custom-status) { grid-row:1 / span 2; justify-self:start; max-width:100%; }
+  #personalWorkspace .meta .tag { grid-column:2; overflow-wrap:anywhere; }
+  #personalWorkspace .meta .task-priority[data-level] { display:inline-flex; grid-column:3; white-space:nowrap; }
+  #personalWorkspace .meta .task-custom-status { grid-column:4; width:100%; }
+}
 .vt-pill[data-priority=high], #projectWorkspace .rp-pill[data-status=high] { color:var(--tf-high-text); background:var(--tf-high-surface); }

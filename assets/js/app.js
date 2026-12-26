@@ -673,16 +673,16 @@ function card(t){
   box.appendChild(top);
   var meta=el('div',{class:'meta'});
   if(t.cat)meta.appendChild(el('span',{class:'tag'},[el('i',{style:'background:hsl('+hue(t.cat)+',60%,48%)'}),document.createTextNode(t.cat)]));
-  if(t.pri){
-    var level=TusTaskSchedule.priority(t.pri);
-    meta.appendChild(el('span',{class:'task-priority','data-level':level.name},[TusTaskForm.icon(level.name),document.createTextNode(level.label)]));
-  }
+  var level=TusTaskSchedule.priority(t.pri);
+  meta.appendChild(el('span',{class:'task-priority','data-level':level.name},[TusTaskForm.icon(level.name),document.createTextNode(level.label)]));
+  var extra=el('div',{class:'task-extra'});
   if(t.due_at){
     var late=TusTaskSchedule.isOverdue(t),dueText=TusTaskForm.momentLabel(t.due_at,true);
-    meta.appendChild(el('span',{class:'task-due'+(late?' is-overdue':''),title:(late?'موعد گذشته: ':'موعد: ')+dueText},[TusTaskForm.icon('calendar'),document.createTextNode(dueText)]));
+    extra.appendChild(el('span',{class:'task-due'+(late?' is-overdue':''),title:(late?'موعد گذشته: ':'موعد: ')+dueText},[TusTaskForm.icon('calendar'),document.createTextNode(dueText)]));
   }
-  if(t.reminderAt)meta.appendChild(el('span',{class:'task-reminder',text:'یادآوری',title:'یادآوری تنظیم شده'}));
-  if(t.steps.length)meta.appendChild(el('span',{text:fa(d)+'/'+fa(t.steps.length)}));
+  if(t.reminderAt)extra.appendChild(el('span',{class:'task-reminder',text:'یادآوری',title:'یادآوری تنظیم شده'}));
+  if(t.steps.length)extra.appendChild(el('span',{text:fa(d)+'/'+fa(t.steps.length)}));
+  if(extra.childNodes.length)meta.appendChild(extra);
   if(window.TusTaskPreferences){
     var options=TusTaskPreferences.flow(),chosen=TusTaskPreferences.item('personal',t.customStatus,t.status);
     var statusSelect=el('select',{class:'task-custom-status','aria-label':'وضعیت '+t.title},options.map(function(o){return el('option',{value:o.id,text:o.name})}));
@@ -690,8 +690,12 @@ function card(t){
     statusSelect.onchange=function(){var next=options.find(o=>o.id===statusSelect.value);if(!next)return;setTaskStatus(t,next.type);t.customStatus=next.id;save(Boolean(t.reminderAt));render();};
     meta.appendChild(statusSelect);
   }
-  if(meta.childNodes.length)box.appendChild(meta);
+  box.appendChild(meta);
   return box;
+}
+// Column titles for the wide task list; hidden from screen readers because each row's controls name themselves.
+function taskColumns(){
+  return el('div',{class:'task-columns','aria-hidden':'true'},['وظیفه','دسته‌بندی','اولویت','وضعیت'].map(function(name){return el('span',{text:name})}));
 }
 function clearReminder(id){if(reminderTimers[id]){clearTimeout(reminderTimers[id]);delete reminderTimers[id]}}
 function enableNotifications(){
@@ -827,7 +831,7 @@ function render(){
     var list=tasks.filter(function(t){return inView(t,group.k)}).sort(function(a,b){return b.pri-a.pri});
     if(!list.length)return;
     shown+=list.length;
-    var col=el('div',{class:'col'});
+    var col=el('div',{class:'col'},[taskColumns()]);
     list.forEach(function(t){col.appendChild(card(t))});
     var section=el('section',{class:'task-group'});
     if(group.k==='done'){
