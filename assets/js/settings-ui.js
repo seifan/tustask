@@ -50,7 +50,7 @@
       b.append(thumbnail,e('span','ts-theme-label',label));themeChoices.append(b);themeButtons.push(b);
     }
     const updateTheme=()=>themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===ctx.getTheme())));
-    appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();
+    appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();ctx.watchTheme?.(updateTheme);
     if(ctx.glassColor){
       const palette=e('div','glass-palette');
       const input=e('input');input.type='color';input.value=ctx.glassColor.get();

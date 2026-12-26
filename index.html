@@ -549,7 +549,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
     <p role="alert"><strong id="saveNoticeTitle"></strong> <span id="saveNoticeText"></span></p>
     <button type="button" id="saveRetry">تلاش دوباره</button>
   </div>
-  <section class="dashboard" id="dashboard" aria-labelledby="dashboardTitle">
+  <section class="dashboard" id="dashboard" aria-labelledby="dashboardTitle" hidden>
     <header class="dashboard-head">
       <h1 id="dashboardTitle"><img class="brand-logo tustask-wordmark" src="icons/tustask-wordmark.svg" alt="TusTask" width="1364" height="320"></h1>
       <div class="dashboard-tools">
@@ -566,7 +566,7 @@ html body #app #dashboard.vt-dash{display:block;background:transparent;border:0;
       <button class="dashboard-tile" id="reportsOpen"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><rect x="2" y="10" width="5" height="11" rx="1"/><rect x="9.5" y="4" width="5" height="17" rx="1"/><rect x="17" y="7" width="5" height="14" rx="1"/></svg><strong>گزارش‌ها</strong></button>
     </nav>
   </section>
-  <div id="personalWorkspace">
+  <div id="personalWorkspace" hidden>
   <div class="personal-heading">
 <div><h2>وظایف من</h2><p>برنامه‌ریزی و پیگیری وظایف شخصی و ارجاعی شما</p><span class="server-light" id="st" role="status"><span>ارتباط با سرور برقرار نیست</span></span><button type="button" id="syncRetry" class="sync-retry" hidden>بررسی تعارض همگام‌سازی</button></div>
     <div class="personal-actions">

@@ -51,6 +51,8 @@ const shellIcons={
   copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   edit:'<path d="m4 20 1-5L16 4l4 4L9 19z"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
   pin:'<path d="M9 3h6l-1 6 4 4H6l4-4zm3 10v8"/>',
   bell:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4"/>',
   bellOff:'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zm4 4h4M4 4l16 16"/>',
@@ -171,8 +173,7 @@ function initShell(){
   }
   let pinned=true;try{pinned=localStorage.getItem(pinKey)!=='0'}catch{ /* Start pinned. */ }
   setPin(pinned);
-  brand.append(pin);
-  side.append(brand,shellNav,extras,quick);
+  side.append(brand,shellNav,extras,el('div',{class:'vt-side-tools'},[themeToggle,pin]),quick);
   const header=el('header',{class:'vt-header'});
   headerProjectPath=el('div',{class:'vt-header-project-path'});
   const search=shellButton('جست‌وجوی وظایف…','search',()=>$('taskSearch').click(),'vt-search');
@@ -197,6 +198,38 @@ function initShell(){
   activateShell('dashboard');
 }
 function openChat(){reset('پیام‌ها');}
+// Glass is light unless the dark theme is chosen, including on the device default.
+const themeToggle=el('button',{type:'button',class:'vt-theme-toggle',onclick:()=>void toggleTheme()});
+let settingsTheme=null,themeSaving=false;
+function applyPreferences(){
+  TusTaskPreferences.apply(document);
+  const dark=TusTaskPreferences.read().theme==='dark',label=dark?'تغییر به پوسته روشن':'تغییر به پوسته تاریک';
+  themeToggle.replaceChildren(shellIcon(dark?'sun':'moon'));
+  themeToggle.title=label;themeToggle.setAttribute('aria-label',label);
+}
+async function toggleTheme(){
+  if(themeSaving)return;
+  const session=token,before=TusTaskPreferences.read().theme,theme=before==='dark'?'light':'dark';
+  // An open settings page tracks the revision it was loaded with, so it has to do the saving.
+  const page=settingsTheme?.active()?settingsTheme:null;
+  themeSaving=true;
+  TusTaskPreferences.saveLocal({theme});applyPreferences();
+  try{
+    if(page)await page.save({theme});
+    else try{await saveSharedPreferences({theme});}
+    catch{
+      // Another device may have saved newer settings. Fetch them and try once more.
+      if(token!==session)return;
+      await loadSharedPreferences();
+      if(token!==session)return;
+      await saveSharedPreferences({theme});
+    }
+  }catch{
+    if(token!==session)return;
+    TusTaskPreferences.saveLocal({theme:before});applyPreferences();
+    alert('تغییر پوسته ذخیره نشد. دوباره تلاش کنید.');
+  }finally{themeSaving=false;if(page?.active())page.refresh();}
+}
 function routeForTitle(title){
   return ({'پیام‌ها':'chat','مدیریت تیم':'teams','پروژه‌ها':'projects','وظایف من':'tasks','گزارش‌ها':'reports',
     'گزارش هفتگی':'reports','تنظیمات':'settings','حساب کاربری':'settings','ارجاع‌های من':'assigned','تقویم وظایف':'calendar','تقویم کاری':'calendar',
@@ -2434,14 +2467,14 @@ async function loadSharedPreferences(){
       else if(initial.status===409){const current=await api('preferences_get');if(!active())return;if(!current.ok)throw preferenceError(current);prefs.accept(current.j.preferences,current.j.revision);}
       else throw preferenceError(initial);
     }else prefs.accept(got.j.preferences,got.j.revision);
-    prefs.apply(document);render();
+    applyPreferences();render();
   })();
   preferenceLoad=pending;try{await pending;}finally{if(preferenceLoad===pending)preferenceLoad=null;}
 }
 async function saveSharedPreferences(patch){
   const session=token,account=email;
   const active=()=>token===session&&email===account&&!previewMode;
-  if(previewMode){TusTaskPreferences.saveLocal(patch);TusTaskPreferences.apply(document);return;}
+  if(previewMode){TusTaskPreferences.saveLocal(patch);applyPreferences();return;}
   if(!session)throw Error('ابتدا وارد حساب شوید.');
   if(preferenceWrite)throw Error('لطفاً تا پایان ذخیره قبلی صبر کنید.');
   const job=(async()=>{
@@ -2452,14 +2485,14 @@ async function saveSharedPreferences(patch){
     const result=await api('preferences_save',{revision:TusTaskPreferences.revision(),preferences:TusTaskPreferences.payload(patch)});
     if(!active())throw Error('نشست تغییر کرده است.');
     if(!result.ok)throw preferenceError(result);
-    TusTaskPreferences.accept(result.j.preferences,result.j.revision);TusTaskPreferences.apply(document);render();
+    TusTaskPreferences.accept(result.j.preferences,result.j.revision);applyPreferences();render();
   })();
   preferenceWrite=job;try{await job;}finally{if(preferenceWrite===job)preferenceWrite=null;}
 }
 function sessionChanged() {
   chatUi?.session();
   preferenceLoad=null;preferenceWrite=null;
-  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(previewMode?'local-preview':token?email:'',prefStorage);TusTaskPreferences.apply(document);
+  let prefStorage;try{prefStorage=window.localStorage;}catch{}TusTaskPreferences.use(previewMode?'local-preview':token?email:'',prefStorage);applyPreferences();
   void loadProfileAvatar();
   ++dashboardRequest;
   dashboardSignature='';
@@ -2474,7 +2507,13 @@ function sessionChanged() {
   refreshAssigned();
   if(token&&!previewMode){
     // Restore navigation only if the user has not already chosen another page.
-    void loadSharedPreferences().catch(()=>{}).finally(()=>{if(token===session&&email===account&&current===view&&!$('app').hidden)restorePreferenceRoute();});
+    const restore=()=>{if(token===session&&email===account&&current===view&&!$('app').hidden)restorePreferenceRoute();};
+    const loaded=loadSharedPreferences().catch(()=>{});
+    // Only a new session needs the server's start page. A refresh returns to the last page
+    // as soon as the remaining scripts are listening.
+    if(!savedWorkspace())void loaded.finally(restore);
+    else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore,{once:true});
+    else restore();
   }else restorePreferenceRoute();
 }
 function restorePreferenceRoute(){
@@ -2523,6 +2562,7 @@ $('accountOpen').onclick = async () => {
     if(!previewMode&&pagePreferenceRevision!==TusTaskPreferences.revision())throw Error('تنظیمات تغییر کرده‌اند؛ صفحه تنظیمات را دوباره باز کنید.');
     await saveSharedPreferences(patch);pagePreferenceRevision=TusTaskPreferences.revision();
   };
+  settingsTheme={active,save:pageSave,refresh(){}};
   const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
   const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
   const settingsPage=window.TusTaskSettings.mount({
@@ -2539,7 +2579,7 @@ $('accountOpen').onclick = async () => {
     chooseAvatar:async file=>{const data=await window.TusTaskProfileAvatar.encode(file);if(!active())throw Error('نشست کاربری تغییر کرد.');await setProfileAvatar(data);},removeAvatar:()=>setProfileAvatar(null),
     watchAvatar:fn=>{window.ViraSettingsPortraitRefresh=()=>{if(active())fn();};},emailAccount:node=>window.ViraEmailAccount?.(node),
     getTheme:()=>TusTaskPreferences.read().theme,
-    setTheme:value=>pageSave({theme:value}),
+    setTheme:value=>pageSave({theme:value}),watchTheme:fn=>{settingsTheme.refresh=fn;},
     resetPassword:()=>$('bForgot').click(),logout:()=>$('bOut').click(),confirm:message=>window.confirm(message),
     notifications:()=>({description:!('Notification' in window)?'اعلان در این مرورگر پشتیبانی نمی‌شود.':Notification.permission==='denied'?'مجوز اعلان مسدود است؛ از تنظیمات مرورگر تغییر دهید.':Notification.permission==='granted'?(backgroundRemindersActive()?'اعلان پس‌زمینه فعال است.':'مجوز اعلان صادر شده؛ ارسال پس‌زمینه هنوز تأیید نشده است.'):'مجوز اعلان هنوز صادر نشده است.'}),
     enableAlerts:async()=>{if(await enableNotifications())await connectBackgroundReminders();},
