@@ -2,8 +2,8 @@
 
 - For any UI task, apply the `ui-ux-pro-max` skill and identify the requested screens and the existing preview before editing.
 - Prefer a recognizable, relevant icon over visible text for familiar controls when the icon communicates the action clearly. Give icon-only buttons a Persian accessible name and tooltip. Keep visible text when an icon alone would be ambiguous.
-- After completing UI research and before implementing its findings, delegate a read-only review to an independent UI agent. Have it check the proposed changes against the requested scope and flag shared components, CSS selectors, or cache behavior that could affect other screens.
-- Before delivery, have the UI agent review the implementation and browser results against the baseline. Verify the changed flow and at least one adjacent screen on mobile and desktop. Fix regressions within scope and report any checks that could not be completed.
+- Before implementing UI changes, check them against the requested scope and identify shared components, CSS selectors, or cache behavior that could affect other screens.
+- Before delivery, check the implementation and browser results against the baseline. Verify the changed flow and at least one adjacent screen on mobile and desktop. Fix regressions within scope and report any checks that could not be completed.
 - Keep project UI work on `v2-development`. Changes to `main` or the production host require explicit user approval.
 - Before any UI modification, visually inspect the applicable approved images in `vira-design/design-references/` and consult `DESIGN-SYSTEM.md` and `DESIGN-AUDIT.md`. Record the references and relevant deviations. Where no specific image exists, record the gap and use the approved shared shell. Seek owner approval for a new visual direction.
 - Record functional tests, visual verification and release readiness separately. Code presence alone does not complete a phase. Keep `MASTER_ROADMAP.md` authoritative for phase order and `PROGRESS.md` current for verified results.

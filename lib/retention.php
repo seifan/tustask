@@ -18,6 +18,10 @@ function viraRetentionRules(): array {
         // v2_tasks shows the project admin which assignments were declined.
         'invitations' => ['invitations', "status <> 'accepted' AND expires_at < NOW() - INTERVAL 30 DAY
             AND NOT EXISTS (SELECT 1 FROM project_invitation_tasks a WHERE a.invitation_id = invitations.id)"],
+        // Uploads that never became part of a message. Their chunks go with them (ON DELETE CASCADE).
+        'chat_files' => ['chat_files', 'created_at < NOW() - INTERVAL 1 DAY
+            AND NOT EXISTS (SELECT 1 FROM chat_message_files l WHERE l.file_id = chat_files.id)'],
+        'chat_typing' => ['chat_typing', 'until_at < UNIX_TIMESTAMP() - 3600'],
     ];
 }
 

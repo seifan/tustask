@@ -25,7 +25,7 @@ CREATE TABLE `activity_logs` (
   `event` varchar(64) NOT NULL,
   `payload` text,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -37,7 +37,7 @@ CREATE TABLE `email_identity` (
   `user_id` int NOT NULL,
   `email` varchar(190) NOT NULL,
   `verified_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -49,7 +49,7 @@ CREATE TABLE `email_limits` (
   `bucket_key` char(64) NOT NULL,
   `hits` int NOT NULL,
   `expires_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -63,7 +63,7 @@ CREATE TABLE `email_requests` (
   `email` varchar(190) NOT NULL,
   `user_id` int DEFAULT NULL,
   `expires_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -82,7 +82,7 @@ CREATE TABLE `focus_sessions` (
   `personal_task_id` varchar(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `project_id` int DEFAULT NULL,
   `task_id` int DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -99,7 +99,7 @@ CREATE TABLE `invitations` (
   `role` enum('admin','member','viewer') DEFAULT 'member',
   `status` enum('pending','accepted','rejected','revoked') DEFAULT 'pending',
   `expires_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -114,7 +114,7 @@ CREATE TABLE `notifications` (
   `payload` text NOT NULL,
   `read_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -125,7 +125,7 @@ CREATE TABLE `notifications` (
 CREATE TABLE `phase_assignees` (
   `phase_id` int NOT NULL,
   `user_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -142,7 +142,7 @@ CREATE TABLE `projects` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `start_on` date DEFAULT NULL,
   `schedule_revision` bigint UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -154,7 +154,7 @@ CREATE TABLE `project_archives` (
   `project_id` int NOT NULL,
   `actor_id` int NOT NULL,
   `archived_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -166,7 +166,7 @@ CREATE TABLE `project_assignment_times` (
   `task_id` int NOT NULL,
   `user_id` int NOT NULL,
   `accepted_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -178,7 +178,7 @@ CREATE TABLE `project_attachments` (
   `project_id` int NOT NULL,
   `filename` varchar(190) NOT NULL,
   `content` mediumblob NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -189,7 +189,7 @@ CREATE TABLE `project_attachments` (
 CREATE TABLE `project_form_teams` (
   `project_id` int NOT NULL,
   `team_id` int DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -200,7 +200,7 @@ CREATE TABLE `project_form_teams` (
 CREATE TABLE `project_invitation_phases` (
   `invitation_id` int NOT NULL,
   `phase_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -211,7 +211,7 @@ CREATE TABLE `project_invitation_phases` (
 CREATE TABLE `project_invitation_tasks` (
   `invitation_id` int NOT NULL,
   `task_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -223,7 +223,7 @@ CREATE TABLE `project_members` (
   `project_id` int NOT NULL,
   `user_id` int NOT NULL,
   `role` enum('admin','member','viewer') NOT NULL DEFAULT 'member'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -235,7 +235,7 @@ CREATE TABLE `project_options` (
   `project_id` int NOT NULL,
   `category` varchar(100) NOT NULL DEFAULT '',
   `priority` enum('normal','important','urgent') NOT NULL DEFAULT 'normal'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -253,7 +253,7 @@ CREATE TABLE `project_phases` (
   `color` char(7) DEFAULT NULL,
   `sort_order` int NOT NULL DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -267,7 +267,7 @@ CREATE TABLE `project_phase_conversions` (
   `phase_id` int NOT NULL,
   `converted_by` int NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -281,7 +281,7 @@ CREATE TABLE `project_stage_comments` (
   `user_id` int NOT NULL,
   `body` varchar(2000) NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -317,7 +317,7 @@ CREATE TABLE `project_tasks` (
 CREATE TABLE `project_task_categories` (
   `task_id` int NOT NULL,
   `category` varchar(100) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -331,7 +331,7 @@ CREATE TABLE `reminder_deliveries` (
   `due_at` datetime NOT NULL,
   `endpoint_hash` char(64) NOT NULL,
   `retry_at` datetime DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -343,7 +343,7 @@ CREATE TABLE `reminder_jobs` (
   `user_id` int NOT NULL,
   `task_key` char(64) NOT NULL,
   `due_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -356,7 +356,7 @@ CREATE TABLE `reminder_subscriptions` (
   `user_id` int NOT NULL,
   `session_hash` char(64) NOT NULL,
   `endpoint` varchar(2048) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -368,7 +368,7 @@ CREATE TABLE `support_limits` (
   `sender_hash` char(64) NOT NULL,
   `bucket` int NOT NULL,
   `attempts` tinyint NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -381,7 +381,7 @@ CREATE TABLE `support_messages` (
   `contact` varchar(190) NOT NULL,
   `message` text NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -394,7 +394,7 @@ CREATE TABLE `support_reset_log` (
   `admin_id` int NOT NULL,
   `user_id` int NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -405,7 +405,7 @@ CREATE TABLE `support_reset_log` (
 CREATE TABLE `task_assignees` (
   `task_id` int NOT NULL,
   `user_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -421,7 +421,7 @@ CREATE TABLE `task_attachments` (
   `filename` varchar(190) NOT NULL,
   `content` mediumblob NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -438,7 +438,7 @@ CREATE TABLE `task_checklist_items` (
   `is_done` tinyint(1) NOT NULL DEFAULT '0',
   `completed_at` datetime DEFAULT NULL,
   `promoted_task_id` int DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -449,7 +449,7 @@ CREATE TABLE `task_checklist_items` (
 CREATE TABLE `task_completions` (
   `task_id` int NOT NULL,
   `completed_at` datetime NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -462,7 +462,7 @@ CREATE TABLE `task_dependencies` (
   `task_id` int NOT NULL,
   `prerequisite_id` int NOT NULL,
   `dependency_type` enum('FS','SS','FF','SF') NOT NULL DEFAULT 'FS'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -477,7 +477,7 @@ CREATE TABLE `team_activity` (
   `action` varchar(64) NOT NULL,
   `entity_id` int NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -488,7 +488,7 @@ CREATE TABLE `team_activity` (
 CREATE TABLE `team_invitation_origins` (
   `invitation_id` int NOT NULL,
   `team_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -501,7 +501,7 @@ CREATE TABLE `team_members` (
   `user_id` int NOT NULL,
   `role_name` varchar(64) NOT NULL,
   `active` tinyint NOT NULL DEFAULT '1'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -512,7 +512,7 @@ CREATE TABLE `team_members` (
 CREATE TABLE `team_projects` (
   `team_id` int NOT NULL,
   `project_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -524,7 +524,7 @@ CREATE TABLE `team_project_recipients` (
   `team_id` int NOT NULL,
   `project_id` int NOT NULL,
   `user_id` int NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -536,7 +536,7 @@ CREATE TABLE `team_roles` (
   `team_id` int NOT NULL,
   `role_name` varchar(64) NOT NULL,
   `permissions` int UNSIGNED NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -550,7 +550,7 @@ CREATE TABLE `team_settings` (
   `color` varchar(16) NOT NULL DEFAULT '#5477c4',
   `icon` varchar(32) NOT NULL DEFAULT 'people',
   `archived` tinyint NOT NULL DEFAULT '0'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -562,7 +562,7 @@ CREATE TABLE `tokens` (
   `hash` char(64) NOT NULL,
   `user_id` int NOT NULL,
   `created` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -575,7 +575,7 @@ CREATE TABLE `userdata` (
   `body` mediumtext NOT NULL,
   `rev` int NOT NULL DEFAULT '0',
   `updated` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -588,7 +588,7 @@ CREATE TABLE `users` (
   `email` varchar(190) NOT NULL,
   `pass` varchar(255) NOT NULL,
   `created` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -599,7 +599,7 @@ CREATE TABLE `users` (
 CREATE TABLE `user_profiles` (
   `user_id` int NOT NULL,
   `username` varchar(64) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -613,7 +613,7 @@ CREATE TABLE `workspace_activity` (
   `entity_id` int NOT NULL,
   `action` varchar(64) NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -624,7 +624,7 @@ CREATE TABLE `workspace_activity` (
 CREATE TABLE `workspace_kinds` (
   `project_id` int NOT NULL,
   `kind` enum('team','workflow') NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -635,7 +635,7 @@ CREATE TABLE `workspace_kinds` (
 CREATE TABLE `workspace_roles` (
   `user_id` int NOT NULL,
   `role_name` enum('Owner','Admin','User') NOT NULL DEFAULT 'User'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 --
 -- Indexes for dumped tables
@@ -1326,6 +1326,8 @@ ALTER TABLE `workspace_roles`
 -- Current main additions; copied verbatim from canonical migrations.
 
 -- Account-owned avatar, independent of the personal-task document.
+-- 006_user_avatars.sql
+-- Account-owned avatar, independent of the personal-task document.
 CREATE TABLE IF NOT EXISTS user_avatars (
  user_id INT PRIMARY KEY,
  image MEDIUMBLOB NOT NULL,
@@ -1333,6 +1335,7 @@ CREATE TABLE IF NOT EXISTS user_avatars (
  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 007_shared_preferences.sql
 -- Apply after 006_user_avatars.sql. No canonical status column changes.
 CREATE TABLE IF NOT EXISTS user_preferences (
  user_id INT PRIMARY KEY,
@@ -1355,6 +1358,7 @@ CREATE TABLE IF NOT EXISTS project_task_workflow_labels (
  FOREIGN KEY (project_id,task_id) REFERENCES project_tasks(project_id,id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- 009_chat.sql
 -- Chat rooms are derived from current memberships; no separate membership grants.
 CREATE TABLE IF NOT EXISTS chat_messages (
  id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -1375,8 +1379,106 @@ CREATE TABLE IF NOT EXISTS chat_reads (
  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-COMMIT;
+-- 010_chat_features.sql
+-- Messenger features: replies, edits, reactions, mentions, pins, receipts and files.
+-- Safe to run twice. Apply before deploying the matching code.
+SET @vira_ddl = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='chat_messages' AND COLUMN_NAME='rev'), 'DO 0', 'ALTER TABLE chat_messages ADD COLUMN reply_to BIGINT NULL, ADD COLUMN forwarded TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN has_link TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN edited_at DATETIME NULL, ADD COLUMN deleted_at DATETIME NULL, ADD COLUMN pinned_at DATETIME NULL, ADD COLUMN pinned_by INT NULL, ADD COLUMN rev BIGINT NOT NULL DEFAULT 0, ADD KEY chat_changes(room_key,rev), ADD KEY chat_pins(room_key,pinned_at)');
+PREPARE vira_stmt FROM @vira_ddl;
+EXECUTE vira_stmt;
+DEALLOCATE PREPARE vira_stmt;
+
+SET @vira_ddl = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='chat_reads' AND COLUMN_NAME='muted'), 'DO 0', 'ALTER TABLE chat_reads ADD COLUMN delivered_id BIGINT NOT NULL DEFAULT 0, ADD COLUMN muted TINYINT(1) NOT NULL DEFAULT 0');
+PREPARE vira_stmt FROM @vira_ddl;
+EXECUTE vira_stmt;
+DEALLOCATE PREPARE vira_stmt;
+
+
+-- One change counter per room. Every write locks the row, so revisions commit in order.
+CREATE TABLE IF NOT EXISTS chat_rooms (
+ room_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+ rev BIGINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+-- File bytes are stored once and shared by every message that links to them.
+CREATE TABLE IF NOT EXISTS chat_files (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY,
+ owner_id INT NULL,
+ upload_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ filename VARCHAR(190) NOT NULL,
+ mime VARCHAR(100) NOT NULL DEFAULT 'application/octet-stream',
+ kind ENUM('image','file') NOT NULL DEFAULT 'file',
+ size INT UNSIGNED NOT NULL,
+ width INT UNSIGNED NULL,
+ height INT UNSIGNED NULL,
+ thumb MEDIUMBLOB NULL,
+ ready TINYINT(1) NOT NULL DEFAULT 0,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY chat_upload(owner_id,upload_key),
+ KEY chat_file_age(created_at),
+ FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS chat_file_chunks (
+ file_id BIGINT NOT NULL,
+ seq SMALLINT UNSIGNED NOT NULL,
+ data MEDIUMBLOB NOT NULL,
+ PRIMARY KEY(file_id,seq),
+ FOREIGN KEY(file_id) REFERENCES chat_files(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS chat_message_files (
+ message_id BIGINT NOT NULL,
+ file_id BIGINT NOT NULL,
+ position TINYINT UNSIGNED NOT NULL DEFAULT 0,
+ PRIMARY KEY(message_id,file_id),
+ KEY chat_file_links(file_id),
+ FOREIGN KEY(message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+ FOREIGN KEY(file_id) REFERENCES chat_files(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS chat_reactions (
+ message_id BIGINT NOT NULL,
+ user_id INT NOT NULL,
+ emoji VARCHAR(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+ PRIMARY KEY(message_id,user_id,emoji),
+ FOREIGN KEY(message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS chat_mentions (
+ message_id BIGINT NOT NULL,
+ user_id INT NOT NULL,
+ PRIMARY KEY(message_id,user_id),
+ KEY chat_mentioned(user_id,message_id),
+ FOREIGN KEY(message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+-- until_at is a Unix time, so expiry does not depend on the server time zone.
+CREATE TABLE IF NOT EXISTS chat_typing (
+ room_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ user_id INT NOT NULL,
+ until_at INT UNSIGNED NOT NULL,
+ PRIMARY KEY(room_key,user_id),
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+CREATE TABLE IF NOT EXISTS project_approval_workflows (
+    project_id INT PRIMARY KEY,
+    configuration JSON NOT NULL,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS project_task_reviews (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    task_id INT NOT NULL,
+    requester_id INT NOT NULL,
+    reviewer_id INT NOT NULL,
+    routes JSON NOT NULL,
+    submitted_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decision ENUM('approved','rejected') DEFAULT NULL,
+    reason VARCHAR(2000) DEFAULT NULL,
+    decided_at DATETIME DEFAULT NULL,
+    consumed_at DATETIME DEFAULT NULL,
+    KEY task_history (task_id,id),
+    KEY reviewer_queue (reviewer_id,decision),
+    FOREIGN KEY (task_id) REFERENCES project_tasks(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

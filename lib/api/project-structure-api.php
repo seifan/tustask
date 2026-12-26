@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/task-approval-api.php';
 // Project hierarchy and scheduling. All mutations hold the project row lock.
 
 function pgId($value, $nullable = false) {
@@ -49,12 +50,13 @@ function pgBegin($db, $project, $user, $permission, $input) {
     if (!is_int($revision) || $revision < 0) out(['error'=>'invalid_revision'], 400);
     $current = (int)v2query($db, 'SELECT schedule_revision FROM projects WHERE id=?', [$project])->fetchColumn();
     if ($revision !== $current) out(['error'=>'conflict','revision'=>$current], 409);
+    // Previews are rolled back, so they have nothing to record.
+    if (!str_ends_with((string)($input['action'] ?? ''), '_preview')) activityBegin($db, $project);
 }
 
 function pgFinish($db, $project, $user, $event, $payload = []) {
     v2touchProject($db, $project);
-    v2query($db, 'INSERT INTO activity_logs(project_id,actor_id,event,payload) VALUES(?,?,?,?)',
-        [$project,$user,$event,json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    activityRecord($db, $project, $user, $event);
     $revision = (int)v2query($db, 'SELECT schedule_revision FROM projects WHERE id=?', [$project])->fetchColumn();
     $db->commit();
     out(['ok'=>true,'revision'=>$revision] + $payload);
@@ -121,8 +123,10 @@ function pgStoreStatus($db, $project, $task, $status, $progress) {
     $old = v2query($db, 'SELECT status FROM project_tasks WHERE project_id=? AND id=?',[$project,$task])->fetchColumn();
     v2query($db, 'UPDATE project_tasks SET status=?,progress=? WHERE project_id=? AND id=?',[$status,$progress,$project,$task]);
     if ($old === $status) return;
+    if ($status==='todo') approvalConsume($db,$task);
     tusClearTaskLabel($db,$project,$task);
     if ($status === 'done') {
+        approvalConsume($db,$task);
         v2query($db, 'INSERT INTO task_completions(task_id,completed_at) VALUES(?,UTC_TIMESTAMP())
             ON DUPLICATE KEY UPDATE completed_at=VALUES(completed_at)',[$task]);
         v2notifyReady($db,'EXISTS (SELECT 1 FROM task_dependencies d WHERE d.task_id=t.id AND d.prerequisite_id=?)',$task);
@@ -142,7 +146,7 @@ function pgReadTasks($db, $projects) {
     $items = v2query($db, "SELECT * FROM task_checklist_items WHERE project_id IN ($marks)
         AND promoted_task_id IS NULL ORDER BY sort_order,id", $projects)->fetchAll(PDO::FETCH_ASSOC);
     $byProject = []; $checklists = [];
-    foreach ($tasks as $task) $byProject[(int)$task['project_id']][(int)$task['id']] = $task;
+    foreach (approvalDecorate($db,$tasks) as $task) $byProject[(int)$task['project_id']][(int)$task['id']]=$task;
     foreach ($items as $item) $checklists[(int)$item['project_id']][] = $item;
     return [$byProject,$checklists];
 }
@@ -173,12 +177,18 @@ function pgCalculate($tasks, $items) {
             $units = 1; $started = $t['status'] !== 'todo' || $sum > 0;
         }
         $status = $composite ? ($sum === 100*$units ? 'done' : ($started ? 'doing' : 'todo')) : $t['status'];
+        $ready=$status==='done';
+        if ($composite && $ready && $t['status']!=='done' &&
+            (!empty($t['approval_required']) || !empty($t['approval_pending']) || !empty($t['approval_hold']))) {
+            $status=$t['status']==='todo' && empty($t['approval_restart']) ? 'doing' : $t['status'];
+            $sum=99*$units;
+        }
         if ($t['start_on']) $starts[]=$t['start_on'];
         if ($t['due_at']) $ends[]=substr($t['due_at'],0,10);
         $start = $starts ? min($starts) : null;
         $end = $ends ? max($ends) : null;
         unset($visiting[$id]);
-        return $done[$id] = compact('sum','units','started','status','start','end','composite');
+        return $done[$id] = compact('sum','units','started','status','start','end','composite','ready');
     };
     foreach (array_keys($tasks) as $id) $visit($id);
     return $done;
@@ -376,6 +386,7 @@ function pgPhaseSave($db, $project, $user, $data, $id=null) {
 
 function pgTaskSave($db, $project, $user, $data, $id=null, $kind='task') {
     $old=$id ? pgTask($db,$project,$id) : [];
+    if ($id) approvalCheckPending($db,$project,$id);
     if ($id && (($old['parent_id']===null ? 'task' : 'subtask')!==$kind)) out(['error'=>'invalid_parent'],400);
     $parent=$id ? $old['parent_id'] : ($data['parent_id'] ?? null);
     $phase=$id ? $old['phase_id'] : ($data['phase_id'] ?? null);
@@ -384,6 +395,7 @@ function pgTaskSave($db, $project, $user, $data, $id=null, $kind='task') {
         out(['error'=>'use_move'],409);
     if ($kind==='subtask') {
         $parent=pgId($parent); $p=pgTask($db,$project,$parent);
+        approvalCheckPending($db,$project,$parent);
         if ($p['parent_id']!==null || $p['is_milestone']) out(['error'=>'invalid_parent'],400);
         $parentPhase=$p['phase_id']===null ? null : (int)$p['phase_id'];
         if (!$id && $phase!==null && pgId($phase)!==$parentPhase) out(['error'=>'invalid_phase'],400);
@@ -429,6 +441,7 @@ function pgTaskSave($db, $project, $user, $data, $id=null, $kind='task') {
         if (pgHasChildren($db,$project,$id)) out(['error'=>'derived_progress'],409);
         [$status,$progress]=pgStatusValues($data,$old['status'] ?? 'todo',
             isset($old['progress']) ? (int)$old['progress'] : null);
+        approvalGuard($db,$project,$id,$status);
         pgStoreStatus($db,$project,$id,$status,$progress);
     }
     return $id;
@@ -436,6 +449,7 @@ function pgTaskSave($db, $project, $user, $data, $id=null, $kind='task') {
 
 function pgChecklistSave($db, $project, $user, $data) {
     $task=pgId($data['task_id'] ?? null); pgTask($db,$project,$task);
+    approvalCheckPending($db,$project,$task);
     $id=isset($data['item_id']) ? pgId($data['item_id']) : null;
     $operation=$data['operation'] ?? 'save';
     if (!in_array($operation,['save','delete'],true)) out(['error'=>'invalid_operation'],400);
@@ -473,6 +487,7 @@ function pgPromote($db, $project, $user, $itemId, $targetPhase=null, $toRoot=fal
         [$project,$itemId])->fetch(PDO::FETCH_ASSOC);
     if (!$item) out(['error'=>'not_found'],404);
     $source=pgTask($db,$project,(int)$item['task_id']);
+    approvalCheckPending($db,$project,(int)$source['id']);
     $data=['title'=>$item['title'],'status'=>$item['is_done'] ? 'done' : 'todo'];
     if ($toRoot) { $data['phase_id']=$targetPhase; $kind='task'; }
     else {
@@ -495,7 +510,10 @@ function pgMoveTask($db, $project, $task, $phase) {
     $row=pgTask($db,$project,$task);
     if ($row['parent_id']!==null) out(['error'=>'invalid_parent'],400);
     if ($phase!==null) pgPhase($db,$project,$phase);
-    if (($row['phase_id']===null ? null : (int)$row['phase_id'])!==$phase) pgKeepStageOwnersOnMove($db,$project,$row);
+    if (($row['phase_id']===null ? null : (int)$row['phase_id'])!==$phase) {
+        approvalProtectStructure($db,$project,$task,$phase);
+        pgKeepStageOwnersOnMove($db,$project,$row);
+    }
     v2query($db,'UPDATE project_tasks SET phase_id=? WHERE project_id=? AND (id=? OR parent_id=?)',
         [$phase,$project,$task,$task]);
     v2query($db,'UPDATE project_tasks SET sort_order=? WHERE project_id=? AND id=?',
@@ -527,11 +545,13 @@ function pgMoveStructure($db, $project, $input) {
     elseif ($parentKind==='task') {
         if ($parent===$id) out(['error'=>'invalid_parent'],400);
         $target=pgTask($db,$project,$parent);
+        approvalCheckPending($db,$project,$parent);
         if ($target['parent_id']!==null || $target['is_milestone'] ||
             v2query($db,'SELECT 1 FROM project_tasks WHERE project_id=? AND parent_id=? LIMIT 1',[$project,$id])->fetchColumn())
             out(['error'=>'invalid_parent'],400);
         $phase=$target['phase_id']===null ? null : (int)$target['phase_id']; $newParent=$parent;
     }
+    if ($oldPhase!==$phase || $oldParent!==$newParent) approvalProtectStructure($db,$project,$id,$phase);
     $siblings=function($phase,$parent) use ($db,$project,$id) {
         return array_map('intval',v2query($db,'SELECT id FROM project_tasks WHERE project_id=? AND phase_id <=> ?
             AND parent_id <=> ? AND id<>? ORDER BY sort_order,id',[$project,$phase,$parent,$id])->fetchAll(PDO::FETCH_COLUMN));
@@ -568,6 +588,7 @@ function pgConversionInfo($db, $project, $task) {
 
 function pgConvertPhase($db, $project, $user, $task) {
     $row=pgTask($db,$project,$task);
+    approvalProtectStructure($db,$project,$task,-1);
     $info=pgConversionInfo($db,$project,$task);
     if ($info['dependencies'] || $info['pending_invitations'])
         out(['error'=>'conversion_requires_resolution'],409);
@@ -808,16 +829,24 @@ function pgAttachment($db, $project, $user, $input, $operation) {
 }
 
 function pgDispatch($db, $input, $action) {
-    $actions=['project_structure_get','project_structure_save','project_structure_delete','project_task_move','project_structure_move','project_task_convert_phase','project_task_convert_phase_preview',
+    if ($action==='project_approval_queue') out(['tasks'=>approvalQueue($db,auth($db,$input))]);
+    $actions=['project_approval_get','project_approval_settings','project_approval_save','project_approval_review','project_structure_get','project_structure_save','project_structure_delete','project_task_move','project_structure_move','project_task_convert_phase','project_task_convert_phase_preview',
         'project_checklist_save','project_checklist_promote','project_task_progress','project_schedule_update',
         'project_schedule_preview','project_dependency_save','project_portfolio_get','project_task_attachment'];
     if (!in_array($action,$actions,true)) return;
-    $user=auth($db,$input);
+    $user=auth($db,$input); v2actor($user);
     if ($action==='project_portfolio_get') {
         $db->beginTransaction(); $projects=pgPortfolio($db,$user,$input); $db->commit();
         out(['projects'=>$projects]);
     }
     $project=pgId($input['project_id'] ?? null);
+    if (in_array($action,['project_approval_get','project_approval_settings'],true)) {
+        v2requirePermission($db,$project,$user,'view'); pgProjectOnly($db,$project);
+        if ($action==='project_approval_get') out(approvalDetails($db,$project,$user,pgId($input['task_id']??null)));
+        v2admin($db,$project,$user);
+        out(['workflow'=>approvalConfig($db,$project),'revision'=>(int)v2query($db,
+            'SELECT schedule_revision FROM projects WHERE id=?',[$project])->fetchColumn()]);
+    }
     if ($action==='project_structure_get' || ($action==='project_task_attachment' &&
         in_array($input['operation'] ?? '',['list','download'],true))) {
         $db->beginTransaction();
@@ -857,7 +886,7 @@ function pgDispatch($db, $input, $action) {
     }
     $permission=match($action) {
         'project_structure_save'=>($input['entity'] ?? '')==='project' ? 'edit_project' : 'edit_others',
-        'project_checklist_save','project_task_progress'=>'view',
+        'project_checklist_save','project_task_progress','project_approval_review'=>'view',
         'project_task_attachment'=>'attachment',
         'project_dependency_save'=>'edit_others',
         default=>'edit_others'
@@ -865,15 +894,27 @@ function pgDispatch($db, $input, $action) {
     pgBegin($db,$project,$user,$permission,$input);
     $result=[];
     switch ($action) {
+        case 'project_approval_save':
+            v2admin($db,$project,$user);
+            approvalSave($db,$project,$input);
+            break;
+        case 'project_approval_review':
+            $result['id']=approvalReview($db,$project,$user,$input);
+            break;
         case 'project_structure_delete':
             if (($input['confirm'] ?? false)!==true) out(['error'=>'confirmation_required'],400);
             $entity=$input['entity'] ?? ''; $id=pgId($input['id'] ?? null);
             if ($entity==='phase') {
                 pgPhase($db,$project,$id);
+                $workflow=approvalConfig($db,$project);
+                if (approvalRequired($workflow,$id)) out(['error'=>'approval_required'],409);
+                foreach (v2query($db,'SELECT id FROM project_tasks WHERE project_id=? AND phase_id=?',[$project,$id])->fetchAll(PDO::FETCH_COLUMN) as $taskId)
+                    approvalProtectStructure($db,$project,(int)$taskId,-1);
                 v2query($db,'DELETE FROM project_phases WHERE project_id=? AND id=?',[$project,$id]);
             } elseif (in_array($entity,['task','subtask'],true)) {
                 $task=pgTask($db,$project,$id);
                 if (($entity==='subtask')!==($task['parent_id']!==null)) out(['error'=>'invalid_parent'],400);
+                approvalProtectStructure($db,$project,$id,(int)$task['phase_id']);
                 v2query($db,'DELETE FROM project_tasks WHERE project_id=? AND id=?',[$project,$id]);
             } else out(['error'=>'invalid_entity'],400);
             pgRebuild($db,$project); break;
@@ -911,6 +952,7 @@ function pgDispatch($db, $input, $action) {
             if (pgHasChildren($db,$project,$id)) out(['error'=>'derived_progress'],409);
             if (!array_key_exists('status',$input) && !array_key_exists('progress',$input)) out(['error'=>'invalid_progress'],400);
             [$status,$progress]=pgStatusValues($input,$task['status'],isset($task['progress']) ? (int)$task['progress'] : null);
+            approvalGuard($db,$project,$id,$status);
             if (array_key_exists('custom_status_id',$input)) tusValidateProjectChoice($db,$project,$input['custom_status_id'],$status);
             pgStoreStatus($db,$project,$id,$status,$progress);
             if (array_key_exists('custom_status_id',$input)) tusSetTaskLabel($db,$project,$id,$input['custom_status_id']);

@@ -99,7 +99,7 @@ async function capture(name,width) {
 }
 async function route(name) {
   await click('[data-vt-route="'+name+'"]');
-  const selectors={dashboard:'#dashboard:not([hidden]) .vt-stat',tasks:'#personalWorkspace:not([hidden]) .task-group',
+  const selectors={dashboard:'#dashboard:not([hidden]) .rd-dash',tasks:'#personalWorkspace:not([hidden]) .task-group',
     projects:'#projectWorkspace[data-project-view="list"] .project-card',teams:'#projectWorkspace[data-team-view="main"] .team-card-open',
     reports:'#projectWorkspace:not([hidden]) .workspace-stats',settings:'#projectWorkspace:not([hidden]) .workspace-section'};
   await wait(selectors[name],name);

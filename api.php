@@ -1,17 +1,8 @@
 <?php
 ini_set('display_errors', '0');
+require_once __DIR__ . '/lib/session.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-if (PHP_VERSION_ID < 80000) {
-  http_response_code(503);
-  echo '{"error":"php_version"}';
-  exit;
-}
-require_once __DIR__ . '/lib/database.php';
-require_once __DIR__ . '/lib/personal-repository.php';
-require_once __DIR__ . '/lib/session.php';
-require_once __DIR__ . '/lib/retention.php';
-$requestId = bin2hex(random_bytes(8));
 
 function out($a, $c = 200) {
   global $db;
@@ -32,11 +23,11 @@ try {
     if (!is_file(__DIR__ . '/config.php')) out(['error' => 'config_required'], 503);
     require __DIR__ . '/config.php';
   }
-  $db = viraConnect();
-} catch (Throwable $e) {
-  viraLogFailure($e, $act, $requestId);
-  out(['error' => 'db', 'request_id' => $requestId], 503);
-}
+  $db = new PDO('mysql:host=' . DB_HOST . (defined('DB_PORT') ? ';port=' . DB_PORT : '') . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_EMULATE_PREPARES => false,
+  ]);
+} catch (Exception $e) { out(['error' => 'db'], 500); }
 
 function setup($db) {
   $db->exec("CREATE TABLE IF NOT EXISTS users(id INT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL UNIQUE, pass VARCHAR(255) NOT NULL, created TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -59,6 +50,7 @@ function auth($db, $in) {
 try {
   require_once __DIR__ . '/lib/api/projects-api.php';
   require_once __DIR__ . '/lib/api/chat-api.php';
+  require_once __DIR__ . '/lib/api/chat-files-api.php';
   require_once __DIR__ . '/lib/api/project-structure-api.php';
   require_once __DIR__ . '/lib/api/support-api.php';
   require_once __DIR__ . '/lib/api/reminders.php';
@@ -74,18 +66,20 @@ try {
   tusPreferencesDispatch($db, $in, $act);
   tusChatDispatch($db, $in, $act);
   v2dispatch($db, $in, $act);
+  activityDispatch($db, $in, $act);
   pgDispatch($db, $in, $act);
   focusDispatch($db, $in, $act);
   tusAvatarDispatch($db, $in, $act);
   if ($act === 'login') {
+    setup($db);
     $email = $in['email'] ?? '';
     if (!is_string($email)) out(['error' => 'email'], 400);
     $email = strtolower(trim($email));
     viraEmailSetup($db);
     if (viraEmailLimit($db, 'login', substr($email, 0, 190), 60, 15)) out(['error'=>'rate_limit'], 429);
-    $bucket = intdiv(time(), 3600);
     $limits = viraLoginKeys($email);
-    if (viraLoginReserve($db, $limits, $bucket)) { usleep(700000); out(['error' => 'rate_limit'], 429); }
+    $bucket = intdiv(time(), 3600);
+    if (viraLoginReserve($db, $limits, $bucket)) { usleep(700000); out(['error'=>'rate_limit'],429); }
     $db->beginTransaction();
     $s = $db->prepare('SELECT id, pass FROM users WHERE email = ? FOR UPDATE'); $s->execute([$email]);
     $u = $s->fetch(PDO::FETCH_ASSOC);
@@ -93,32 +87,31 @@ try {
     $session = newToken($db, (int)$u['id']);
     $db->commit();
     viraLoginRefund($db, $limits, $bucket);
-    viraPruneAuthState($db);
-    // Hourly cleanup also runs here, for installs without the reminder cron. A small batch
-    // keeps login fast, and a failure must not block the login.
-    try { if (viraPruneDue($db)) viraPruneStaleData($db, 1); }
-    catch (Throwable $e) { viraLogFailure($e, 'prune', $requestId); }
     out(['token' => $session]);
   }
   if ($act === 'load') {
     $uid = auth($db, $in);
-    $r = viraPersonalSnapshot($db, $uid);
-    out(['data' => $r['data'], 'rev' => $r['rev']]);
+    $s = $db->prepare('SELECT body, rev FROM userdata WHERE user_id = ?'); $s->execute([$uid]);
+    $r = $s->fetch(PDO::FETCH_ASSOC);
+    out(['data' => $r ? json_decode($r['body'], true) : null, 'rev' => $r ? (int)$r['rev'] : 0]);
   }
   if ($act === 'save') {
     $uid = auth($db, $in);
-    if (!isset($in['data']) || !is_array($in['data']) || array_values($in['data']) !== $in['data']) out(['error' => 'bad_request'], 400);
+    if (!isset($in['data']) || !is_array($in['data'])) out(['error' => 'bad_request'], 400);
     if (!isset($in['rev']) || !is_int($in['rev']) || $in['rev'] < 0) out(['error' => 'revision_required'], 400);
-    $body = json_encode($in['data'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $body = json_encode($in['data'], JSON_UNESCAPED_UNICODE);
     if (strlen($body) > 2000000) out(['error' => 'too_big'], 413);
     $db->beginTransaction();
     // Lock the user row so the first save is serialized too, even without userdata.
     $s = $db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE'); $s->execute([$uid]);
     if (!$s->fetchColumn()) out(['error' => 'auth'], 401);
-    $current = viraPersonalSnapshot($db, $uid, true);
-    $rev = $current['rev'];
-    if ($in['rev'] !== $rev) out(['error' => 'conflict', 'rev' => $rev, 'data' => $current['data']], 409);
-    viraPersonalWrite($db, $uid, $body, $rev + 1, $current['exists']);
+    $s = $db->prepare('SELECT body, rev FROM userdata WHERE user_id = ? FOR UPDATE'); $s->execute([$uid]);
+    $current = $s->fetch(PDO::FETCH_ASSOC);
+    $rev = $current ? (int)$current['rev'] : 0;
+    if ($in['rev'] !== $rev) out(['error' => 'conflict', 'rev' => $rev,
+      'data' => $current ? json_decode($current['body'], true) : null], 409);
+    if ($current) $db->prepare('UPDATE userdata SET body = ?, rev = ? WHERE user_id = ?')->execute([$body, $rev + 1, $uid]);
+    else $db->prepare('INSERT INTO userdata(user_id, body, rev) VALUES(?, ?, 1)')->execute([$uid, $body]);
     if (reminderPushKey()) reminderSync($db, $uid, $in['data']);
     $db->commit();
     out(['ok' => true, 'rev' => $rev + 1]);
@@ -129,10 +122,8 @@ try {
     out(['ok' => true]);
   }
   out(['error' => 'bad_request'], 400);
-} catch (Throwable $e) {
-  if ($e instanceof PDOException && (in_array((int)($e->errorInfo[1] ?? 0), [1205,1213], true) || $e->getCode()==='40001'))
+} catch (PDOException $e) {
+  if (in_array((int)($e->errorInfo[1] ?? 0), [1205,1213], true) || $e->getCode()==='40001')
     out(['error'=>'conflict'],409);
-  viraLogFailure($e, $act, $requestId);
-  if (viraSchemaError($e)) out(['error' => 'schema_required', 'request_id' => $requestId], 503);
-  out(['error' => 'server', 'request_id' => $requestId], 500);
-}
+  out(['error'=>'server'],500);
+} catch (Exception $e) { out(['error' => 'server'], 500); }

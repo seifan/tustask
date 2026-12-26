@@ -7,10 +7,9 @@ if (PHP_SAPI !== 'cli-server' || getenv('VIRATASK_TEST_MODE') !== '1') {
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path !== '/api.php') {
-    if ((preg_match('~^/assets/(?:js/[a-z0-9-]+\\.js|css/[a-z0-9-]+\\.css)$~D', $path) && is_file(__DIR__.'/..'.$path)) || in_array($path, ['/', '/index.html', '/assets/js/projects-ui.js', '/assets/js/support-ui.js', '/assets/css/ui-v2.css', '/assets/css/login.css', '/assets/js/personal-sync.js', '/assets/js/personal-backup.js',
-        '/assets/js/chat-ui.js', '/assets/css/chat-ui.css', '/assets/js/focus-core.js', '/assets/js/focus-ui.js', '/assets/css/focus-ui.css', '/sw.js', '/manifest.json',
-        '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png',
-        '/demo-avatars.webp', '/demo-member-portraits.png', '/icons/apple-touch-icon.png', '/icons/tustask-wordmark.svg', '/icons/tustask-wordmark-on-dark.svg', '/icons/tustask-icon.svg', '/icons/viratask-logo.png', '/icons/pomodoro-icon-192.png'], true)) {
+    if (!str_contains($path, '..') && (in_array($path, ['/', '/index.html', '/classic.html', '/glass.html', '/sw.js', '/manifest.json', '/demo-avatars.webp', '/demo-member-portraits.png'], true) ||
+        preg_match('~^/(?:assets|classic-assets|glass-assets|icons)/[a-zA-Z0-9_./-]+\z~D', $path)) &&
+        ($path === '/' || is_file(__DIR__.'/..'.$path))) {
         return false;
     }
     http_response_code(404);

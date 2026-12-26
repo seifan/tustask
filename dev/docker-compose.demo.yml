@@ -1,0 +1,16 @@
+# Runs the disposable local stack with the demo data instead of an empty database.
+# The seed only accepts an empty database whose name ends in _demo.
+#
+#   docker compose -f dev/docker-compose.yml -f dev/docker-compose.demo.yml up -d --wait
+services:
+  db:
+    environment:
+      MARIADB_DATABASE: viratask_demo
+    volumes:
+      - ../demo/TusTask-Demo-Schema.sql:/docker-entrypoint-initdb.d/01-install.sql:ro
+      - ../demo/TusTask-Demo-Seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+  web:
+    command:
+      - sh
+      - -c
+      - sed -i "s/'DB_NAME', 'viratask'/'DB_NAME', 'viratask_demo'/" /usr/local/etc/viratask/config.php && exec apache2-foreground

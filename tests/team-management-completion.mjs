@@ -48,6 +48,8 @@ const createdTeam=await call('team_detail','creator',{team_id});
 assert.equal(Number(createdTeam.team.manager_id),ids.creator);
 assert.equal(createdTeam.members.length,1);
 await call('team_transfer','creator',{team_id,user_id:ids.manager},403);
+// A pending invitation gives no role yet.
+assert.deepEqual((await call('team_my_roles','member')).team_roles,[]);
 for(const [user,team,title] of [
   ['manager',team_id,'تیم آزمایشی'],['member',team_id,'تیم آزمایشی'],['member',other,'تیم دوم']
 ]) {
@@ -57,6 +59,8 @@ for(const [user,team,title] of [
   assert.ok(invitation);
   await call('accept',user,{invitation_id:invitation.id});
 }
+assert.deepEqual((await call('team_my_roles','member')).team_roles,['Supervisor','Viewer']);
+assert.deepEqual(await call('team_my_roles','outsider'),{workspace_role:'User',team_roles:[]});
 await call('team_transfer','creator',{team_id,user_id:ids.manager});
 let detail=await call('team_detail','manager',{team_id});
 assert.equal(Number(detail.team.manager_id),ids.manager);

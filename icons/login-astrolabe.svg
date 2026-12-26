@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1310" height="1560" viewBox="0 0 1310 1560" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="250" y1="250" x2="1150" y2="1400"><stop stop-color="#b09a7c"/><stop offset=".5" stop-color="#8b7a64"/><stop offset="1" stop-color="#5a5347" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="metal" gradientUnits="userSpaceOnUse" x1="200" y1="300" x2="1150" y2="1400"><stop stop-color="#2b4055"/><stop offset="1" stop-color="#14263c"/></linearGradient>
+    <radialGradient id="brass" cx=".4" cy=".35" r=".75"><stop stop-color="#d9b981"/><stop offset=".6" stop-color="#a98a5b"/><stop offset="1" stop-color="#6d583b"/></radialGradient>
+  </defs>
+  <!-- Ring, shackle and crown -->
+  <g stroke="url(#gold)" stroke-width="5">
+    <circle cx="972" cy="93" r="72" stroke="#8f8069" stroke-width="16"/><circle cx="972" cy="93" r="72" stroke="#33404e" stroke-width="7"/>
+    <path fill="#1d3249" d="M748 275Q762 246 796 250Q800 226 832 228Q838 198 870 206Q884 176 920 184Q962 174 962 212Q986 224 972 254Q1002 264 992 294Q1022 304 1018 330Q1044 346 1030 385A635 635 0 0 0 748 275Z"/>
+    <path fill="#33404e" d="M922 190Q914 150 938 138Q962 130 964 150Q948 164 950 192Q936 204 922 190Z"/>
+    <path stroke-width="3.500" opacity=".7" d="M900 280Q888 240 914 204M900 280Q850 276 846 246Q866 226 880 246Q878 262 864 256M900 280Q950 292 964 264Q950 234 930 246Q926 264 942 264M822 262Q836 246 850 262M975 306Q966 286 984 284"/>
+  </g>
+  <!-- Graduated limb -->
+  <circle cx="665" cy="905" r="592" stroke="url(#metal)" stroke-width="86" opacity=".6"/>
+  <g stroke="#8397a6" stroke-linecap="butt">
+    <circle cx="665" cy="905" r="611" stroke-width="28" pathLength="360" stroke-dasharray=".22 .78" opacity=".45"/>
+    <circle cx="665" cy="905" r="597" stroke-width="56" pathLength="360" stroke-dasharray=".28 4.720" opacity=".65"/>
+  </g>
+  <circle cx="665" cy="905" r="635" stroke="url(#gold)" stroke-width="9"/>
+  <circle cx="665" cy="905" r="548" stroke="url(#gold)" stroke-width="4.500"/>
+  <!-- Vine tracery -->
+  <g stroke="#7f8fa0" stroke-width="4.500" opacity=".38">
+    <circle cx="655" cy="905" r="172"/>
+    <path d="M500 515Q520 425 610 425Q655 430 660 462Q680 440 662 398M460 470Q500 530 505 620Q530 700 610 815M480 545Q520 530 560 560"/>
+    <path d="M630 545Q620 620 560 745Q600 680 665 660Q740 610 850 625Q940 650 935 695Q870 690 850 625Q830 560 900 520M630 545Q680 600 690 640"/>
+    <path d="M780 795Q900 740 965 715Q1030 660 1015 560M780 795Q830 850 822 900M965 715Q1080 715 1120 755Q1020 745 1018 790Q1045 900 985 1020M905 750Q1000 755 1018 790M800 820Q850 750 905 750"/>
+    <path d="M465 750Q520 740 590 770M155 930Q200 905 230 890Q270 930 335 900M155 930Q200 945 235 915M190 860Q200 800 260 775Q230 840 240 890"/>
+    <path d="M645 1070Q640 1160 660 1200Q720 1200 800 1175Q880 1150 920 1090M645 1070Q560 1040 500 1120Q480 1180 540 1200M645 1070Q720 1060 740 1010M660 1200Q610 1250 560 1240M860 1160Q900 1190 960 1165"/>
+  </g>
+  <path d="M232 890Q220 1090 370 1190Q470 1250 560 1290" stroke="#7f7768" stroke-width="22" opacity=".45"/><path d="M232 890Q220 1090 370 1190Q470 1250 560 1290" stroke="#142a45" stroke-width="14"/>
+  <!-- Eccentric ecliptic ring -->
+  <circle cx="760" cy="872" r="393" stroke="url(#metal)" stroke-width="30"/>
+  <g stroke="url(#gold)" stroke-width="4.500"><circle cx="760" cy="872" r="408"/><circle cx="760" cy="872" r="378"/></g>
+  <!-- Tapered arms and pivot -->
+  <g fill="url(#metal)" stroke="url(#gold)" stroke-width="5.500">
+    <path d="M688 850 857 409Q846 400 834 404L655 842Z"/><path d="M590 885 206 698Q190 702 190 720L584 914Z"/>
+    <path d="M596 930 358 1152Q352 1176 380 1178L626 954Z"/><path d="M700 910 1048 1112Q1046 1126 1032 1128L676 946Z"/>
+  </g>
+  <circle cx="665" cy="905" r="64" fill="#1f2d3b" stroke="#76684f" stroke-width="5"/>
+  <circle cx="655" cy="898" r="49" fill="url(#brass)" stroke="#d2b683" stroke-width="3"/><circle cx="655" cy="898" r="12" fill="#5d4a31" stroke="#e0c592" stroke-width="3"/>
+</svg>

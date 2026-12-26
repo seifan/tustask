@@ -303,11 +303,79 @@
     "sender_id",
     "body",
     "client_id",
-    "created_at"
+    "created_at",
+    "reply_to",
+    "forwarded",
+    "has_link",
+    "edited_at",
+    "deleted_at",
+    "pinned_at",
+    "pinned_by",
+    "rev"
   ],
   "chat_reads": [
     "user_id",
     "room_key",
-    "last_id"
+    "last_id",
+    "delivered_id",
+    "muted"
+  ],
+  "chat_rooms": [
+    "room_key",
+    "rev"
+  ],
+  "chat_files": [
+    "id",
+    "owner_id",
+    "upload_key",
+    "filename",
+    "mime",
+    "kind",
+    "size",
+    "width",
+    "height",
+    "thumb",
+    "ready",
+    "created_at"
+  ],
+  "chat_file_chunks": [
+    "file_id",
+    "seq",
+    "data"
+  ],
+  "chat_message_files": [
+    "message_id",
+    "file_id",
+    "position"
+  ],
+  "chat_reactions": [
+    "message_id",
+    "user_id",
+    "emoji"
+  ],
+  "chat_mentions": [
+    "message_id",
+    "user_id"
+  ],
+  "chat_typing": [
+    "room_key",
+    "user_id",
+    "until_at"
+  ],
+  "project_approval_workflows": [
+    "project_id",
+    "configuration"
+  ],
+  "project_task_reviews": [
+    "id",
+    "task_id",
+    "requester_id",
+    "reviewer_id",
+    "routes",
+    "submitted_at",
+    "decision",
+    "reason",
+    "decided_at",
+    "consumed_at"
   ]
 }

@@ -18,4 +18,7 @@ rejects(fn()=>tusValidateWorkflow($changed,$items));
 $clean=tusValidatePreferences(['accent'=>'#00c9ae','theme'=>'dark','font'=>'large','home'=>'tasks','reportRange'=>'7','reportTab'=>'personal','personalMetrics'=>[true,false,true,true],'projectMetrics'=>[true,true,true,true],'personalWorkflow'=>$items,'user_id'=>999],[]);
 check(!isset($clean['user_id']),'untrusted user key ignored');
 check($clean['personalWorkflow'][3]['id']==='review','custom personal workflow preserved');
+check($clean['calendar']==='jalali','calendar defaults for older clients');
+check(tusValidatePreferences(array_diff_key($clean,['calendar'=>1]),['calendar'=>'gregorian'])['calendar']==='gregorian','older client keeps the calendar');
+rejects(fn()=>tusValidatePreferences(['calendar'=>'lunar']+$clean,[]));
 echo "Preference validators passed.\n";

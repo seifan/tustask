@@ -208,15 +208,16 @@
     }
     function editProgress(task) {
       const expected=revision(), value=input('number',task.effective_progress??task.progress??0);
-      value.min='0';value.max='100';value.step='1';
-      const options=data.workflow||[{id:'todo',name:'در انتظار',type:'todo'},{id:'doing',name:'در حال انجام',type:'doing'},{id:'done',name:'تکمیل‌شده',type:'done'}];
+      const max=task.approval_required&&task.status!=='done'?99:100;
+      value.min='0';value.max=String(max);value.step='1';
+      const options=(data.workflow||[{id:'todo',name:'در انتظار',type:'todo'},{id:'doing',name:'در حال انجام',type:'doing'},{id:'done',name:'تکمیل‌شده',type:'done'}]).filter(o=>max===100||o.type!=='done');
       const selected=()=>options.find(o=>o.id===status.value)||options[0];
       const status=select(options.map(o=>[o.id,o.name]),options.find(o=>o.id===task.custom_status_id&&o.type===task.status)?.id||options.find(o=>o.type===task.status)?.id||'todo');
       status.onchange=()=>{const type=selected().type;if(type==='done')value.value=100;else if(type==='todo')value.value=0;else if(Number(value.value)===100)value.value=0;};
-      value.oninput=()=>{const n=Number(value.value),type=n===100?'done':n>0?'doing':'todo';if(selected().type!==type)status.value=options.find(o=>o.type===type).id;};
+      value.oninput=()=>{const n=Number(value.value),type=n===100&&max===100?'done':n>0?'doing':'todo';if(selected().type!==type)status.value=options.find(o=>o.type===type).id;};
       dialog('تغییر وضعیت و پیشرفت','ذخیره',[field('وضعیت',status),field('درصد پیشرفت',value)],async()=>{
         const progress=Number(value.value),choice=selected();
-        if(value.value===''||!Number.isInteger(progress)||progress<0||progress>100)throw Error('درصدی بین صفر و صد وارد کنید.');
+        if(value.value===''||!Number.isInteger(progress)||progress<0||progress>max)throw Error('درصد پیشرفت را در محدودهٔ مجاز وارد کنید.');
         await write('project_task_progress',{task_id:task.id,status:choice.type,progress,...(data.workflow?{custom_status_id:choice.id}:{})},expected);
       });
     }
@@ -361,7 +362,7 @@
       const row=rowBase(task.title,isSub?'subtask':'task',progress);
       row.dataset.taskId=id;
       mover?.bind(row,'t:'+id,task.title);
-      if(!subs.length&&!checks.length&&canFinish(task)){
+      if(!subs.length&&!checks.length&&canFinish(task)&&(!task.approval_required||status==='done')&&!task.approval_pending){
         const check=input('checkbox');check.checked=status==='done';check.setAttribute('aria-label','تکمیل '+task.title);
         check.disabled=blocked&&status!=='done';
         check.onchange=async()=>{
@@ -382,18 +383,21 @@
         actions.push(['افزودن مورد چک‌لیست',()=>editCheck(task)]);
       }
       if(config.openComments)actions.push(['کامنت‌ها',()=>config.openComments(task)]);
+      if(config.openApproval)actions.push(['بررسی وظیفه',()=>config.openApproval(task)]);
       if(config.canManageDependencies)actions.push(['پیش‌نیازها',()=>editDependencies(task)]);
       const focus=task.status!=='done'&&config.focusButton?.(task);
       if(focus)row.append(focus);
-      if(!subs.length&&!checks.length&&canFinish(task))actions.push(['تغییر پیشرفت',()=>editProgress(task)]);
+      if(!subs.length&&!checks.length&&canFinish(task)&&!task.approval_pending)actions.push(['تغییر پیشرفت',()=>editProgress(task)]);
       if(actions.length)row.append(menu(actions));
       const shownSubs=orderedTasks(subs), shownChecks=filtering()?[]:checks;
       const children=shownSubs.length||shownChecks.length?()=>list([...shownSubs.map(value=>({task:value})),...shownChecks.map(value=>({item:value}))],
         entry=>entry.task?taskRow(entry.task):checkRow(entry.item,task)):null;
       const priority=Object.fromEntries(priorityOptions)[task.priority]||'عادی';
-      const columns=[['مسئولان',ownerText('task',id)||'—','owner'],['وضعیت',blocked?'در انتظار پیش‌نیاز':statusLabel||'—','state'],
+      if(task.approval_status)row.style.borderInlineStart='4px solid '+task.approval_status.color;
+      const columns=[['مسئولان',ownerText('task',id)||'—','owner'],['وضعیت',task.approval_status?.name||(blocked?'در انتظار پیش‌نیاز':statusLabel||'—'),'state'],
         ['اولویت',priority,'priority'],['موعد انجام',end?(config.formatDate?config.formatDate(end):end):'—','date']];
-      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';if(!blocked&&/^#[0-9a-f]{6}$/i.test(task.custom_status_color||''))row.dataset.workflowColor=task.custom_status_color;
+      row.dataset.status=status||'todo';row.dataset.priority=task.priority||'normal';const picked=window.TusTaskPreferences?.statusColor(status||'todo',task.custom_status_color)||task.custom_status_color;
+      if(!blocked&&/^#[0-9a-f]{6}$/i.test(picked||''))row.dataset.workflowColor=task.custom_status_color;
       return branch(k,task.title,row,children,columns);
     }
     function phaseRow(phase) {

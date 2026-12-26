@@ -23,10 +23,10 @@ jobs:
         with:
           php-version: '8.3'
           extensions: pdo_mysql
-      - run: php -l api.php && php -l lib/api/projects-api.php && php -l lib/api/support-api.php && php -l lib/api/chat-api.php
+      - run: php -l api.php && php -l lib/api/projects-api.php && php -l lib/api/support-api.php && php -l lib/api/chat-api.php && php -l lib/api/chat-files-api.php && php -l lib/api/project-activity-api.php
       - run: php -l tests/router.php
-      - run: node --check assets/js/projects-ui.js && node --check assets/js/support-ui.js && node --check assets/js/chat-ui.js
-      - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs tests/assignments.test.cjs tests/chat-state.test.cjs
+      - run: node --check assets/js/projects-ui.js && node --check assets/js/support-ui.js && node --check assets/js/chat-core.js && node --check assets/js/chat-files.js && node --check assets/js/chat-demo.js && node --check assets/js/chat-ui.js && node --check assets/js/assigned-tasks.js && node --check assets/js/project-activity.js && node --check assets/js/project-members.js
+      - run: node --test tests/workflow-navigation.test.cjs tests/shared-workflow.test.cjs tests/assignments.test.cjs tests/assigned-tasks.test.cjs tests/project-activity.test.cjs tests/project-members.test.cjs tests/chat-core.test.cjs tests/chat-state.test.cjs tests/task-schedule.test.cjs tests/calendar.test.cjs tests/preferences.test.cjs
       - run: php -l lib/api/reminders.php && php -l reminder-worker.php && node tests/task-tools.mjs
       - run: php -l lib/api/focus-api.php && node --check assets/js/focus-ui.js && node --test tests/focus-core.mjs
       - run: node --check assets/js/personal-sync.js && node --test tests/personal-sync.mjs
@@ -44,6 +44,7 @@ jobs:
           test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM task_checklist_items;')" = "80"
           test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM focus_sessions;')" = "90"
           test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM chat_messages;')" = "0"
+          test "$(mysql -h127.0.0.1 -uroot -N tustask_ci_demo -e 'SELECT COUNT(*) FROM project_task_reviews WHERE decision IS NULL;')" = "1"
       - name: Apply the schema twice and test the multi-user HTTP API
         env:
           MYSQL_PWD: test-only
@@ -65,8 +66,15 @@ jobs:
           trap 'cat /tmp/viratask-php.log' ERR
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8082/ -o /dev/null
           node tests/chat-api.mjs
+          node tests/chat-features-api.mjs
+          node tests/chat-files-api.mjs
           node tests/projects.mjs
+          node tests/project-activity-api.mjs
+          node tests/project-members-api.mjs
+          node tests/team-access-api.mjs
           node tests/focus-api.mjs
           node tests/personal-sync-api.mjs
           node tests/team-management-completion.mjs
+          mysql -h127.0.0.1 -uroot viratest < tests/task-approval-fixture.sql
+          VIRATASK_TEST_URL=http://127.0.0.1:8082 node tests/task-approval.mjs
           php tests/reminders.php

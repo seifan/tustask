@@ -37,6 +37,10 @@ function tusValidatePreferences($input, $previous) {
         if (!in_array($input[$key]??null,$values,true)) out(['error'=>'invalid_preferences'],400);
         $clean[$key]=$input[$key];
     }
+    // Optional: clients installed before this setting do not send it, and must not reset it.
+    $calendar=$input['calendar']??$previous['calendar']??'jalali';
+    if (!in_array($calendar,['jalali','gregorian'],true)) out(['error'=>'invalid_preferences'],400);
+    $clean['calendar']=$calendar;
     foreach (['personalMetrics','projectMetrics'] as $key) {
         $v=$input[$key]??null;
         if (!is_array($v)||array_values($v)!==$v||count($v)!==4) out(['error'=>'invalid_preferences'],400);
