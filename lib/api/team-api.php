@@ -209,7 +209,9 @@ function teamDispatch($db,$in,$act,$u) {
    'activity'=>v2query($db,'SELECT * FROM team_activity WHERE team_id=? ORDER BY id DESC LIMIT 100',[$id])->fetchAll(PDO::FETCH_ASSOC)]);
  }
  if(!$write)out(['error'=>'unknown_action'],400);
- $held=in_array($act,['v2_team_update','v2_team_member','v2_team_role','v2_team_link','v2_team_delete'],true)?teamAssignees($db,$id):[];
+ $access=in_array($act,['v2_team_update','v2_team_member','v2_team_role','v2_team_link','v2_team_delete'],true);
+ $held=$access?teamAssignees($db,$id):[];
+ $reviewers=$access?approvalReviewers($db,v2query($db,'SELECT project_id FROM team_projects WHERE team_id=? UNION SELECT project_id FROM team_project_recipients WHERE team_id=?',[$id,$id])->fetchAll(PDO::FETCH_COLUMN)):[];
  if($act==='v2_team_delete') {
   if((int)$settings['manager_id']!==$u)out(['error'=>'forbidden'],403);
   v2query($db,"UPDATE invitations i JOIN team_invitation_origins o ON o.invitation_id=i.id SET i.status='revoked' WHERE o.team_id=? AND i.status='pending'",[$id]);
@@ -302,5 +304,6 @@ function teamDispatch($db,$in,$act,$u) {
   teamLog($db,$id,$u,!empty($in['remove'])?'unlink_project':'link_project',$project);
  }
  teamReleaseAssignees($db,$held,$u);
+ approvalReportLost($db,$reviewers);
  $db->commit();out(['ok'=>true]);
 }
