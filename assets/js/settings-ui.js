@@ -51,20 +51,18 @@
     }
     const updateTheme=()=>themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===ctx.getTheme())));
     appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();ctx.watchTheme?.(updateTheme);
-    if (ctx.template) {
-    const templateOptions=e('div','ts-template-options');
-    const templateButtons=[];
-    let selected=ctx.template.read();
-    const updateTemplate=()=>templateButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.template===selected)));
-    for(const [value,label] of [['modern','قالب جدید'],['classic','قالب کلاسیک'],['glass','قالب شیشه‌ای']]){
-      const choice=action(label,()=>{selected=value;if(value!=='glass')ctx.template.save(value);updateTemplate();});
-      choice.dataset.template=value;templateButtons.push(choice);templateOptions.append(choice);
-    }
-    updateTemplate();
-    appearance.append(e('h4','','قالب برنامه'),templateOptions,action('ذخیره قالب',()=>{
-      ctx.template.save(selected);
-      notify('قالب برنامه ذخیره شد.');
-    },'pref-primary'));
+    if(ctx.glassColor){
+      const palette=e('div','glass-palette');
+      const input=e('input');input.type='color';input.value=ctx.glassColor.get();
+      input.setAttribute('aria-label','رنگ دلخواه برنامه');
+      const buttons=[];
+      const update=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===ctx.glassColor.get())));
+      for(const [label,color] of [['زمردی','#008c65'],['آبی','#2563eb'],['فیروزه‌ای','#008d83'],['یاسی','#7855bd'],['کهربایی','#a65c00']]){
+        const b=action(label,()=>{ctx.glassColor.set(color);input.value=color;update();});
+        b.dataset.color=color;b.style.setProperty('--swatch',color);buttons.push(b);palette.append(b);
+      }
+      input.oninput=()=>{ctx.glassColor.set(input.value);update();};palette.append(input);update();
+      appearance.append(e('h4','','رنگ برنامه'),palette);
     }
     const security=card('حساب و امنیت','team');
     row(security,'بازیابی رمز عبور','ارسال لینک به ایمیل تأییدشده حساب',action('بازیابی رمز',ctx.resetPassword));

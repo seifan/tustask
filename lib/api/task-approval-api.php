@@ -83,6 +83,40 @@ function approvalProtectStructure($db,$project,$task,$phase=null) {
         out(['error'=>'approval_pending'],409);
 }
 
+// Reviewers who have requests waiting and can still decide them, as [project => [user, ...]]. Call before changing access.
+function approvalReviewers($db,$projects) {
+    $held=[];
+    if (!$projects) return $held;
+    foreach (v2query($db,'SELECT DISTINCT t.project_id,r.reviewer_id FROM project_task_reviews r JOIN project_tasks t ON t.id=r.task_id
+        WHERE r.decision IS NULL AND t.project_id IN ('.v2placeholders($projects).')',array_values($projects))->fetchAll(PDO::FETCH_NUM) as [$project,$reviewer])
+        if (v2permission($db,(int)$project,(int)$reviewer,'complete')) $held[(int)$project][]=(int)$reviewer;
+    return $held;
+}
+
+// Call after the change with the earlier list. The project owner gets one notice per reviewer who can no longer decide.
+function approvalReportLost($db,$held) {
+    foreach ($held as $project=>$reviewers) foreach ($reviewers as $reviewer) {
+        if (v2permission($db,$project,$reviewer,'complete')) continue;
+        $tasks=v2query($db,'SELECT r.task_id FROM project_task_reviews r JOIN project_tasks t ON t.id=r.task_id
+            WHERE t.project_id=? AND r.reviewer_id=? AND r.decision IS NULL ORDER BY r.id',[$project,$reviewer])->fetchAll(PDO::FETCH_COLUMN);
+        $owner=v2query($db,'SELECT owner_id FROM projects WHERE id=?',[$project])->fetchColumn();
+        if ($tasks && $owner) v2notify($db,(int)$owner,'approval_reviewer_lost',
+            ['project_id'=>$project,'task_id'=>(int)$tasks[0],'tasks'=>count($tasks)]);
+    }
+}
+
+// Hands waiting requests to the new reviewer. Nobody reviews their own request, so those stay; returns how many.
+function approvalReassign($db,$project,$reviewer) {
+    $unmoved=0;
+    foreach (v2query($db,'SELECT r.id,r.task_id,r.requester_id FROM project_task_reviews r JOIN project_tasks t ON t.id=r.task_id
+        WHERE t.project_id=? AND r.decision IS NULL AND r.reviewer_id<>? ORDER BY r.id',[$project,$reviewer])->fetchAll(PDO::FETCH_ASSOC) as $review) {
+        if ((int)$review['requester_id']===$reviewer) { $unmoved++; continue; }
+        v2query($db,'UPDATE project_task_reviews SET reviewer_id=? WHERE id=?',[$reviewer,$review['id']]);
+        v2notify($db,$reviewer,'approval_requested',['project_id'=>$project,'task_id'=>(int)$review['task_id']]);
+    }
+    return $unmoved;
+}
+
 function approvalSave($db,$project,$input) {
     $enabled=$input['enabled']??null;
     $phases=$input['phases']??null;
@@ -118,6 +152,12 @@ function approvalSave($db,$project,$input) {
         'stages'=>array_values(array_unique($stages)),'statuses'=>$custom,'approve'=>$approve,'reject'=>$reject];
     v2query($db,'INSERT INTO project_approval_workflows(project_id,configuration) VALUES(?,?)
         ON DUPLICATE KEY UPDATE configuration=VALUES(configuration)',[$project,json_encode($config,JSON_THROW_ON_ERROR)]);
+    return $reviewer?approvalReassign($db,$project,$reviewer):0;
+}
+
+function approvalCanWithdraw($db,$project,$user,$review) {
+    return v2role($db,$project,$user)==='admin' ||
+        ((int)$review['requester_id']===$user && v2permission($db,$project,$user,'complete'));
 }
 
 function approvalReview($db,$project,$user,$input) {
@@ -159,6 +199,18 @@ function approvalReview($db,$project,$user,$input) {
         v2query($db,'INSERT INTO project_task_reviews(task_id,requester_id,reviewer_id,routes,submitted_at)
             VALUES(?,?,?,?,UTC_TIMESTAMP())',[$id,$user,$reviewer,json_encode($routes,JSON_THROW_ON_ERROR)]);
         v2notify($db,$reviewer,'approval_requested',['project_id'=>$project,'task_id'=>$id]);
+        return $id;
+    }
+    if ($request==='withdraw') {
+        // Undoes the submission: the task goes back to how it was before the request.
+        if (!$review || $review['decision']!==null || (int)$review['id']!==pgId($input['review_id']??null))
+            out(['error'=>'review_already_decided'],409);
+        if (!approvalCanWithdraw($db,$project,$user,$review)) out(['error'=>'forbidden'],403);
+        v2query($db,'DELETE FROM project_task_reviews WHERE id=? AND decision IS NULL',[$review['id']]);
+        pgRebuild($db,$project);
+        $requester=(int)$review['requester_id'];
+        if ($requester!==$user && v2permission($db,$project,$requester,'view'))
+            v2notify($db,$requester,'approval_withdrawn',['project_id'=>$project,'task_id'=>$id]);
         return $id;
     }
     if (!in_array($request,['approve','reject'],true)) out(['error'=>'invalid_review_operation'],400);
@@ -215,7 +267,9 @@ function approvalDetails($db,$project,$user,$task) {
         'can_finish'=>!$archived && $row['status']==='doing' && $passed &&
             ($assigned || v2permission($db,$project,$user,'edit_others')),
         'can_submit'=>$required && !$pending && $assigned && $row['status']==='doing',
-        'can_decide'=>$pending && $canComplete && $reviewer===$user];
+        'can_decide'=>$pending && $canComplete && $reviewer===$user,
+        'can_withdraw'=>$pending && !$archived && approvalCanWithdraw($db,$project,$user,$latest),
+        'reviewer_lost'=>$pending && !v2permission($db,$project,$reviewer,'complete')];
 }
 
 function approvalQueue($db,$user) {

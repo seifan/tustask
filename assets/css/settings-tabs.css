@@ -12,8 +12,8 @@
 #projectWorkspace .pref-swatch[aria-pressed=true]{outline:2px solid var(--vt-text);outline-offset:3px}
 #projectWorkspace .pref-segments{display:flex;gap:8px;flex-wrap:wrap}
 #projectWorkspace .pref-segments button[aria-pressed=true],#projectWorkspace .pref-home-choice[aria-pressed=true]{border-color:var(--vt-accent);color:var(--vt-accent);background:color-mix(in srgb,var(--vt-accent) 8%,var(--vt-surface))}
-#projectWorkspace .pref-primary{background:var(--vt-accent);color:var(--vt-primary-ink);border-color:var(--vt-accent);justify-self:start}
-#projectWorkspace .pref-primary:hover{color:var(--vt-primary-ink);filter:brightness(1.07)}
+#projectWorkspace .pref-primary{background:var(--vt-accent);color:#08171e;border-color:var(--vt-accent);justify-self:start}
+#projectWorkspace .pref-primary:hover{color:#08171e;filter:brightness(1.07)}
 #projectWorkspace .pref-sample{border:1px solid var(--vt-border);border-radius:12px;padding:16px;color:var(--vt-text);background:var(--vt-elev)}
 #projectWorkspace .ts-settings[data-font-size=small] .pref-sample{font-size:12px}#projectWorkspace .ts-settings[data-font-size=normal] .pref-sample{font-size:16px}#projectWorkspace .ts-settings[data-font-size=large] .pref-sample{font-size:21px}
 #projectWorkspace .pref-home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}

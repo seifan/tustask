@@ -31,17 +31,16 @@ const server=createServer(async(req,res)=>{
       const upstream=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body});
       res.writeHead(upstream.status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(await upstream.text());return;
     }
-    const loginPreview=path==='/login-preview' || (path==='/glass.html' && url.searchParams.get('loginPreview')==='1');
-    const file=loginPreview || path==='/preview' ? 'glass.html' : path==='/' ? 'index.html' : path.slice(1);
-    const allowed=/^(?:index\.html|classic\.html|glass\.html|manifest\.json|(?:assets|classic-assets|glass-assets|icons)\/[a-zA-Z0-9_./-]+)$/;
+    const loginPreview=path==='/login-preview' || (path==='/index.html' && url.searchParams.get('loginPreview')==='1');
+    const file=loginPreview || path==='/preview' || path==='/' ? 'index.html' : path.slice(1);
+    const allowed=/^(?:index\.html|classic\.html|glass\.html|manifest\.json|(?:assets|icons)\/[a-zA-Z0-9_./-]+)$/;
     if(req.method!=='GET' || file.includes('..') || !allowed.test(file)){res.writeHead(404).end();return;}
     let data=await readFile(resolve(root,file));
-    if(file.endsWith('.html')){
+    if(file==='index.html'){
       data=data.toString('utf8');
       if(path==='/preview' || loginPreview){
-        const target=loginPreview?'glass.html?loginPreview=1':'glass.html';
-        data=data.replace('<script src="assets/js/app-template.js"></script>',
-          '<script>localStorage.setItem("tustask-app-template","glass");history.replaceState(null,"",'+JSON.stringify(target)+');</script><script src="assets/js/app-template.js"></script>');
+        const target=loginPreview?'index.html?loginPreview=1':'index.html';
+        data=data.replace('<head>','<head><script>history.replaceState(null,"",'+JSON.stringify(target)+');</script>');
       }
       const init=loginPreview ? 'show(false);' :
         'completeLogin('+JSON.stringify(await getSession())+','+JSON.stringify(username)+');';

@@ -42,7 +42,7 @@ const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8
 const server = createServer(async (req,res) => {
   const requestUrl=new URL(req.url,'http://127.0.0.1');
   const path=requestUrl.pathname;
-  const loginPreview=path==='/login-preview' || (path==='/glass.html' && requestUrl.searchParams.get('loginPreview')==='1');
+  const loginPreview=path==='/login-preview' || (path==='/index.html' && requestUrl.searchParams.get('loginPreview')==='1');
   if (path === '/api.php' && req.method === 'POST') {
     try {
       let body = '';
@@ -65,18 +65,16 @@ const server = createServer(async (req,res) => {
     } catch { res.writeHead(400).end('{}'); }
     return;
   }
-  const file = loginPreview || path === '/preview' ? 'glass.html' : path === '/' ? 'index.html' : path.slice(1);
-  const allowed = /^(?:index\.html|classic\.html|glass\.html|manifest\.json|(?:assets|classic-assets|glass-assets|icons)\/[a-zA-Z0-9_./-]+)$/;
+  const file = loginPreview || path === '/preview' || path === '/' ? 'index.html' : path.slice(1);
+  const allowed = /^(?:index\.html|classic\.html|glass\.html|manifest\.json|(?:assets|icons)\/[a-zA-Z0-9_./-]+)$/;
   if (file.includes('..')) { res.writeHead(404).end(); return; }
   if (req.method !== 'GET' || !allowed.test(file)) { res.writeHead(404).end(); return; }
   try {
     let data = await readFile(resolve(root,file));
-    if (file === 'index.html' || file === 'classic.html' || file === 'glass.html') {
+    if (file === 'index.html') {
       data = data.toString('utf8');
-      if(path==='/preview') data=data.replace('<script src="assets/js/app-template.js"></script>',
-        '<script>localStorage.setItem("tustask-app-template","glass");history.replaceState(null,"","glass.html");</script><script src="assets/js/app-template.js"></script>');
-      if(loginPreview) data=data.replace('<script src="assets/js/app-template.js"></script>',
-        '<script>localStorage.setItem("tustask-app-template","glass");history.replaceState(null,"","glass.html?loginPreview=1");</script><script src="assets/js/app-template.js"></script>');
+      if(path==='/preview' || loginPreview) data=data.replace('<head>',
+        `<head><script>history.replaceState(null,"","index.html${loginPreview ? '?loginPreview=1' : ''}");</script>`);
       data = data.replace('</head>',`<script>
         if ('serviceWorker' in navigator) navigator.serviceWorker.register=()=>Promise.resolve();
       </script></head>`).replace('</body>',`<script>

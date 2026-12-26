@@ -1,9 +1,9 @@
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Light.woff") format("woff");font-weight:300;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Regular.woff") format("woff");font-weight:400;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Medium.woff") format("woff");font-weight:500;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-Bold.woff") format("woff");font-weight:700;font-display:swap}
-@font-face{font-family:PeydaGlass;src:url("./fonts/PeydaFaNumWeb-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Light.woff") format("woff");font-weight:300;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Regular.woff") format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Medium.woff") format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-SemiBold.woff") format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-Bold.woff") format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:PeydaGlass;src:url("../fonts/PeydaFaNumWeb-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
 
 html:root[data-app-template="glass"]{
  --vt-font:PeydaGlass,Tahoma,Arial,sans-serif;--rd-display:PeydaGlass,Tahoma,Arial,sans-serif;
@@ -79,7 +79,31 @@ html[data-app-template="glass"] body :is(.vt-sidebar,.vt-header){background:var(
  }
  html[data-app-template="glass"] body .vt-header{top:16px;padding:10px 16px;margin-inline:0;margin-bottom:24px}
  html[data-app-template="glass"] body.vt-collapsed .vt-sidebar{width:72px}
+ /* Above the create button: theme at the start of the row, sidebar toggle at the end; folded, they stack. */
+ html[data-app-template="glass"] body .vt-brand{min-height:44px}
+ html[data-app-template="glass"] body .vt-brand .vt-brand-full{width:120px;min-width:0}
+ html[data-app-template="glass"] body .vt-side-tools{display:flex;justify-content:space-between;margin-block-start:auto}
+ html[data-app-template="glass"] body.vt-collapsed .vt-side-tools{flex-direction:column;align-items:center;gap:4px}
+ html[data-app-template="glass"] body .vt-side-tools + .vt-quick{margin-block-start:0}
+ html[data-app-template="glass"] body .vt-side-tools button{
+  display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;
+  border:0;border-radius:var(--vt-button);background:transparent;cursor:pointer;
+ }
+ html[data-app-template="glass"] body .vt-side-tools button:hover{background:var(--accbg)}
+ html[data-app-template="glass"] body .vt-side-tools button:focus-visible{outline:2px solid var(--vt-accent);outline-offset:-2px}
+ html[data-app-template="glass"] body .vt-side-tools .vt-label{display:none}
+ html[data-app-template="glass"] body .vt-side-tools svg{width:20px;height:20px}
+ html[data-app-template="glass"] body .vt-collapse[aria-pressed="true"] svg{fill:currentColor}
 }
+/* Short laptop screens: tighter spacing keeps the bottom row in view without scrolling. */
+@media(min-width:901px) and (max-height:760px){
+ html[data-app-template="glass"] body .vt-sidebar{inset-block:12px;padding-block:12px;gap:10px}
+ html[data-app-template="glass"] body .vt-sidebar :is(.vt-nav,.vt-extra){gap:2px}
+ html[data-app-template="glass"] body .vt-sidebar :is(.vt-nav,.vt-extra) button{min-height:40px;padding-block:6px}
+ html[data-app-template="glass"] body .vt-side-tools button{height:36px;min-height:36px}
+}
+/* The phone's bottom bar has no room for them; the theme is in settings there. */
+@media(max-width:900px){html[data-app-template="glass"] body .vt-side-tools{display:none}}
 html[data-app-template="glass"] body .vt-stat::after{display:none}
 html[data-app-template="glass"] body .vt-stat{background:var(--glass-surface)}
 @media(min-width:1200px){
@@ -110,9 +134,9 @@ html[data-app-template="glass"] body .project-gantt-scroll{border-radius:16px;ov
 html[data-app-template="glass"] body .glass-palette{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 html[data-app-template="glass"] body .glass-palette button{border:2px solid var(--swatch);border-radius:12px}
 html[data-app-template="glass"] body .glass-palette button[aria-pressed="true"]{outline:2px solid var(--swatch);outline-offset:2px}
-html[data-app-template="glass"][data-theme="dark"] img.tustask-wordmark{content:url("../icons/tustask-wordmark-on-dark.svg")}
+html[data-app-template="glass"][data-theme="dark"] img.tustask-wordmark{content:url("../../icons/tustask-wordmark-on-dark.svg")}
 html[data-app-template="glass"][data-theme="dark"]:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) :is(.vt-brand,.vt-mobile-brand) img.tustask-wordmark{
- content:url("../icons/tustask-wordmark-project.svg");
+ content:url("../../icons/tustask-wordmark-project.svg");
 }
 @media(prefers-reduced-transparency:reduce){
  html[data-app-template="glass"]{--glass-surface:var(--glass-raised)}
@@ -192,7 +216,7 @@ html[data-app-template="glass"] #auth #bLogin{
 }
 html[data-app-template="glass"] #auth :is(.login-link,.support-link){color:var(--vt-accent)}
 html[data-app-template="glass"]:not([data-theme="dark"]) #auth img.tustask-wordmark{
- content:url("../icons/tustask-wordmark.svg");
+ content:url("../../icons/tustask-wordmark.svg");
 }
 @media(max-width:799px){
  html[data-app-template="glass"] #auth:not([hidden]){

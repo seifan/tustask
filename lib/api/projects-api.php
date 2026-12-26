@@ -513,6 +513,7 @@ function v2dispatch($db,$in,$act){
  v2lockProject($db,$p);v2admin($db,$p,$u);
  $previous=v2role($db,$p,$member);
  if(!$previous||$previous==='admin')out(['error'=>'forbidden'],403);
+ $reviewers=approvalReviewers($db,[$p]);
  if($role!=='member'){
   v2query($db,'DELETE a FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id WHERE t.project_id=? AND a.user_id=?',[$p,$member]);
    v2query($db,'DELETE a FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id=?',[$p,$member]);
@@ -525,6 +526,7 @@ function v2dispatch($db,$in,$act){
  else v2query($db,'UPDATE project_members SET role=? WHERE project_id=? AND user_id=?',[$role,$p,$member]);
  // A team link can still grant the old access. Undo everything, including the removed assignments.
  if(v2role($db,$p,$member)!==($role==='remove'?false:$role))out(['error'=>'inherited_access'],409);
+ approvalReportLost($db,$reviewers);
   v2touchProject($db,$p);activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_assign':
  $id=(int)($in['task_id']??0);

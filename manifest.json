@@ -4,7 +4,7 @@
   "lang": "fa",
   "dir": "rtl",
   "id": "./index.html",
-  "start_url": "./glass.html",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f6f7",

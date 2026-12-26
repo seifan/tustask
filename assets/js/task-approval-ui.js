@@ -1,6 +1,7 @@
 'use strict';
 window.TusTaskApproval = ({api,getToken,isPreview,messages,node,el,select,projectButton,projectField,projectDialog,stampDate,statusNames,fa}) => {
-const approvalNotifications={approval_requested:'درخواست تأیید وظیفه',approval_approved:'وظیفه تأیید شد',approval_rejected:'درخواست اصلاح وظیفه'};
+const approvalNotifications={approval_requested:'درخواست تأیید وظیفه',approval_approved:'وظیفه تأیید شد',approval_rejected:'درخواست اصلاح وظیفه',
+  approval_withdrawn:'درخواست تأیید پس گرفته شد',approval_reviewer_lost:'تأییدکننده دیگر به پروژه دسترسی ندارد'};
 async function approvalCall(action,payload) {
   const session=getToken();
   const result=await api('project_approval_'+action,payload);
@@ -26,6 +27,8 @@ async function openTaskApproval(project_id,task_id,refresh) {
   if(!data.pending&&custom&&data.task.status!=='done')state.style.borderInlineStart='4px solid '+custom.color;
   const fields=[node('h3',data.task.title),state];
   if(data.reviewer_name)fields.push(node('p','تأییدکننده · '+data.reviewer_name));
+  if(data.reviewer_lost)fields.push(node('p','این تأییدکننده دیگر نمی‌تواند تصمیم بگیرد. '+(data.can_withdraw?
+    'درخواست را پس بگیرید یا در «گردش تأیید پروژه» تأییدکنندهٔ دیگری انتخاب شود.':'مدیر پروژه باید تأییدکنندهٔ دیگری انتخاب کند.')));
   if(data.task.description)fields.push(node('p',data.task.description));
   if(data.history.length)fields.push(el('section',{},[node('h3','تاریخچهٔ بررسی'),el('ol',{},data.history.map(entry=>{
     const when=stampDate(entry.decided_at||entry.submitted_at);
@@ -56,6 +59,26 @@ async function openTaskApproval(project_id,task_id,refresh) {
     dialog.addEventListener('close',()=>Promise.resolve().then(()=>refresh?.()).catch(error=>alert(error.message)),{once:true});
   });
   if(toggleReason)dialog.querySelector('footer').prepend(toggleReason);
+  if(data.can_withdraw) {
+    const withdraw=projectButton('پس گرفتن درخواست',async()=>{
+      const save=dialog.querySelector('button[type=submit]');
+      if(save?.disabled||!confirm('درخواست تأیید پس گرفته شود؟ وظیفه به وضعیت پیش از ارسال برمی‌گردد.'))return;
+      if(save)save.disabled=true;
+      try {
+        await approvalCall('review',{project_id,task_id,revision:data.revision,operation:'withdraw',review_id:Number(latest.id)});
+        dialog.close();
+        Promise.resolve().then(()=>refresh?.()).catch(error=>alert(error.message));
+      } catch(error) {
+        const status=dialog.querySelector('[role=status]');
+        status.textContent=error.message;
+        status.scrollIntoView({block:'nearest'});
+        if(save)save.disabled=false;
+      }
+    });
+    let footer=dialog.querySelector('footer');
+    if(!footer){footer=el('footer');dialog.querySelector('form').append(footer);}
+    footer.prepend(withdraw);
+  }
 }
 async function openApprovalSettings(project,members,structure,refresh) {
   const project_id=project.id;
@@ -106,11 +129,12 @@ async function openApprovalSettings(project,members,structure,refresh) {
     }),
     projectField('پس از تأیید',approvals),projectField('پس از رد',rejections)
   ],async()=>{
-    await approvalCall('save',{project_id,revision,enabled:enabled.checked,reviewer_id:reviewer.value?Number(reviewer.value):null,
+    const saved=await approvalCall('save',{project_id,revision,enabled:enabled.checked,reviewer_id:reviewer.value?Number(reviewer.value):null,
       phases:phaseFields.filter(item=>item.checkbox.checked).map(item=>item.id),
       stages:stageFields.filter(item=>item.checkbox.checked).map(item=>item.id),
       statuses:[...statuses].map(([id,status])=>({id,name:status.name.value.trim(),color:status.color.value})),
       approve:approvals.value,reject:rejections.value});
+    if(saved.unmoved)alert(fa(saved.unmoved)+' درخواست به تأییدکنندهٔ تازه منتقل نشد، چون خود او آن را فرستاده است. می‌توانید آن را از «بررسی وظیفه» پس بگیرید.');
     Promise.resolve().then(refresh).catch(error=>alert(error.message));
   });
 }

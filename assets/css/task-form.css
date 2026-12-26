@@ -1,9 +1,15 @@
 /* Personal task editor, and the four priority colours it shares with the task list. */
 :root {
-  --tf-low:var(--c0); --tf-low-text:var(--c0); --tf-low-surface:color-mix(in srgb,var(--c0) 14%,var(--vt-surface));
-  --tf-medium:var(--c6); --tf-medium-text:var(--c6); --tf-medium-surface:color-mix(in srgb,var(--c6) 14%,var(--vt-surface));
-  --tf-high:var(--c2); --tf-high-text:var(--c2); --tf-high-surface:color-mix(in srgb,var(--c2) 16%,var(--vt-surface));
-  --tf-urgent:var(--c1); --tf-urgent-text:var(--vt-urgent-text); --tf-urgent-surface:var(--vt-urgent-surface);
+  --tf-low:#3b82f6; --tf-low-text:#8fc0ff; --tf-low-surface:#17304d;
+  --tf-medium:#eab308; --tf-medium-text:#ffdc5c; --tf-medium-surface:#393315;
+  --tf-high:#f97316; --tf-high-text:#ffab6b; --tf-high-surface:#432a1a;
+  --tf-urgent:#ef4444; --tf-urgent-text:#ff9a9a; --tf-urgent-surface:#45262b;
+}
+:root[data-theme="light"] {
+  --tf-low-text:#1d4ed8; --tf-low-surface:#dfeafe;
+  --tf-medium-text:#7a4b06; --tf-medium-surface:#fef3c0;
+  --tf-high-text:#a8380a; --tf-high-surface:#ffe7d6;
+  --tf-urgent-text:#b01c1c; --tf-urgent-surface:#fde3e3;
 }
 [data-level=low] { --tf-tone:var(--tf-low); --tf-tone-text:var(--tf-low-text); --tf-tone-surface:var(--tf-low-surface); }
 [data-level=medium] { --tf-tone:var(--tf-medium); --tf-tone-text:var(--tf-medium-text); --tf-tone-surface:var(--tf-medium-surface); }
@@ -102,4 +108,31 @@
 #personalWorkspace .meta .task-due.is-overdue { color:var(--tf-urgent-text); background:var(--tf-urgent-surface); }
 #personalWorkspace .meta .tf-icon { display:inline-grid; }
 #personalWorkspace .meta .tf-icon svg { width:13px; height:13px; }
+
+/* Task list columns: title, category, priority, status. Narrow lists keep the wrapped labels. */
+#personalWorkspace .board { container-type:inline-size; }
+#personalWorkspace .task-columns { display:none; }
+#personalWorkspace .task-extra { display:contents; }
+#personalWorkspace .meta .task-priority[data-level=low] { display:none; }
+#personalWorkspace .board .task-columns + .card { border-start-start-radius:14px; border-start-end-radius:14px; }
+@container (min-width:760px) {
+  #personalWorkspace .board :is(.task-columns,.card) {
+    display:grid; grid-template-columns:minmax(0,1fr) 170px 90px 160px; align-items:center; gap:0 14px;
+  }
+  #personalWorkspace .board .task-columns {
+    min-height:40px; padding:4px 12px; border:1px solid var(--vt-border); border-bottom:0; border-radius:14px 14px 0 0;
+    background:var(--vt-elev); color:var(--vt-muted); font-size:13px; font-weight:700;
+  }
+  #personalWorkspace .board .task-columns + .card { border-start-start-radius:0; border-start-end-radius:0; }
+  #personalWorkspace .meta { display:contents; }
+  #personalWorkspace .ctop { grid-column:1; grid-row:1; }
+  #personalWorkspace .task-extra {
+    grid-column:1; grid-row:2; display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px;
+    margin-inline-start:52px; padding-bottom:4px;
+  }
+  #personalWorkspace .meta :is(.tag,.task-priority,.task-custom-status) { grid-row:1 / span 2; justify-self:start; max-width:100%; }
+  #personalWorkspace .meta .tag { grid-column:2; overflow-wrap:anywhere; }
+  #personalWorkspace .meta .task-priority[data-level] { display:inline-flex; grid-column:3; white-space:nowrap; }
+  #personalWorkspace .meta .task-custom-status { grid-column:4; width:100%; }
+}
 .vt-pill[data-priority=high], #projectWorkspace .rp-pill[data-status=high] { color:var(--tf-high-text); background:var(--tf-high-surface); }

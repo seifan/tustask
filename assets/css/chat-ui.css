@@ -20,7 +20,8 @@
 #app .tt-chat-tabs{display:flex;gap:3px;flex-wrap:wrap}
 #app :is(.tt-chat,.tt-chat-dialog) .tt-chat-tab{font-size:12px;padding:6px 10px;border:0;border-radius:8px;color:var(--vt-muted);background:transparent}
 #app :is(.tt-chat,.tt-chat-dialog) .tt-chat-tab[aria-pressed=true]{color:var(--vt-accent);background:var(--accbg);font-weight:700}
-#app .tt-chat-rooms,#app .tt-chat-targets{overflow:auto;min-height:0;display:grid;align-content:start;gap:4px}
+/* Buttons here have min-height:0, so auto rows would shrink to fit a long list and overlap. */
+#app .tt-chat-rooms,#app .tt-chat-targets{overflow:auto;min-height:0;display:grid;grid-auto-rows:max-content;align-content:start;gap:4px}
 #app :is(.tt-chat,.tt-chat-dialog) .tt-chat-room{display:flex;align-items:center;gap:10px;text-align:start;width:100%;padding:9px 8px;color:var(--vt-text);background:transparent;border:1px solid transparent;border-radius:12px;min-width:0}
 #app :is(.tt-chat,.tt-chat-dialog) .tt-chat-room:is(:hover,[aria-pressed=true]){background:var(--vt-elev)}
 #app :is(.tt-chat,.tt-chat-dialog) .tt-chat-room[aria-pressed=true]{border-color:var(--vt-accent)}

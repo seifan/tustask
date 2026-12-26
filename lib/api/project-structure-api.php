@@ -896,7 +896,7 @@ function pgDispatch($db, $input, $action) {
     switch ($action) {
         case 'project_approval_save':
             v2admin($db,$project,$user);
-            approvalSave($db,$project,$input);
+            $result['unmoved']=approvalSave($db,$project,$input);
             break;
         case 'project_approval_review':
             $result['id']=approvalReview($db,$project,$user,$input);

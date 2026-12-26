@@ -134,4 +134,23 @@ for (const [name, lose] of Object.entries(losses)) {
   assert.deepEqual(await assigned(project_id), []);
   assert.equal((await notices('owner', 'tasks_unassigned', project_id)).length, 1);
 }
-console.log('Passed: task ready notices and assignments after team access ends');
+// A reviewer who leaves through the team while work waits for them: the owner is told once and can move the request.
+{
+  const team_id = await createTeam('تیم تأیید', {inherited: 'Member'});
+  const project_id = await createProject('پروژهٔ تأیید', [team_id], ['direct']);
+  const waiting = [];
+  for (const title of ['کار نخست', 'کار دوم']) waiting.push(await createTask(project_id, title, ['direct']));
+  const approval = async (account, action, input) => call(account, '', {action: 'project_approval_' + action, project_id,
+    revision: (await call('owner', '', {action: 'project_approval_settings', project_id})).revision, ...input});
+  const settings = {enabled: true, phases: [0], statuses: [], approve: 'done', reject: 'doing'};
+  await approval('owner', 'save', {...settings, reviewer_id: ids.inherited});
+  for (const task_id of waiting) for (const operation of ['start', 'submit']) await approval('direct', 'review', {task_id, operation});
+  await call('owner', 'team_member', {team_id, user_id: ids.inherited, role: 'Supervisor'});
+  assert.equal((await notices('owner', 'approval_reviewer_lost', project_id)).length, 0);
+  await call('owner', 'team_member', {team_id, user_id: ids.inherited, role: 'remove'});
+  const told = await notices('owner', 'approval_reviewer_lost', project_id);
+  assert.deepEqual(told.map(item => [Number(item.task_id), item.tasks]), [[waiting[0], 2]]);
+  await approval('owner', 'save', {...settings, reviewer_id: ids.owner});
+  assert.equal((await approval('owner', 'queue', {})).tasks.filter(task => Number(task.project_id) === project_id).length, 2);
+}
+console.log('Passed: task ready notices and assignments after team access ends, and reviews left without a reviewer');
