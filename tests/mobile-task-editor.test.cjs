@@ -54,10 +54,11 @@ test('mobile create: full-screen, stable controls, no forced keyboard, retained 
     const keyboard=await geometry(page);
     assert.ok(Math.abs(keyboard.sheet.height-480)<=1);
     assert.equal(keyboard.title.height,normal.title.height);assert.equal(keyboard.priority.height,normal.priority.height);assert.equal(keyboard.header.height,normal.header.height);
-    await sheet.getByRole('button',{name:'ضروری',exact:true}).tap();
+    await sheet.getByRole('button',{name:'فوری',exact:true}).tap();
     assert.equal(await title.inputValue(),'وظیفهٔ آزمایشی پایدار');
     assert.equal(await title.evaluate(x=>document.activeElement===x),true,'priority touch does not dismiss an active keyboard');
-    assert.equal(await sheet.getByRole('button',{name:'ضروری',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await sheet.getByRole('button',{name:'فوری',exact:true}).getAttribute('aria-pressed'),'true');
+    await sheet.locator('.tf-more > summary').tap();await title.focus();
     await sheet.locator('.cat-trigger').tap();await sheet.locator('.cat-option').filter({hasText:/^کار$/}).tap();
     assert.equal(await title.evaluate(x=>document.activeElement===x),true);
     const stage=stageInput(page);await stage.fill('مرحلهٔ اول');await stage.focus();
@@ -72,7 +73,7 @@ test('mobile create: full-screen, stable controls, no forced keyboard, retained 
     await saveButton(page).tap();assert.equal(await sheet.isVisible(),false);
     await page.locator('#board').getByRole('button',{name:'وظیفهٔ آزمایشی پایدار',exact:true}).tap();
     assert.equal(await sheet.locator('.steps .step').count(),3,'save commits the remaining stage');
-    assert.equal(await sheet.getByRole('button',{name:'ضروری',exact:true}).getAttribute('aria-pressed'),'true');
+    assert.equal(await sheet.getByRole('button',{name:'فوری',exact:true}).getAttribute('aria-pressed'),'true');
     await stageInput(page).fill('مرحلهٔ چهارم');await stageInput(page).focus();await sheet.locator('.addstep button').tap();
     assert.equal(await stageInput(page).evaluate(x=>document.activeElement===x),true);
     assert.equal(await sheet.locator('.steps .step').count(),4);
@@ -89,10 +90,61 @@ test('desktop edit: centered dialog, reminder can be dismissed, close does not l
     await page.locator('#fab').click();const sheet=selectForm(page),title=sheet.locator('.task-title-input');await frame(page);
     const g=await geometry(page);assert.ok(g.sheet.width<=560&&g.sheet.x>0&&g.sheet.y>=0&&g.sheet.height<=800);
     await title.fill('پیش‌نویس دسکتاپ');
-    await sheet.locator('.bell-toggle').click();assert.equal(await sheet.locator('.reminder-picker').isVisible(),true);assert.equal(await saveButton(page).isVisible(),false);
-    await sheet.locator('[data-reminder-close]').click();assert.equal(await saveButton(page).isVisible(),true);assert.equal(await title.inputValue(),'پیش‌نویس دسکتاپ');
+    await sheet.locator('.tf-add').click();assert.equal(await sheet.locator('.tf-reminder-panel').isVisible(),true);
+    await page.keyboard.press('Escape');assert.equal(await sheet.locator('.tf-reminder-panel').count(),0);assert.equal(await sheet.isVisible(),true,'Escape closes the open picker first');assert.equal(await title.inputValue(),'پیش‌نویس دسکتاپ');
     page.once('dialog',d=>d.dismiss());await sheet.getByRole('button',{name:'بستن',exact:true}).click();assert.equal(await sheet.isVisible(),true);assert.equal(await title.inputValue(),'پیش‌نویس دسکتاپ');
     page.once('dialog',d=>d.accept());await sheet.getByRole('button',{name:'بستن',exact:true}).click();assert.equal(await sheet.isVisible(),false);
     await page.locator('#fab').click();assert.equal(await sheet.locator('.task-title-input').inputValue(),'');
+  });
+});
+
+for(const mobile of [true,false])test('priority, due date, time and several reminders, '+(mobile?'mobile':'desktop'),async t=>{
+  await runPreview(t,mobile,async page=>{
+    const sheet=selectForm(page),press=name=>sheet.getByRole('button',{name,exact:true}).click(),day=n=>page.evaluate(n=>TusTaskSchedule.dayFromNow(n),n);
+    const fits=async message=>assert.equal(await sheet.locator('.sbody').evaluate(x=>x.scrollWidth<=x.clientWidth),true,message);
+    await page.locator('#fab').click();
+    assert.deepEqual(await sheet.locator('.tf-priority').allInnerTexts(),['پایین','متوسط','بالا','فوری']);assert.equal(await sheet.locator('.tf-priority svg').count(),4);
+    assert.equal(await sheet.locator('.tf-more').evaluate(x=>x.open),false,'advanced options start collapsed');
+    await sheet.locator('.task-title-input').fill('موعد و یادآوری');await press('بالا');
+    await sheet.locator('.tf-add').click();assert.equal(await sheet.getByRole('button',{name:'۵ دقیقه قبل',exact:true}).isDisabled(),true,'relative reminders need a due date');
+    await press('فردا');assert.equal(await page.evaluate(()=>newDue),await day(1));
+    await press('افزودن ساعت');assert.equal(await page.evaluate(()=>newDue),await day(1)+'T09:00');await fits('time picker');
+    await press('ساعت ۱۴');await press('دقیقه ۳۰');await press('یک دقیقه بیشتر');assert.equal(await page.evaluate(()=>newDue),await day(1)+'T14:31');
+    await press('یک دقیقه کمتر');await press('تأیید ساعت');
+    await sheet.locator('.tf-add').click();await press('۵ دقیقه قبل');await press('۱ ساعت قبل');
+    assert.deepEqual(await page.evaluate(()=>newReminders),[{before:5},{before:60}]);
+    await press('زمان دلخواه');await fits('custom reminder');await sheet.locator('.tf-custom').getByRole('button',{name:'ساعت ۸',exact:true}).click();await press('ثبت یادآوری');
+    assert.equal(await sheet.locator('.tf-reminders li').count(),3);
+    await press('ویرایش یادآوری ۵ دقیقه قبل');await press('۱۵ دقیقه قبل');await press('حذف یادآوری زمان دلخواه');
+    assert.deepEqual(await page.evaluate(()=>newReminders),[{before:15},{before:60}]);
+    await saveButton(page).click();assert.equal(await sheet.isVisible(),false);
+    const saved=await page.evaluate(()=>tasks[0]),tomorrow=await day(1);
+    assert.deepEqual([saved.pri,saved.due_at,saved.reminderAt,saved.reminderUtcs.length],[2,tomorrow+'T14:30',tomorrow+'T13:30',2]);
+    const row=page.locator('#board').getByRole('button',{name:'موعد و یادآوری',exact:true});
+    assert.equal(await page.locator('#board .task-due').count(),1);assert.equal(await page.locator('#board .card').filter({hasText:'موعد و یادآوری'}).locator('.task-priority').innerText(),'بالا');
+    await row.click();assert.equal(await sheet.locator('.tf-reminders li').count(),2);
+    await sheet.getByRole('button',{name:'تغییر ساعت، ۱۴:۳۰',exact:true}).click();await press('حذف ساعت');assert.equal(await page.evaluate(()=>tasks[0].due_at),tomorrow);
+    assert.equal(await page.evaluate(()=>tasks[0].reminderAt),tomorrow+'T08:00');
+    const anchor=await page.evaluate(()=>{tasks[0].repeatAnchor=31;return tasks[0].due_at});
+    await sheet.locator('.tf-add').click();await press('۵ دقیقه قبل');assert.equal(await page.evaluate(()=>tasks[0].repeatAnchor),31,'a reminder edit keeps the monthly day of '+anchor);
+    await press('هفتهٔ بعد');assert.equal(await page.evaluate(()=>tasks[0].repeatAnchor),undefined);
+    await press('حذف موعد');assert.deepEqual(await page.evaluate(()=>[tasks[0].due_at,tasks[0].reminders,tasks[0].reminderAt]),['',[],'']);
+    assert.match(await sheet.locator('.tf-status').innerText(),/حذف شدند/);
+  });
+});
+
+test('the date picker follows the calendar setting',async t=>{
+  await runPreview(t,false,async page=>{
+    const sheet=selectForm(page),month=system=>page.evaluate(system=>new Intl.DateTimeFormat('fa-IR-u-ca-'+system,{month:'long',year:'numeric'}).format(new Date()),system);
+    const shown=async()=>{await page.locator('#fab').click();await sheet.getByRole('button',{name:'تاریخ دلخواه',exact:true}).click();return sheet.locator('.cal-head strong').innerText();};
+    assert.equal(await shown(),await month('persian'));
+    await page.keyboard.press('Escape');await page.keyboard.press('Escape');assert.equal(await sheet.isVisible(),false);
+    await page.evaluate(()=>TusTaskPreferences.saveLocal({calendar:'gregorian'}));
+    await page.locator('#fab').click();await sheet.locator('.task-title-input').fill('یادآوری تأییدنشده');await sheet.locator('.tf-add').click();await sheet.getByRole('button',{name:'زمان دلخواه',exact:true}).click();
+    await saveButton(page).click();assert.equal(await page.evaluate(()=>tasks[0].reminders.length===1&&new Date(tasks[0].reminderAt)>new Date()),true,'saving keeps the reminder on screen, in the future');
+    assert.equal(await shown(),await month('gregory'));
+    const last=await page.evaluate(()=>{const d=new Date();return TusTaskSchedule.day(new Date(d.getFullYear(),d.getMonth()+2,1));});
+    await sheet.getByRole('button',{name:'ماه بعد',exact:true}).click();await sheet.getByRole('button',{name:'ماه بعد',exact:true}).click();
+    await sheet.locator('.cal-grid [data-date="'+last+'"]').click();assert.equal(await page.evaluate(()=>newDue),last);
   });
 });

@@ -2,65 +2,81 @@
 require_once __DIR__ . '/team-api.php';
 // The existing api.php supplies auth() and out(); out() must roll back failed transactions and exit.
 require_once __DIR__ . '/../database.php';
-function v2ids($ids){
- return array_values(array_unique(array_map('intval',$ids)));
+require_once __DIR__ . '/project-activity-api.php';
+function v2ids($ids){
+ return array_values(array_unique(array_map('intval',$ids)));
+}
+function v2placeholders($ids){
+ return implode(',',array_fill(0,count($ids),'?'));
+}
+// Permissions a user inherits in projects through team links, as project_id => OR of the
+// role masks that carry the view bit. One query for any number of projects.
+function v2teamProjectMasksForProjects($db,$projects,$u){
+ $ids=v2ids($projects);
+ if(!$ids)return [];
+ $in=v2placeholders($ids);
+ $masks=[];
+ foreach(v2query($db,"SELECT l.project_id,r.permissions FROM team_projects l
+  JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
+  JOIN team_members m ON m.team_id=l.team_id AND m.user_id=? AND m.active=1
+  JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE l.project_id IN ($in)
+  UNION ALL SELECT l.project_id,r.permissions FROM team_project_recipients l
+  JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
+  JOIN team_members m ON m.team_id=l.team_id AND m.user_id=l.user_id AND m.active=1
+  JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name
+  WHERE l.user_id=? AND l.project_id IN ($in)",array_merge([$u],$ids,[$u],$ids))->fetchAll(PDO::FETCH_NUM) as [$project,$value]){
+  if((int)$value & 1024)$masks[(int)$project]=($masks[(int)$project]??0)|(int)$value;
+ }
+ return $masks;
+}
+// The user's role in each project (project_id => 'admin'|'member'|'viewer'|false). List
+// endpoints call this once for all rows instead of v2role() per row; the query count is
+// fixed no matter how many projects are passed.
+function v2roles($db,$projects,$u){
+ $ids=v2ids($projects);$u=(int)$u;
+ if(!$ids)return [];
+ $roles=[];
+ $managers=v2query($db,'SELECT team_id,manager_id FROM team_settings WHERE team_id IN ('.v2placeholders($ids).')',$ids)->fetchAll(PDO::FETCH_KEY_PAIR);
+ $masks=teamMasks($db,array_keys($managers),$u);
+ foreach($managers as $team=>$manager){
+  $mask=$masks[(int)$team];
+  $roles[(int)$team]=!($mask & 1024)?false:((int)$manager===$u?'admin':(($mask & 128)?'member':'viewer'));
+ }
+ $plain=array_values(array_filter($ids,fn($p)=>!array_key_exists($p,$roles)));
+ if($plain){
+  $direct=v2query($db,'SELECT project_id,role FROM project_members WHERE user_id=? AND project_id IN ('.v2placeholders($plain).')',array_merge([$u],$plain))->fetchAll(PDO::FETCH_KEY_PAIR);
+  $linked=v2teamProjectMasksForProjects($db,$plain,$u);
+  foreach($plain as $p){
+   $role=$direct[$p]??false;$mask=$linked[$p]??0;
+   $roles[$p]=($role==='admin'||$role==='member')?$role:(($mask & 128)?'member':($role?:(($mask & 1024)?'viewer':false)));
+  }
+ }
+ return $roles;
+}
+function v2role($db,$p,$u){
+ return v2roles($db,[$p],$u)[(int)$p]??false;
+}
+function v2teamProjectMasks($db,$project,$user){
+ return [v2teamProjectMasksForProjects($db,[$project],$user)[(int)$project]??0];
 }
-function v2placeholders($ids){
- return implode(',',array_fill(0,count($ids),'?'));
-}
-// Permissions a user inherits in projects through team links, as project_id => OR of the
-// role masks that carry the view bit. One query for any number of projects.
-function v2teamProjectMasks($db,$projects,$u){
- $ids=v2ids($projects);
- if(!$ids)return [];
- $in=v2placeholders($ids);
- $masks=[];
- foreach(v2query($db,"SELECT l.project_id,r.permissions FROM team_projects l
-  JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
+// What an admin can change about one project member. Access that a team grants is changed in the team.
+function v2memberActions($db,$p,$member,$role,$direct){
+ if($role==='admin')return ['can_change_role'=>false,'can_remove'=>false];
+ $mask=0;foreach(v2teamProjectMasks($db,$p,$member) as $value)if((int)$value & 1024)$mask|=(int)$value;
+ $linked=v2query($db,'SELECT 1 FROM team_projects l JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
   JOIN team_members m ON m.team_id=l.team_id AND m.user_id=? AND m.active=1
-  JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE l.project_id IN ($in)
-  UNION ALL SELECT l.project_id,r.permissions FROM team_project_recipients l
-  JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0
-  JOIN team_members m ON m.team_id=l.team_id AND m.user_id=l.user_id AND m.active=1
   JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name
-  WHERE l.user_id=? AND l.project_id IN ($in)",array_merge([$u],$ids,[$u],$ids))->fetchAll(PDO::FETCH_NUM) as [$project,$value]){
-  if((int)$value & 1024)$masks[(int)$project]=($masks[(int)$project]??0)|(int)$value;
- }
- return $masks;
-}
-// The user's role in each project (project_id => 'admin'|'member'|'viewer'|false). List
-// endpoints call this once for all rows instead of v2role() per row; the query count is
-// fixed no matter how many projects are passed.
-function v2roles($db,$projects,$u){
- $ids=v2ids($projects);$u=(int)$u;
- if(!$ids)return [];
- $roles=[];
- $managers=v2query($db,'SELECT team_id,manager_id FROM team_settings WHERE team_id IN ('.v2placeholders($ids).')',$ids)->fetchAll(PDO::FETCH_KEY_PAIR);
- $masks=teamMasks($db,array_keys($managers),$u);
- foreach($managers as $team=>$manager){
-  $mask=$masks[(int)$team];
-  $roles[(int)$team]=!($mask & 1024)?false:((int)$manager===$u?'admin':(($mask & 128)?'member':'viewer'));
- }
- $plain=array_values(array_filter($ids,fn($p)=>!array_key_exists($p,$roles)));
- if($plain){
-  $direct=v2query($db,'SELECT project_id,role FROM project_members WHERE user_id=? AND project_id IN ('.v2placeholders($plain).')',array_merge([$u],$plain))->fetchAll(PDO::FETCH_KEY_PAIR);
-  $linked=v2teamProjectMasks($db,$plain,$u);
-  foreach($plain as $p){
-   $role=$direct[$p]??false;$mask=$linked[$p]??0;
-   $roles[$p]=($role==='admin'||$role==='member')?$role:(($mask & 128)?'member':($role?:(($mask & 1024)?'viewer':false)));
-  }
- }
- return $roles;
-}
-function v2role($db,$p,$u){
- return v2roles($db,[$p],$u)[(int)$p]??false;
+  WHERE l.project_id=? AND (r.permissions & 1024)<>0 LIMIT 1',[$member,$p])->fetchColumn();
+ return ['can_change_role'=>$direct&&!($mask & 128),'can_remove'=>!$linked];
 }
 function v2admin($db,$p,$u){if(v2role($db,$p,$u)!=='admin')out(['error'=>'forbidden'],403);}
 function v2permissionMask($db,$p,$u){
  if(v2query($db,'SELECT 1 FROM team_settings WHERE team_id=?',[$p])->fetchColumn())return teamMask($db,$p,$u);
  $direct=v2query($db,'SELECT role FROM project_members WHERE project_id=? AND user_id=?',[$p,$u])->fetchColumn();
  $mask=$direct==='admin'?2047:($direct==='member'?1920:($direct==='viewer'?1024:0));
- return $mask|(v2teamProjectMasks($db,[$p],$u)[(int)$p]??0);
+ $rows=v2teamProjectMasks($db,$p,$u);
+ foreach($rows as $value)if(((int)$value & 1024)!==0)$mask|=(int)$value;
+ return $mask;
 }
 function v2permission($db,$p,$u,$permission){
  return (v2permissionMask($db,$p,$u) & TEAM_PERMISSIONS[$permission])!==0;
@@ -80,6 +96,7 @@ function v2lockProject($db,$p){
   $db->rollBack();out(['error'=>'not_found'],404);
  }
  if(v2query($db,'SELECT 1 FROM project_archives WHERE project_id=? LOCK IN SHARE MODE',[$p])->fetchColumn())out(['error'=>'archived'],409);
+ activityBegin($db,$p);
 }
 function v2touchProject($db,$p){
  v2query($db,'UPDATE projects SET schedule_revision=schedule_revision+1 WHERE id=?',[$p]);
@@ -93,6 +110,12 @@ function v2requireActiveTask($db,$p,$id){
 }
 function v2notify($db,$user,$kind,$payload){
  v2query($db,'INSERT INTO notifications(user_id,kind,payload) VALUES(?,?,?)',[$user,$kind,json_encode($payload,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)]);
+}
+// The signed-in user of this request, recorded as the assigner of new assignments.
+function v2actor($user=null){
+ static $actor=null;
+ if($user!==null)$actor=(int)$user;
+ return $actor;
 }
 function v2due($in){
  $date=$in['due_date']??'';
@@ -203,7 +226,7 @@ function v2storeProjectAttachment($db,$project,$attachment){
  if($content===false||$content===''||strlen($content)>2097152)out(['error'=>'invalid_attachment'],400);
  v2query($db,'INSERT INTO project_attachments(project_id,filename,content) VALUES(?,?,?)',[$project,$name,$content]);
 }
-function v2assign($db,$in,$project,$task){
+function v2assign($db,$in,$project,$task,$assigner=null){
  $ids=$in['assignee_ids']??(empty($in['assignee_id'])?[]:[$in['assignee_id']]);
  if(!is_array($ids)||count($ids)>100)out(['error'=>'invalid_assignee'],400);
  $next=[];
@@ -221,22 +244,70 @@ function v2assign($db,$in,$project,$task){
   v2query($db,'INSERT INTO task_assignees(task_id,user_id) VALUES(?,?)',[$task,$id]);
   if(!v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn())
    v2query($db,'INSERT INTO project_assignment_times(task_id,user_id) VALUES(?,?)',[$task,$id]);
-  v2notify($db,$id,'task_assigned',['project_id'=>$project,'task_id'=>$task]);
+  v2notify($db,$id,'task_assigned',['project_id'=>$project,'task_id'=>$task,'assigner_id'=>$assigner??v2actor()]);
  }
 }
 function v2notifyReady($db,$condition,$id){
  $assignees=v2query($db,"SELECT DISTINCT t.id,t.project_id,a.user_id FROM project_tasks t
   JOIN task_assignees a ON a.task_id=t.id
-  JOIN project_members m ON m.project_id=t.project_id AND m.user_id=a.user_id
-  WHERE $condition AND t.status='todo' AND m.role IN ('admin','member')
+  WHERE $condition AND t.status='todo'
   AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)
   AND NOT EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id
                   WHERE d.task_id=t.id AND pre.status<>'done')",[$id])->fetchAll(PDO::FETCH_ASSOC);
- foreach($assignees as $a)v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
+ // v2role covers people who reach the project through a team as well as direct members.
+ foreach($assignees as $a)if(in_array(v2role($db,$a['project_id'],(int)$a['user_id']),['admin','member'],true))
+  v2notify($db,$a['user_id'],'task_ready',['project_id'=>$a['project_id'],'task_id'=>$a['id']]);
+}
+// Tasks assigned to the user, with everything the My Tasks list shows.
+function v2myTasks($db,$u){
+ $child="FROM project_tasks c WHERE c.project_id=t.project_id AND c.parent_id=t.id AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=c.id)";
+ $tasks=v2query($db,"SELECT t.*,p.title AS project_title,(pa.project_id IS NOT NULL) AS project_archived,
+  EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked,
+  (SELECT COUNT(*) $child) AS subtask_count,(SELECT COUNT(*) $child AND c.status='done') AS subtask_done,(SELECT MAX(c.due_at) $child) AS subtask_due,
+  EXISTS (SELECT 1 FROM task_checklist_items i WHERE i.project_id=t.project_id AND i.task_id=t.id AND i.promoted_task_id IS NULL) AS has_checklist
+  FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id LEFT JOIN project_archives pa ON pa.project_id=p.id WHERE a.user_id=?
+  AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
+ // The latest assignment notice names the assigner. Notices from before this was recorded fall back to the task creator.
+ $assigners=[];
+ foreach(v2query($db,"SELECT payload FROM notifications WHERE user_id=? AND kind='task_assigned' ORDER BY id",[$u])->fetchAll(PDO::FETCH_COLUMN) as $payload){
+  $notice=json_decode($payload,true);
+  if(isset($notice['task_id']))$assigners[(int)$notice['task_id']]=$notice['assigner_id']??null;
+ }
+ $groups=[];$people=[];
+ foreach($tasks as $task){
+  $project=$task['project_id'];
+  if(!array_key_exists($project,$groups))$groups[$project]=in_array(v2role($db,$project,$u),['admin','member'],true)?[]:false;
+  if($groups[$project]===false)continue;
+  $known=$assigners[(int)$task['id']]??null;
+  $task['assigner_id']=(int)($known??$task['creator_id']);$task['assigner_recorded']=$known!==null;
+  $task['subtask_count']=(int)$task['subtask_count'];$task['subtask_done']=(int)$task['subtask_done'];
+  $task['has_children']=$task['subtask_count']>0||(bool)$task['has_checklist'];
+  $task['effective_progress']=$task['progress']!==null?(int)$task['progress']:($task['status']==='done'?100:0);
+  $task['effective_due']=max((string)$task['due_at'],(string)$task['subtask_due'])?:null;
+  $people[$task['assigner_id']]=null;$groups[$project][]=$task;
+ }
+ if($people){
+  $marks=implode(',',array_fill(0,count($people),'?'));
+  foreach(v2query($db,"SELECT u.id,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM users u LEFT JOIN user_profiles f ON f.user_id=u.id
+   LEFT JOIN user_avatars v ON v.user_id=u.id WHERE u.id IN ($marks)",array_keys($people))->fetchAll(PDO::FETCH_ASSOC) as $row)$people[(int)$row['id']]=$row;
+ }
+ $visible=[];
+ foreach(array_filter($groups) as $project=>$group){
+  $workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);
+  $complete=v2permission($db,$project,$u,'complete')||v2permission($db,$project,$u,'edit_others');
+  foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){
+   $person=$people[$task['assigner_id']];
+   $task['assigner_username']=$person['username']??null;
+   $task['assigner_name']=$person['username']??'کاربر '.$task['assigner_id'];
+   $task['assigner_avatar']=isset($person['avatar'])?(int)$person['avatar']:null;
+   $task['can_complete']=$complete;$task['workflow']=$workflow;$task['workspace_kind']=$workflow===null?'shared':'project';$visible[]=$task;
+  }
+ }
+ return approvalDecorate($db,$visible);
 }
 function v2dispatch($db,$in,$act){
  if(strpos($act,'v2_')!==0)return;
- $u=auth($db,$in);$p=(int)($in['project_id']??0);
+ $u=auth($db,$in);$p=(int)($in['project_id']??0);v2actor($u);
  teamDispatch($db,$in,$act,$u);
  switch($act){
  case 'v2_profile':
@@ -255,7 +326,6 @@ function v2dispatch($db,$in,$act){
    $team['role']='viewer';$team['current_user_id']=$u;$projects[]=$team;$seen[$team['id']]=true;
   }
  }
- $linked=[];
  foreach(v2query($db,"SELECT p.*, 'project' AS kind,o.category,o.priority,a.filename AS attachment_name,
   (pa.project_id IS NOT NULL) AS project_archived FROM projects p
   LEFT JOIN project_options o ON o.project_id=p.id
@@ -266,19 +336,15 @@ function v2dispatch($db,$in,$act){
   UNION SELECT l.project_id FROM team_project_recipients l JOIN team_settings s ON s.team_id=l.team_id AND s.archived=0 JOIN team_members m ON m.team_id=l.team_id AND m.user_id=l.user_id AND m.active=1 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name WHERE l.user_id=? AND (r.permissions & 1024)<>0
  )",[$u,$u])->fetchAll(PDO::FETCH_ASSOC) as $p2){
   if(isset($seen[$p2['id']]))continue;
-  $p2['current_user_id']=$u;$linked[]=$p2;
+  $p2['role']=v2role($db,$p2['id'],$u);$p2['current_user_id']=$u;$projects[]=$p2;
  }
- $roles=v2roles($db,array_column($linked,'id'),$u);
- foreach($linked as $p2){$p2['role']=$roles[(int)$p2['id']];$projects[]=$p2;}
- $teamIds=array_column(array_filter($projects,fn($project)=>$project['kind']==='team'),'id');
- $summaries=teamSummaries($db,$teamIds,$u);$teamMasks=teamMasks($db,$teamIds,$u);
  $visible=[];
  foreach($projects as $project){
   if($project['kind']==='team'){
-   $summary=$summaries[(int)$project['id']]??null;
+   $summary=teamSummary($db,$project['id'],$u);
    if(!$summary)continue;
    $project['team_summary']=$summary;
-   $project['team_can_assign']=(bool)(($teamMasks[(int)$project['id']]??0)&32);
+   $project['team_can_assign']=(bool)(teamMask($db,$project['id'],$u)&32);
   }
   $visible[]=$project;
  }
@@ -317,6 +383,7 @@ function v2dispatch($db,$in,$act){
   v2storeProjectAttachment($db,$p,$in['attachment']??null);
    if($start!==null)v2query($db,'UPDATE projects SET start_on=? WHERE id=?',[$start,$p]);
    if(array_key_exists('structure',$in))pgInitialize($db,$p,$u,$in['structure']);
+   activityLog($db,$p,$u,'project.create',['title'=>$title]);
  }
  $db->commit();out(['id'=>$p]);
  case 'v2_project_description':
@@ -325,18 +392,19 @@ function v2dispatch($db,$in,$act){
  if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
  v2query($db,'UPDATE projects SET description=? WHERE id=?',[$description,$p]);
   v2touchProject($db,$p);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_project_access':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
- out(['permissions'=>v2permissionMask($db,$p,$u),'current_user_id'=>$u,'archived'=>(bool)v2query($db,'SELECT 1 FROM project_archives WHERE project_id=?',[$p])->fetchColumn(),
-  'website_demo_portraits'=>defined('VIRATASK_WEBSITE_DEMO_PROJECT_ID') && (int)VIRATASK_WEBSITE_DEMO_PROJECT_ID===$p]);
+ out(['permissions'=>v2permissionMask($db,$p,$u),'current_user_id'=>$u,'archived'=>(bool)v2query($db,'SELECT 1 FROM project_archives WHERE project_id=?',[$p])->fetchColumn()]);
  case 'v2_project_archive':
  $db->beginTransaction();
  if(!v2query($db,'SELECT id FROM projects WHERE id=? FOR UPDATE',[$p])->fetchColumn())out(['error'=>'not_found'],404);
  v2requirePermission($db,$p,$u,'archive_project');
  if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
- if(!empty($in['archived']))v2query($db,'INSERT IGNORE INTO project_archives(project_id,actor_id) VALUES(?,?)',[$p,$u]);
- else v2query($db,'DELETE FROM project_archives WHERE project_id=?',[$p]);
+ $archive=!empty($in['archived']);
+ $changed=($archive?v2query($db,'INSERT IGNORE INTO project_archives(project_id,actor_id) VALUES(?,?)',[$p,$u])
+  :v2query($db,'DELETE FROM project_archives WHERE project_id=?',[$p]))->rowCount();
+ if($changed)activityLog($db,$p,$u,$archive?'project.archive':'project.restore');
  $db->commit();out(['ok'=>true]);
  case 'v2_project_upload':
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,'attachment');
@@ -344,7 +412,7 @@ function v2dispatch($db,$in,$act){
  if(v2query($db,'SELECT 1 FROM project_attachments WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'attachment_exists'],409);
  if(!isset($in['attachment']))out(['error'=>'invalid_attachment'],400);
  v2storeProjectAttachment($db,$p,$in['attachment']);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_project_attachment':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  $file=v2query($db,'SELECT filename,content FROM project_attachments WHERE project_id=?',[$p])->fetch(PDO::FETCH_ASSOC);
@@ -353,7 +421,7 @@ function v2dispatch($db,$in,$act){
  case 'v2_delete_project':
  v2lockProject($db,$p);v2admin($db,$p,$u);
  if(v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn())out(['error'=>'invalid_kind'],400);
- v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready')
+ v2query($db,"DELETE FROM notifications WHERE kind IN ('project_invite','task_assigned','task_ready','tasks_unassigned')
   AND JSON_UNQUOTE(JSON_EXTRACT(IF(JSON_VALID(payload),payload,'{}'),'$.project_id'))=?",[(string)$p]);
  v2query($db,'DELETE FROM projects WHERE id=?',[$p]);
  $db->commit();out(['ok'=>true]);
@@ -361,7 +429,7 @@ function v2dispatch($db,$in,$act){
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
  out([
    'workflow'=>v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$p])->fetchColumn()?null:tusProjectWorkflow($db,$p),
-   'tasks'=>tusLabelTasks($db,$p,v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=t.id) ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC)),
+   'tasks'=>approvalDecorate($db,tusLabelTasks($db,$p,v2query($db,'SELECT t.*,c.completed_at,g.category FROM project_tasks t LEFT JOIN task_completions c ON c.task_id=t.id LEFT JOIN project_task_categories g ON g.task_id=t.id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions x WHERE x.source_task_id=t.id) ORDER BY t.id',[$p])->fetchAll(PDO::FETCH_ASSOC))),
   'dependencies'=>v2query($db,'SELECT task_id,prerequisite_id FROM task_dependencies WHERE project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC),
    'assignments'=>v2query($db,'SELECT a.task_id,a.user_id,UNIX_TIMESTAMP(stamp.accepted_at) AS accepted_at FROM task_assignees a JOIN project_tasks t ON t.id=a.task_id LEFT JOIN project_assignment_times stamp ON stamp.task_id=a.task_id AND stamp.user_id=a.user_id WHERE t.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)',[$p])->fetchAll(PDO::FETCH_ASSOC),
    'declined_assignments'=>v2role($db,$p,$u)==='admin'?v2query($db,"SELECT a.task_id,i.recipient_id AS user_id,COALESCE(f.username,CONCAT('کاربر ',i.recipient_id)) AS username FROM project_invitation_tasks a JOIN invitations i ON i.id=a.invitation_id LEFT JOIN user_profiles f ON f.user_id=i.recipient_id WHERE i.project_id=? AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=a.task_id) AND (i.status IN ('rejected','revoked') OR (i.status='pending' AND i.expires_at<=NOW()))",[$p])->fetchAll(PDO::FETCH_ASSOC):[],
@@ -384,6 +452,7 @@ function v2dispatch($db,$in,$act){
   }
  else {
    v2requireActiveTask($db,$p,$id);
+   approvalCheckPending($db,$p,$id);
    $due=v2due($in);pgLegacyDue($db,$p,$id,$due);
   v2query($db,'UPDATE project_tasks SET title=?,priority=?,description=?,due_at=? WHERE id=? AND project_id=?',
     [v2text($in,'title'),v2priority($in),v2optionalText($in,'description',2000),$due,$id,$p]);
@@ -396,15 +465,25 @@ function v2dispatch($db,$in,$act){
   }
    v2touchProject($db,$p);
  }
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_members':
  if(!v2role($db,$p,$u))out(['error'=>'forbidden'],403);
- $members=v2query($db,'SELECT m.user_id,m.role,f.username FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
+ $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn();
+ $members=v2query($db,'SELECT m.user_id,m.role,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM project_members m LEFT JOIN user_profiles f ON f.user_id=m.user_id LEFT JOIN user_avatars v ON v.user_id=m.user_id WHERE m.project_id=?',[$p])->fetchAll(PDO::FETCH_ASSOC);
  $seen=array_fill_keys(array_column($members,'user_id'),true);
- foreach(v2query($db,"SELECT m.user_id,f.username FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name LEFT JOIN user_profiles f ON f.user_id=m.user_id WHERE (r.permissions & 1024)<>0 AND m.active=1 AND
+ foreach(v2query($db,"SELECT m.user_id,f.username,UNIX_TIMESTAMP(v.updated_at) AS avatar FROM team_members m JOIN team_settings s ON s.team_id=m.team_id AND s.archived=0 JOIN team_roles r ON r.team_id=m.team_id AND r.role_name=m.role_name LEFT JOIN user_profiles f ON f.user_id=m.user_id LEFT JOIN user_avatars v ON v.user_id=m.user_id WHERE (r.permissions & 1024)<>0 AND m.active=1 AND
   (EXISTS(SELECT 1 FROM team_projects l WHERE l.team_id=m.team_id AND l.project_id=?) OR EXISTS(SELECT 1 FROM team_project_recipients l WHERE l.team_id=m.team_id AND l.user_id=m.user_id AND l.project_id=?))",[$p,$p])->fetchAll(PDO::FETCH_ASSOC) as $member){
   if(isset($seen[$member['user_id']]))continue;
   $member['role']=v2role($db,$p,$member['user_id']);$member['inherited']=true;$members[]=$member;$seen[$member['user_id']]=true;
+ }
+ if(!$isTeam){
+  $isAdmin=v2role($db,$p,$u)==='admin';
+  foreach($members as &$member){
+   // A team can give a direct viewer more access.
+   if($member['role']==='viewer')$member['role']=v2role($db,$p,$member['user_id']);
+   if($isAdmin)$member+=v2memberActions($db,$p,$member['user_id'],$member['role'],empty($member['inherited']));
+  }
+  unset($member);
  }
  out(['members'=>$members]);
  case 'v2_create_task':
@@ -416,7 +495,7 @@ function v2dispatch($db,$in,$act){
   pgSetAssignees($db,$p,$id,pgFormDefaultOwners($db,$p)??[]);
  } else v2assign($db,$in,$p,$id);
   v2touchProject($db,$p);
- $db->commit();out(['id'=>$id]);
+ activityCommit($db,$p,$u);out(['id'=>$id]);
  case 'v2_task_note':
  $id=(int)($in['task_id']??0);
  $description=($in['description']??'')===''?'':v2text($in,'description',2000);
@@ -424,7 +503,7 @@ function v2dispatch($db,$in,$act){
   v2requireActiveTask($db,$p,$id);
  v2query($db,'UPDATE project_tasks SET description=? WHERE id=?',[$description,$id]);
   v2touchProject($db,$p);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_member_access':
  $member=(int)($in['user_id']??0);$role=$in['role']??'';
  if(!in_array($role,['member','viewer','remove'],true))out(['error'=>'role'],400);
@@ -439,16 +518,21 @@ function v2dispatch($db,$in,$act){
    v2query($db,'DELETE a FROM phase_assignees a JOIN project_phases f ON f.id=a.phase_id WHERE f.project_id=? AND a.user_id=?',[$p,$member]);
   v2query($db,"UPDATE invitations SET status='revoked' WHERE project_id=? AND recipient_id=? AND status='pending'",[$p,$member]);
  }
- if($role==='remove')v2query($db,'DELETE FROM project_members WHERE project_id=? AND user_id=?',[$p,$member]);
+ if($role==='remove'){
+  v2query($db,'DELETE FROM project_members WHERE project_id=? AND user_id=?',[$p,$member]);
+  v2query($db,'DELETE FROM team_project_recipients WHERE project_id=? AND user_id=?',[$p,$member]);
+ }
  else v2query($db,'UPDATE project_members SET role=? WHERE project_id=? AND user_id=?',[$role,$p,$member]);
-  v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
+ // A team link can still grant the old access. Undo everything, including the removed assignments.
+ if(v2role($db,$p,$member)!==($role==='remove'?false:$role))out(['error'=>'inherited_access'],409);
+  v2touchProject($db,$p);activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_assign':
  $id=(int)($in['task_id']??0);
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,'assign');
   v2requireActiveTask($db,$p,$id);
  v2assign($db,$in,$p,$id);
   v2touchProject($db,$p);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_schedule':
  $id=(int)($in['task_id']??0);$due=v2due($in);
  v2lockProject($db,$p);v2requirePermission($db,$p,$u,$id?'edit_others':'edit_project');
@@ -462,16 +546,21 @@ function v2dispatch($db,$in,$act){
    v2query($db,'UPDATE projects SET due_at=? WHERE id=?',[$due,$p]);
   }
   v2touchProject($db,$p);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_my_tasks':
- $tasks=v2query($db,"SELECT t.*,p.title AS project_title,
-  EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.task_id=t.id AND pre.status<>'done') AS blocked
-   FROM project_tasks t JOIN task_assignees a ON a.task_id=t.id JOIN projects p ON p.id=t.project_id WHERE a.user_id=?
-   AND NOT EXISTS (SELECT 1 FROM project_phase_conversions c WHERE c.source_task_id=t.id)",[$u])->fetchAll(PDO::FETCH_ASSOC);
- $roles=v2roles($db,array_column($tasks,'project_id'),$u);
- $groups=[];foreach($tasks as $task)if(in_array($roles[(int)$task['project_id']]??false,['admin','member'],true))$groups[$task['project_id']][]=$task;
- $visible=[];foreach($groups as $project=>$group){$workflow=v2query($db,'SELECT 1 FROM workspace_kinds WHERE project_id=?',[$project])->fetchColumn()?null:tusProjectWorkflow($db,$project);foreach($workflow?tusLabelTasks($db,$project,$group,$workflow):$group as $task){$task['workflow']=$workflow;$visible[]=$task;}}
- out(['tasks'=>$visible]);
+ out(['tasks'=>v2myTasks($db,$u)]);
+ case 'v2_my_task_avatars':
+ // Pictures are readable only for people who assigned the caller a visible task.
+ $wanted=$in['user_ids']??null;
+ if(!is_array($wanted)||count($wanted)>50)out(['error'=>'invalid_user_ids'],400);
+ $allowed=[];foreach(v2myTasks($db,$u) as $task)if($task['assigner_avatar']!==null)$allowed[$task['assigner_id']]=$task['assigner_avatar'];
+ $avatars=[];
+ foreach($wanted as $id){
+  if(!is_int($id)||!isset($allowed[$id])||isset($avatars[$id]))continue;
+  $image=v2query($db,'SELECT image FROM user_avatars WHERE user_id=?',[$id])->fetchColumn();
+  if($image!==false)$avatars[$id]=['version'=>$allowed[$id],'image'=>base64_encode($image)];
+ }
+ out(['avatars'=>(object)$avatars]);
  case 'v2_assignment_overview':
  // Read-only desktop overview. Historic rows identify the creator, not an unrecorded assigning actor.
  $incoming=v2query($db,"SELECT t.*,p.title AS project_title,COALESCE(f.username,CONCAT('کاربر ',t.creator_id)) AS creator_name,
@@ -514,14 +603,14 @@ function v2dispatch($db,$in,$act){
   $removed=v2query($db,"DELETE d FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id WHERE d.project_id=? AND d.task_id=? AND d.prerequisite_id=? AND pre.status<>'done'",[$p,$id,$pre])->rowCount();
   if($removed)v2notifyReady($db,'t.id=?',$id);
   else v2query($db,'DELETE FROM task_dependencies WHERE project_id=? AND task_id=? AND prerequisite_id=?',[$p,$id,$pre]);
-   v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
+   v2touchProject($db,$p);activityCommit($db,$p,$u);out(['ok'=>true]);
  }
  if(v2query($db,"SELECT 1 FROM project_tasks t JOIN project_tasks pre ON pre.id=? WHERE t.id=? AND t.status<>'todo' AND pre.status<>'done'",[$pre,$id])->fetchColumn())out(['error'=>'blocked'],409);
   $edges=pgDependencyGraph($db,$p);
  $stack=[$pre];$seen=[];
  while($stack){$x=array_pop($stack);if($x===$id){$db->rollBack();out(['error'=>'cycle'],409);}if(isset($seen[$x]))continue;$seen[$x]=true;foreach($edges as $e)if((int)$e['task_id']===$x)$stack[]=(int)$e['prerequisite_id'];}
   v2query($db,"INSERT IGNORE INTO task_dependencies(project_id,task_id,prerequisite_id,dependency_type) VALUES(?,?,?,'FS')",[$p,$id,$pre]);
-  pgRebuild($db,$p);v2touchProject($db,$p);$db->commit();out(['ok'=>true]);
+  pgRebuild($db,$p);v2touchProject($db,$p);activityCommit($db,$p,$u);out(['ok'=>true]);
  case 'v2_notifications':
  out(['notifications'=>v2query($db,'SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100',[$u])->fetchAll(PDO::FETCH_ASSOC)]);
  case 'v2_read_notification':
@@ -547,16 +636,21 @@ function v2dispatch($db,$in,$act){
   if(pgHasChildren($db,$t,$id))out(['error'=>'derived_progress'],409);
  if($status!=='todo'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.prerequisite_id WHERE d.task_id=? AND t.status<>'done' LIMIT 1",[$id])->fetchColumn()){$db->rollBack();out(['error'=>'blocked'],409);}
  if($status!=='done'&&v2query($db,"SELECT 1 FROM task_dependencies d JOIN project_tasks t ON t.id=d.task_id WHERE d.prerequisite_id=? AND t.status<>'todo' LIMIT 1",[$id])->fetchColumn())out(['error'=>'blocked'],409);
+ approvalGuard($db,$t,$id,$status);
  if(array_key_exists('custom_status_id',$in)){pgProjectOnly($db,$t);tusValidateProjectChoice($db,$t,$in['custom_status_id'],$status);}
  $changed=v2query($db,'UPDATE project_tasks SET status=? WHERE id=? AND status<>?',[$status,$id,$status])->rowCount();
  if($changed&&$status==='done'){
+  approvalConsume($db,$id);
   v2query($db,'INSERT INTO task_completions(task_id,completed_at) VALUES(?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE completed_at=VALUES(completed_at)',[$id]);
   v2notifyReady($db,'EXISTS (SELECT 1 FROM task_dependencies d WHERE d.task_id=t.id AND d.prerequisite_id=?)',$id);
- }elseif($changed)v2query($db,'DELETE FROM task_completions WHERE task_id=?',[$id]);
+ }elseif($changed){
+  if($status==='todo')approvalConsume($db,$id);
+  v2query($db,'DELETE FROM task_completions WHERE task_id=?',[$id]);
+ }
   if($changed)pgLegacyStatus($db,$t,$id,$status);
   if(array_key_exists('custom_status_id',$in))tusSetTaskLabel($db,$t,$id,$in['custom_status_id']);
   if($changed||array_key_exists('custom_status_id',$in))v2touchProject($db,$t);
- $db->commit();out(['ok'=>true]);
+ activityCommit($db,$t,$u);out(['ok'=>true]);
  case 'v2_invite':
  $isTeam=(bool)v2query($db,"SELECT 1 FROM workspace_kinds WHERE project_id=? AND kind='team'",[$p])->fetchColumn();
  if($isTeam)teamRequire($db,$p,$u,'members');else v2admin($db,$p,$u);
@@ -612,11 +706,11 @@ function v2dispatch($db,$in,$act){
   $pending=v2query($db,'SELECT a.task_id FROM project_invitation_tasks a JOIN project_tasks t ON t.id=a.task_id WHERE a.invitation_id=? AND t.project_id=?',[$i['id'],$i['project_id']])->fetchAll(PDO::FETCH_COLUMN);
   foreach($pending as $task){
    $current=v2query($db,'SELECT user_id FROM task_assignees WHERE task_id=?',[$task])->fetchAll(PDO::FETCH_COLUMN);
-   if(!in_array($u,array_map('intval',$current),true))v2assign($db,['assignee_ids'=>[...$current,$u]],$i['project_id'],$task);
+   if(!in_array($u,array_map('intval',$current),true))v2assign($db,['assignee_ids'=>[...$current,$u]],$i['project_id'],$task,(int)$i['inviter_id']);
   }
  }
  $kind=v2query($db,'SELECT kind FROM workspace_kinds WHERE project_id=?',[$i['project_id']])->fetchColumn()?:'project';
-  v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);v2touchProject($db,$i['project_id']);$db->commit();out(['ok'=>true,'kind'=>$kind]);
+  v2query($db,"UPDATE invitations SET status='accepted' WHERE id=?",[$i['id']]);v2touchProject($db,$i['project_id']);activityCommit($db,$i['project_id'],$u);out(['ok'=>true,'kind'=>$kind]);
  default:out(['error'=>'unknown_action'],400);
  }
 }

@@ -15,8 +15,9 @@ test('date validation, local date-only semantics, and end-of-day project deadlin
  assert.equal(c.taskDate({occurrenceAt:'2026-12-24'}).date,'2026-12-24');
 });
 test('scope, project, priority, status filters and group sort',()=>{
- const tasks=[{id:1,personal:true,pri:2,status:'todo',reminderAt:'2026-12-24T12:00'},{id:2,project:{id:5},priority:'urgent',status:'doing',due_at:'2026-12-24 08:00:00'},{id:3,project:{id:6},priority:'important',status:'done'},{id:4,personal:true,pri:0,status:'todo'}];
+ const tasks=[{id:1,personal:true,pri:3,status:'todo',reminderAt:'2026-12-24T12:00'},{id:2,project:{id:5},priority:'urgent',status:'doing',due_at:'2026-12-24 08:00:00'},{id:3,project:{id:6},priority:'important',status:'done'},{id:4,personal:true,pri:0,status:'todo'}];
  assert.deepEqual(c.filtered(tasks,{scope:'project',project:'5',priority:'urgent',status:'doing'}).map(x=>x.id),[2]);
+ assert.deepEqual(c.filtered(tasks,{priority:'high'}).map(x=>x.id),[2]);
  assert.deepEqual(c.group(tasks).get('2026-12-24').map(x=>x.id),[2,1]);assert.equal(c.group(tasks).get('').length,2);
  assert.equal(c.tone(tasks[0],'2026-12-24'),'urgent');assert.equal(c.tone({...tasks[1],priority:'normal'},'2026-12-24'),'due');
 });

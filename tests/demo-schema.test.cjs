@@ -15,6 +15,9 @@ test('fresh demo schema includes every required table and column',()=>{
   const fields=new Set([...body.matchAll(/^\s*`?(\w+)`?\s+/gm)].map(m=>m[1]));
   tables.set(name,fields);
  }
+ for(const [,name,alter] of schema.matchAll(/ALTER TABLE\s+`?(\w+)`?\s+(ADD COLUMN[^;\r\n']+)/gi)){
+  for(const [,column] of alter.matchAll(/ADD COLUMN\s+`?(\w+)`?/gi))tables.get(name)?.add(column);
+ }
  for(const [name,columns] of Object.entries(expected)){
   assert.ok(tables.has(name),'missing table '+name);
   for(const column of columns)assert.ok(tables.get(name).has(column),'missing '+name+'.'+column);
@@ -23,7 +26,7 @@ test('fresh demo schema includes every required table and column',()=>{
 });
 
 test('demo uses exact avatar, workflow and chat migrations',()=>{
- for(const migration of ['006_user_avatars.sql','007_shared_preferences.sql','009_chat.sql']){
+ for(const migration of ['006_user_avatars.sql','007_shared_preferences.sql','009_chat.sql','011_task_approval.sql']){
   assert.ok(schema.includes(read('database/'+migration).trim()),'demo migration diverged: '+migration);
  }
  assert.equal(/^\s*(?:INSERT|REPLACE|UPDATE|DELETE|TRUNCATE)\s+/im.test(schema),false,'fresh schema must remain structure only');

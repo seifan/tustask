@@ -42,27 +42,35 @@ function reminderDispatch($db,$input,$action) {
 function reminderSync($db,$user,$tasks,$fallbackZone=null) {
     $wanted=[];
     foreach ($tasks as $task) {
-        if (!is_array($task) || ($task['status']??'')==='done' || empty($task['reminderAt'])
-            || ($task['remindedAt']??null)===$task['reminderAt'] || !is_string($task['id']??null)) continue;
+        if (!is_array($task) || ($task['status']??'')==='done' || empty($task['reminderAt']) || !is_string($task['id']??null)) continue;
         $utc=$task['reminderUtc']??'';
+        $seen=($task['remindedAt']??null)===$task['reminderAt'];
+        $all=$task['reminderUtcs']??null;
+        // An older client edits reminderUtc only, so a list that does not start with it is stale.
+        $several=is_array($all) && is_string($utc) && $utc!=='' && ($all[0]??null)===$utc;
+        if ($seen && !$several) continue;
         if ($utc==='' && $fallbackZone && is_string($task['reminderAt'])
             && preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d$/D',$task['reminderAt'])) {
             $local=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i',$task['reminderAt'],$fallbackZone);
             if ($local&&$local->format('Y-m-d\TH:i')===$task['reminderAt']) $utc=$local->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         }
-        if (!is_string($utc) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/D',$utc)) continue;
-        $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s',substr($utc,0,19),new DateTimeZone('UTC'));
-        if (!$date || $date->format('Y-m-d\TH:i:s')!==substr($utc,0,19)) continue;
         $hash=hash('sha256',$task['id']);
-        $wanted[$hash]=$date->format('Y-m-d H:i:s');
+        $after=is_string($task['remindedUtc']??null)?$task['remindedUtc']:($seen?$utc:'');
+        foreach ($several?array_slice($all,0,10):[$utc] as $moment) {
+            if (!is_string($moment) || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/D',$moment)) continue;
+            if ($several && $moment<=$after) continue;
+            $date=DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s',substr($moment,0,19),new DateTimeZone('UTC'));
+            if (!$date || $date->format('Y-m-d\TH:i:s')!==substr($moment,0,19)) continue;
+            $wanted[$hash][$date->format('Y-m-d H:i:s')]=true;
+        }
     }
     $existing=v2query($db,'SELECT task_key,due_at FROM reminder_jobs WHERE user_id=?',[$user])->fetchAll(PDO::FETCH_ASSOC);
     foreach ($existing as $row) {
         $hash=$row['task_key'];
-        if (($wanted[$hash]??null)===$row['due_at']) unset($wanted[$hash]);
+        if (isset($wanted[$hash][$row['due_at']])) unset($wanted[$hash][$row['due_at']]);
         else v2query($db,'DELETE FROM reminder_jobs WHERE user_id=? AND task_key=? AND due_at=?',[$user,$hash,$row['due_at']]);
     }
-    foreach ($wanted as $hash=>$date) {
+    foreach ($wanted as $hash=>$dates) foreach (array_keys($dates) as $date) {
         if ($date>gmdate('Y-m-d H:i:s',time()-60)) v2query($db,'INSERT INTO reminder_jobs VALUES(?,?,?)',[$user,$hash,$date]);
     }
 }

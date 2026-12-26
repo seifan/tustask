@@ -48,7 +48,7 @@
 #projectWorkspace .project-stage-subtask-check[data-done="true"] {
   background:var(--vt-accent);
   border-color:var(--vt-accent);
-  color:#08171e;
+  color:var(--vt-primary-ink);
   font-weight:800;
 }
 #projectWorkspace .project-gantt {margin-block-start:18px}
@@ -131,7 +131,7 @@
   overflow:hidden;
   border-radius:999px;
   background:linear-gradient(to left,var(--gantt-fill) var(--gantt-progress),var(--gantt-rest) var(--gantt-progress));
-  color:#101625;
+  color:var(--vt-text);
   font-size:12px;
   font-weight:700;
   white-space:nowrap;
@@ -154,26 +154,6 @@
 #projectWorkspace .project-gantt-tick > span {padding:0}
 
 @media (min-width:901px) {
-  body:has(#app:not([hidden]) #projectWorkspace[data-project-view="detail"]:not([hidden])) {
-    background:#f4f6fb;
-  }
-  body:not(.vt-collapsed) #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) {
-    --vt-side:200px;
-    --vt-gutter:20px;
-  }
-  #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > :is(.vt-sidebar,.vt-header) {
-    --vt-bg:#162443;
-    --vt-surface:#2c3959;
-    --vt-elev:#34466c;
-    --vt-border:#394967;
-    --vt-text:#fff;
-    --vt-muted:#e1e9fa;
-    --vt-accent:#80ebdd;
-    --accbg:#126b6c;
-    --vt-primary-ink:#082e2a;
-    color:var(--vt-text);
-    color-scheme:dark;
-  }
   #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-header {
     min-height:62px;
     justify-content:flex-end;
@@ -197,34 +177,10 @@
     min-height:32px;
   }
   #app .vt-header-project-path svg {width:15px;height:15px;fill:none;stroke:currentColor}
-  #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-sidebar {
-    background:linear-gradient(155deg,#162443,#1b2b48 78%,#123b54);
-  }
-  #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-sidebar .vt-nav button[aria-current="page"] {
-    color:#fff;
-    background:#116f72;
-  }
   #projectWorkspace[data-project-view="detail"] {
-    --vt-bg:#f4f6fb;
-    --vt-surface:#fff;
-    --vt-elev:#eef2f8;
-    --vt-border:#dce4ef;
-    --vt-text:#182440;
-    --vt-muted:#50607a;
-    --vt-accent:#008451;
-    --vt-success:#138357;
-    --bg:var(--vt-bg);
-    --card:var(--vt-surface);
-    --ink:var(--vt-text);
-    --mute:var(--vt-muted);
-    --line:var(--vt-border);
-    --acc:var(--vt-accent);
-    --accbg:#e1f4eb;
-    --on:#fff;
     --project-surface:var(--vt-surface);
     --project-border:var(--vt-border);
     color:var(--vt-text);
-    color-scheme:light;
     grid-template-columns:minmax(0,1fr);
     gap:10px 24px;
     margin-block-start:12px;
@@ -234,7 +190,7 @@
     grid-area:1 / 1;
     align-items:center;
   }
-  #projectWorkspace[data-project-view="detail"] .project-detail-identity > svg {background:#e5f7ed}
+  #projectWorkspace[data-project-view="detail"] .project-detail-identity > svg {background:var(--accbg)}
   #projectWorkspace[data-project-view="detail"] .project-detail-identity h2 {font-size:clamp(20px,2vw,29px)}
   #projectWorkspace[data-project-view="detail"] .project-detail-identity > div {
     display:flex;
@@ -258,7 +214,7 @@
     inline-size:clamp(60px,6.6vw,96px);
     aspect-ratio:1;
     border-radius:50%;
-    background:conic-gradient(#00a45d var(--project-percent),#e4e9f1 0);
+    background:conic-gradient(var(--vt-accent) var(--project-percent),var(--vt-elev) 0);
     font-size:clamp(15px,1.45vw,23px);
     font-weight:800;
   }
@@ -267,14 +223,14 @@
     position:absolute;
     inset:9px;
     z-index:-1;
-    background:#fff;
+    background:var(--vt-surface);
     border-radius:50%;
   }
   #projectWorkspace .project-detail-tabs {
     gap:12px;
     margin-block-start:6px;
   }
-  #projectWorkspace .project-detail-tabs button[aria-pressed="true"] {box-shadow:inset 0 -3px #009a5d}
+  #projectWorkspace .project-detail-tabs button[aria-pressed="true"] {box-shadow:inset 0 -2px var(--vt-accent)}
   #projectWorkspace .project-gantt {
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
@@ -286,7 +242,7 @@
   #projectWorkspace .project-gantt-scroll {
     margin:0;
     max-block-size:min(680px,65vh);
-    box-shadow:0 4px 16px #1824400d;
+    box-shadow:none;
   }
   #projectWorkspace .project-gantt-desktop-tools {
     display:flex;
@@ -300,17 +256,17 @@
     border:1px solid var(--vt-border);
     border-radius:10px;
     overflow:hidden;
-    background:#fff;
+    background:var(--vt-surface);
   }
   #projectWorkspace .project-gantt-zoom button {
     color:var(--vt-text);
-    background:#fff;
+    background:var(--vt-surface);
     border:0;
     border-radius:0;
     padding:0 18px;
   }
   #projectWorkspace .project-gantt-zoom button + button {border-inline-start:1px solid var(--vt-border)}
-  #projectWorkspace .project-gantt-zoom button[aria-pressed="true"] {background:var(--vt-accent);color:#fff}
+  #projectWorkspace .project-gantt-zoom button[aria-pressed="true"] {background:var(--vt-accent);color:var(--vt-primary-ink)}
   #projectWorkspace .project-gantt-zoom button:focus-visible {outline-offset:-3px}
   #projectWorkspace .project-gantt-grid {
     position:relative;
@@ -328,7 +284,7 @@
   }
   #projectWorkspace .project-gantt-dependencies svg {display:block;width:100%;height:100%}
   #projectWorkspace .project-gantt-dependencies g {
-    --dependency-color:hsl(var(--dependency-hue) 72% 30%);
+    --dependency-color:var(--vt-muted);
   }
   #projectWorkspace .project-gantt-has-dependencies :is(.project-gantt-scale,.project-gantt-track) {
     margin-inline:24px;
@@ -342,14 +298,14 @@
   }
   #projectWorkspace .project-gantt-dependencies circle {
     fill:var(--dependency-color);
-    stroke:#fff;
+    stroke:var(--vt-surface);
     stroke-width:1;
   }
   #projectWorkspace .project-gantt-row {
     grid-template-columns:var(--gantt-name) minmax(var(--gantt-desktop-width),1fr);
     min-block-size:45px;
   }
-  #projectWorkspace .project-gantt-header {min-block-size:53px;background:#fff}
+  #projectWorkspace .project-gantt-header {min-block-size:53px;background:var(--vt-surface)}
   #projectWorkspace .project-gantt-details {
     display:grid;
     grid-template-columns:minmax(88px,1.75fr) minmax(44px,.8fr) repeat(3,minmax(47px,.65fr));
@@ -361,7 +317,7 @@
     box-shadow:none;
   }
   #projectWorkspace .project-gantt-row:not(.project-gantt-header,.project-gantt-subtask) .project-gantt-details {
-    background:color-mix(in srgb,var(--gantt-fill) 17%,white);
+    background:color-mix(in srgb,var(--gantt-fill) 12%,var(--vt-surface));
   }
   #projectWorkspace .project-gantt-details > div {
     padding-inline-start:calc(var(--gantt-depth,0) * 9px);
@@ -409,7 +365,7 @@
     z-index:1;
     inset-block:0;
     inset-inline-start:var(--gantt-today);
-    border-inline-start:1px dashed #008451;
+    border-inline-start:1.5px solid var(--vt-text);
     pointer-events:none;
   }
   #projectWorkspace .project-gantt-has-today .project-gantt-today-label {
@@ -421,15 +377,15 @@
     transform:translateX(50%);
     border-radius:99px;
     padding:1px 5px;
-    background:var(--vt-accent);
-    color:#fff;
-    font-size:10px;
+    background:var(--vt-text);
+    color:var(--vt-bg);
+    font-size:11px;
   }
   #projectWorkspace .project-gantt-track {
-    background-color:#f8fafd;
+    background-color:var(--vt-surface);
     background-image:
-      linear-gradient(to left,#e0e7f2 1px,transparent 1px),
-      linear-gradient(to left,#edf3fa 50%,transparent 50%);
+      linear-gradient(to left,var(--vt-border) 1px,transparent 1px),
+      linear-gradient(to left,color-mix(in srgb,var(--vt-elev) 40%,transparent) 50%,transparent 50%);
     background-size:var(--gantt-cell) 100%,calc(var(--gantt-cell) * 2) 100%;
   }
   #projectWorkspace .project-gantt-bar {
@@ -439,43 +395,27 @@
   #projectWorkspace .project-gantt-bar > span {
     padding:0 4px;
     border-radius:99px;
-    background:#fffde8;
-    color:#172444;
+    background:var(--vt-surface);
+    color:var(--vt-text);
   }
   #projectWorkspace .project-gantt-bar.is-milestone {background:var(--gantt-fill)}
 }
 
 @media (min-width:901px) {
-  #projectWorkspace[data-project-view="detail"].project-timeline-active {
-    --vt-surface:#fff;
-    --vt-elev:#edf2f8;
-    --vt-border:#dce4ef;
-    --vt-text:#182440;
-    --vt-muted:#52627b;
-    --vt-accent:#00785f;
-    --timeline-grid:#dce4ef;
-    --timeline-week-line:#e9edf4;
-    --timeline-warning:#a96700;
+  #projectWorkspace[data-project-view="detail"] {
+    --timeline-grid:var(--vt-border);
+    --timeline-week-line:color-mix(in srgb,var(--vt-border) 60%,var(--vt-surface));
+    --timeline-warning:var(--vt-text);
   }
-  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"].project-timeline-active {
-    --vt-bg:#121829;
-    --vt-surface:#171f33;
-    --vt-elev:#202a42;
-    --vt-border:#34405b;
-    --vt-text:#f2f5ff;
-    --vt-muted:#b1bfdb;
-    --vt-accent:#32e2bc;
-    --timeline-grid:#29354e;
-    --timeline-week-line:#222d43;
-    --timeline-warning:#f6bf58;
-    color-scheme:dark;
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] .project-structure-pane input[type="search"] {
+    color:var(--vt-text);
+    background:var(--vt-surface);
+    border:1px solid var(--vt-border);
+    border-radius:12px;
+    padding-inline:12px;
   }
-  html:not([data-theme="light"]) body:has(#app:not([hidden]) #projectWorkspace[data-project-view="detail"].project-timeline-active:not([hidden])) {
-    background:#101627;
-  }
-  html:not([data-theme="light"]) #app:has(#projectWorkspace.project-timeline-active:not([hidden])) > :is(.vt-sidebar,.vt-header) {
-    background:#0e1424;
-  }
+  html:not([data-theme="light"]) #projectWorkspace[data-project-view="detail"] input::placeholder {color:var(--vt-muted);opacity:1}
+  #app:has(#projectWorkspace[data-project-view="detail"]:not([hidden])) > .vt-header #who {color:var(--vt-muted)}
   #projectWorkspace.project-timeline-active .project-overview-description {display:none}
   #projectWorkspace .project-detail-tabs {
     overflow-x:auto;
@@ -585,17 +525,17 @@
     background:linear-gradient(to left,var(--gantt-fill) var(--gantt-progress),var(--gantt-rest) var(--gantt-progress));
   }
   #projectWorkspace[data-project-view] .project-timeline-chart .project-timeline-group button.project-gantt-bar {block-size:16px}
-  #projectWorkspace[data-project-view] .project-timeline-chart button.project-gantt-bar.is-milestone {block-size:12px;background:#eeb350}
+  #projectWorkspace[data-project-view] .project-timeline-chart button.project-gantt-bar.is-milestone {block-size:12px;background:var(--go)}
   #projectWorkspace .project-timeline-chart .project-gantt-row {
-    --gantt-fill:hsl(var(--gantt-hue) 72% 54%);
-    --gantt-rest:hsl(var(--gantt-hue) 59% 68%);
+    --gantt-fill:var(--rd-h,var(--vt-accent));
+    --gantt-rest:color-mix(in srgb,var(--rd-h,var(--vt-accent)) 30%,var(--vt-surface));
   }
   #projectWorkspace .project-timeline-chart .project-gantt-subtask {
-    --gantt-fill:hsl(var(--gantt-hue) 60% 72%);
-    --gantt-rest:hsl(var(--gantt-hue) 48% 82%);
+    --gantt-fill:color-mix(in srgb,var(--rd-h,var(--vt-accent)) 62%,var(--vt-surface));
+    --gantt-rest:color-mix(in srgb,var(--rd-h,var(--vt-accent)) 20%,var(--vt-surface));
   }
   html:not([data-theme="light"]) #projectWorkspace .project-timeline-chart .project-gantt-dependencies g {
-    --dependency-color:hsl(var(--dependency-hue) 62% 72%);
+    --dependency-color:var(--vt-muted);
   }
   #projectWorkspace .project-timeline-chart .project-gantt-dependencies path {stroke-width:1.35}
   #projectWorkspace .project-timeline-chart .project-gantt-dependencies circle {stroke:var(--vt-surface)}
@@ -603,7 +543,7 @@
     border-color:var(--timeline-warning);
     pointer-events:none;
   }
-  #projectWorkspace .project-timeline-chart .project-gantt-today-label {background:var(--timeline-warning);color:#171717}
+  #projectWorkspace .project-timeline-chart .project-gantt-today-label {background:var(--vt-text);color:var(--vt-bg)}
   #projectWorkspace[data-project-view] button.project-timeline-disclosure {
     min-height:24px;
     padding:0;
@@ -634,7 +574,7 @@
     border-radius:12px;
     padding:20px;
   }
-  #projectWorkspace .project-timeline-details::backdrop {background:#080c18a8}
+  #projectWorkspace .project-timeline-details::backdrop {background:#000a}
   #projectWorkspace .project-timeline-details dl {display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
   #projectWorkspace .project-timeline-details dd {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
   #projectWorkspace .project-timeline-details button {margin-inline-end:8px}

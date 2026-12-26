@@ -31,12 +31,13 @@
     const raw=task.due_at||task.reminderAt||task.occurrenceAt||'';
     const date=parseDate(raw);
     const match=/[T ](\d{2}):(\d{2})/.exec(String(raw));
-    const time=match&&+match[1]<24&&+match[2]<60&&!(task.due_at&&match[1]==='23'&&match[2]==='59')?match[1]+':'+match[2]:'';
+    const time=match&&+match[1]<24&&+match[2]<60&&!(task.due_at&&!task.personal&&match[1]==='23'&&match[2]==='59')?match[1]+':'+match[2]:'';
     return {date:date?iso(date):'',time,kind:task.due_at?'due':task.reminderAt?'reminder':'occurrence'};
   }
-  function priority(t){return t.personal?(Number(t.pri)===2?'urgent':Number(t.pri)===1?'important':'normal'):(['urgent','important'].includes(t.priority)?t.priority:'normal');}
+  function priority(t){return t.personal?(['normal','important','high','urgent'][Number(t.pri)]||'normal'):(['urgent','important'].includes(t.priority)?t.priority:'normal');}
   function tone(t,today){if(priority(t)==='urgent'&&t.status!=='done')return 'urgent';const v=taskDate(t);if(v.date&&v.date<=today&&v.kind==='due'&&t.status!=='done')return 'due';return t.personal?'personal':'project';}
-  function filtered(items,f){return items.filter(t=>(!f.scope||(f.scope==='personal'?t.personal:!t.personal))&&(!f.project||!t.personal&&String(t.project?.id)===f.project)&&(!f.priority||priority(t)===f.priority)&&(!f.status||t.status===f.status));}
+  // Project tasks have three levels, and other pages label their highest one 'بالا'.
+  function filtered(items,f){return items.filter(t=>(!f.scope||(f.scope==='personal'?t.personal:!t.personal))&&(!f.project||!t.personal&&String(t.project?.id)===f.project)&&(!f.priority||priority(t)===f.priority||f.priority==='high'&&!t.personal&&priority(t)==='urgent')&&(!f.status||t.status===f.status));}
   function sortTasks(a,b){const x=taskDate(a),y=taskDate(b);return (x.time||'24:00').localeCompare(y.time||'24:00')||(a.status==='done')-(b.status==='done')||String(a.title).localeCompare(String(b.title),'fa');}
   function group(items){const map=new Map();for(const t of items){const k=taskDate(t).date;if(!map.has(k))map.set(k,[]);map.get(k).push(t);}for(const list of map.values())list.sort(sortTasks);return map;}
   function mount(ctx){
@@ -64,7 +65,7 @@
       const focus=filters.contains?.(d.activeElement)?d.activeElement.getAttribute('aria-label'):null;
       filters.replaceChildren(select('نوع وظیفه',[['','همه وظایف'],['personal','شخصی'],['project','پروژه‌ای']], 'scope'),
         select('پروژه',[['','همه پروژه‌ها'],...projects.map(p=>[String(p.id),p.title])],'project'),
-        select('اولویت',[['','همه اولویت‌ها'],['urgent','فوری'],['important','مهم'],['normal','عادی']],'priority'),
+        select('اولویت',[['','همه اولویت‌ها'],['urgent','فوری'],['high','بالا'],['important','متوسط'],['normal','پایین']],'priority'),
         select('وضعیت',[['','همه وضعیت‌ها'],['todo','در انتظار'],['doing','در حال انجام'],['done','تکمیل شده']],'status'));
       if(focus)Array.from(filters.querySelectorAll('select')).find(n=>n.getAttribute('aria-label')===focus)?.focus();
     }
@@ -81,9 +82,11 @@
       selected=iso(day);draw();
     }
     function status(t){return t.personal?(ctx.personalStatus?.(t)||ctx.statusNames[t.status]||'—'):(t.custom_status_name||ctx.statusNames[t.status]||'—');}
+    // Personal tasks take the hue of their category, project tasks the hue of their project.
+    function paint(node,t){node.dataset.kind=t.personal?'personal':'project';if(ctx.hue)node.style.setProperty('--h',ctx.hue(t));}
     function event(t,today){
       const ti=taskDate(t),b=btn('',()=>ctx.open(t),'tt-cal-event',t.title+'، '+status(t));
-      b.dataset.tone=tone(t,today);b.dataset.done=String(t.status==='done');
+      b.dataset.tone=tone(t,today);b.dataset.done=String(t.status==='done');paint(b,t);
       const dot=make('span','tt-cal-dot'),text=make('span','tt-cal-event-title',t.title||'بدون عنوان');b.append(dot,text);return b;
     }
     function choose(day,focus=true){selected=day;draw();if(focus)main.querySelector('[data-day="'+day+'"] .tt-cal-day-select')?.focus();}
@@ -112,7 +115,7 @@
       const list=make('div','tt-cal-timeline');
       if(!items.length){const empty=make('div','tt-cal-empty');empty.append(icon('calendar'),make('p','','برای این روز وظیفه‌ای ثبت نشده است.'),btn('ایجاد وظیفه',()=>ctx.create(selected),'tt-cal-empty-add'));list.append(empty);return list;}
       for(const t of items){
-        const ti=taskDate(t),row=btn('',()=>ctx.open(t),'tt-cal-agenda-row',t.title+'، '+status(t));row.dataset.tone=tone(t,today);
+        const ti=taskDate(t),row=btn('',()=>ctx.open(t),'tt-cal-agenda-row',t.title+'، '+status(t));row.dataset.tone=tone(t,today);paint(row,t);
         const dateLabel=ti.time?fa(ti.time)+(ti.kind==='due'?' مهلت':ti.kind==='reminder'?' یادآوری':''):ti.kind==='due'?'مهلت روز':ti.date?'بدون ساعت':'بدون تاریخ';
         const time=make('span','tt-cal-time',dateLabel),dot=make('span','tt-cal-dot'),copy=make('span','tt-cal-copy');
         const text=make('strong','',t.title||'بدون عنوان'),meta=make('span','tt-cal-meta');
@@ -128,7 +131,7 @@
       }
       return box;
     }
-    function legend(){const box=make('div','tt-cal-legend');for(const [k,text] of [['personal','شخصی'],['project','پروژه'],['due','موعد رسیده'],['urgent','فوری']]){const n=make('span');n.dataset.tone=k;n.append(make('i','tt-cal-dot'),make('span','',text));box.append(n);}return box;}
+    function legend(){const box=make('div','tt-cal-legend');for(const [k,text] of [['personal','شخصی'],['project','پروژه'],['due','موعد رسیده'],['urgent','فوری']]){const n=make('span');n.dataset.tone=k;n.dataset.kind=k;n.append(make('i','tt-cal-dot'),make('span','',text));box.append(n);}return box;}
     function draw(){
       if(!ctx.active())return;
       const date=parseDate(selected)||dateOnly(new Date()),today=iso(new Date()),month=monthStart(date),items=all(),map=group(items),dayItems=map.get(selected)||[];

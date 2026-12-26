@@ -12,7 +12,7 @@ BEGIN
   IF DATABASE() IS NULL OR NOT (DATABASE() REGEXP '(^|_)demo$') THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Refusing: select a dedicated database named demo or ending in _demo';
   END IF;
-  IF (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('activity_logs','chat_messages','chat_reads','focus_sessions','invitations','notifications','phase_assignees','project_archives','project_assignment_times','project_attachments','project_form_teams','project_invitation_phases','project_invitation_tasks','project_members','project_options','project_phase_conversions','project_phases','project_stage_comments','project_task_categories','project_task_workflow_labels','project_tasks','project_workflows','projects','reminder_deliveries','reminder_jobs','reminder_subscriptions','support_limits','support_messages','support_reset_log','task_assignees','task_attachments','task_checklist_items','task_completions','task_dependencies','team_activity','team_invitation_origins','team_members','team_project_recipients','team_projects','team_roles','team_settings','tokens','user_avatars','user_preferences','user_profiles','userdata','users','workspace_activity','workspace_kinds','workspace_roles')) <> 50 THEN
+  IF (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('activity_logs','chat_file_chunks','chat_files','chat_mentions','chat_message_files','chat_messages','chat_reactions','chat_reads','chat_rooms','chat_typing','focus_sessions','invitations','notifications','phase_assignees','project_approval_workflows','project_archives','project_assignment_times','project_attachments','project_form_teams','project_invitation_phases','project_invitation_tasks','project_members','project_options','project_phase_conversions','project_phases','project_stage_comments','project_task_categories','project_task_reviews','project_task_workflow_labels','project_tasks','project_workflows','projects','reminder_deliveries','reminder_jobs','reminder_subscriptions','support_limits','support_messages','support_reset_log','task_assignees','task_attachments','task_checklist_items','task_completions','task_dependencies','team_activity','team_invitation_origins','team_members','team_project_recipients','team_projects','team_roles','team_settings','tokens','user_avatars','user_preferences','user_profiles','userdata','users','workspace_activity','workspace_kinds','workspace_roles')) <> 59 THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Incomplete schema: import the latest TusTask-Demo-Schema.sql first';
   END IF;
   START TRANSACTION;
@@ -1195,6 +1195,34 @@ BEGIN
   INSERT INTO focus_sessions (user_id,session_id,phase,started_at,ended_at,duration_seconds,context_kind,personal_task_id,project_id,task_id) VALUES (@owner,'demo-focus-session-087','focus',(UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -3 DAY), '11:00:00'))*1000),((UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -3 DAY), '11:00:00'))*1000)+1200000),1200,'free',NULL,NULL,NULL);
   INSERT INTO focus_sessions (user_id,session_id,phase,started_at,ended_at,duration_seconds,context_kind,personal_task_id,project_id,task_id) VALUES (@owner,'demo-focus-session-088','focus',(UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -2 DAY), '12:00:00'))*1000),((UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -2 DAY), '12:00:00'))*1000)+1500000),1500,'free',NULL,NULL,NULL);
   INSERT INTO focus_sessions (user_id,session_id,phase,started_at,ended_at,duration_seconds,context_kind,personal_task_id,project_id,task_id) VALUES (@owner,'demo-focus-session-089','focus',(UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -1 DAY), '13:00:00'))*1000),((UNIX_TIMESTAMP(TIMESTAMP(DATE_ADD(@demo_day, INTERVAL -1 DAY), '13:00:00'))*1000)+1800000),1800,'free',NULL,NULL,NULL);
+  -- Preview one live approval using an existing synthetic assignee and project owner.
+  SET @tustask_demo_review_task = (
+    SELECT t.id FROM project_tasks t
+    JOIN projects p ON p.id=t.project_id
+    JOIN task_assignees a ON a.task_id=t.id AND a.user_id<>p.owner_id
+    JOIN project_members m ON m.project_id=t.project_id AND m.user_id=a.user_id AND m.role='member'
+    WHERE t.status='doing'
+      AND NOT EXISTS (SELECT 1 FROM workspace_kinds w WHERE w.project_id=t.project_id)
+      AND NOT EXISTS (SELECT 1 FROM project_tasks c WHERE c.parent_id=t.id)
+      AND NOT EXISTS (SELECT 1 FROM task_checklist_items c WHERE c.task_id=t.id AND c.promoted_task_id IS NULL)
+      AND NOT EXISTS (SELECT 1 FROM task_dependencies d JOIN project_tasks pre ON pre.id=d.prerequisite_id
+                      WHERE d.task_id=t.id AND pre.status<>'done')
+    ORDER BY t.id LIMIT 1
+  );
+  INSERT INTO project_approval_workflows(project_id,configuration)
+    SELECT p.id,JSON_OBJECT('enabled',true,'reviewer_id',p.owner_id,'phases',JSON_ARRAY(),
+      'stages',JSON_ARRAY(t.id),'statuses',JSON_OBJECT(),'approve','done','reject','doing')
+    FROM project_tasks t JOIN projects p ON p.id=t.project_id WHERE t.id=@tustask_demo_review_task;
+  INSERT INTO project_task_reviews(task_id,requester_id,reviewer_id,routes,submitted_at)
+    SELECT t.id,MIN(a.user_id),p.owner_id,JSON_OBJECT('approve','done','reject','doing','statuses',JSON_OBJECT()),UTC_TIMESTAMP()
+    FROM project_tasks t JOIN projects p ON p.id=t.project_id
+    JOIN task_assignees a ON a.task_id=t.id AND a.user_id<>p.owner_id
+    JOIN project_members m ON m.project_id=t.project_id AND m.user_id=a.user_id AND m.role='member'
+    WHERE t.id=@tustask_demo_review_task GROUP BY t.id,p.owner_id;
+  INSERT INTO notifications(user_id,kind,payload)
+    SELECT p.owner_id,'approval_requested',JSON_OBJECT('project_id',p.id,'task_id',t.id)
+    FROM project_tasks t JOIN projects p ON p.id=t.project_id WHERE t.id=@tustask_demo_review_task;
+
   COMMIT;
   SELECT 'Demo import complete' AS result, @demo_day AS anchor_date, @owner AS demo_user_id;
 END$$
