@@ -1,5 +1,5 @@
 // اگر فایل‌های برنامه را تغییر دادی، عدد نسخه را بالا ببر تا کش قدیمی پاک شود.
-var CACHE = 'my-tasks-v2-tustask-approval-87';
+var CACHE = 'my-tasks-v2-tustask-approval-88';
 var FILES = ['./', './index.html', './assets/css/ui-v2.css', './assets/css/project-gantt.css', './assets/js/project-gantt.js', './assets/css/focus-ui.css', './assets/js/focus-core.js', './assets/js/focus-ui.js', './assets/js/personal-sync.js', './assets/js/projects-ui.js', './assets/js/support-ui.js', './manifest.json', './icons/pomodoro-icon-192.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 FILES.push('./assets/js/project-drag.js','./assets/js/project-tree.js','./assets/css/project-tree.css','./assets/js/project-draft.js','./assets/css/project-draft.css');
 FILES.push('./icons/tustask-wordmark.svg','./icons/tustask-wordmark-on-dark.svg','./icons/tustask-icon.svg','./icons/login-astrolabe.svg');
@@ -11,7 +11,7 @@ FILES.push('./glass.html','./icons/tustask-wordmark-project.svg','./glass-assets
   './glass-assets/windows-motion.js','./glass-assets/projects-ui.js','./glass-assets/reports-ui.js',
   './glass-assets/dashboard-sequence.js',
   ...['Light','Regular','Medium','SemiBold','Bold','ExtraBold'].map(w=>'./glass-assets/fonts/PeydaFaNumWeb-'+w+'.woff'));
-FILES.push('./assets/js/task-approval-ui.js');
+FILES.push('./assets/js/app.js','./assets/js/task-approval-ui.js');
 var PATHS = new Set(FILES.map(function (file) { return new URL(file, self.registration.scope).href; }));
 
 self.addEventListener('install', function (e) {
