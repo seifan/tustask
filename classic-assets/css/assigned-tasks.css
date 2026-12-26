@@ -1,0 +1,86 @@
+/* Project tasks assigned to the user (My Tasks). Everything stays inside #assignedTasks. */
+#assignedTasks { display:grid; gap:12px; min-width:0; }
+#assignedTasks svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+#assignedTasks .at-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; font-size:13px; color:var(--vt-muted); }
+#assignedTasks .at-late-count { padding:2px 10px; border-radius:999px; color:var(--vt-urgent-text); background:var(--vt-urgent-surface); }
+#assignedTasks .at-modes { display:flex; align-items:center; gap:4px; margin-inline-start:auto; }
+#assignedTasks .at-modes > span { margin-inline-end:4px; }
+#assignedTasks .at-modes button {
+  min-height:44px; padding:0 14px; border:1px solid var(--vt-border); border-radius:12px;
+  background:var(--vt-surface); color:var(--vt-muted); font-size:13px; cursor:pointer;
+}
+#assignedTasks .at-modes button[aria-pressed=true] { background:var(--vt-accent); border-color:var(--vt-accent); color:var(--vt-primary-ink); font-weight:700; }
+#assignedTasks .at-notice { margin:0; font-size:13px; color:var(--vt-muted); }
+#assignedTasks .at-notice:empty { display:none; }
+#assignedTasks .at-notice[data-error=true] { color:var(--vt-urgent-text); }
+#assignedTasks #assignedList { display:grid; gap:12px; min-width:0; }
+#assignedTasks .at-empty { margin:0; padding:24px 12px; text-align:center; color:var(--vt-muted); }
+#assignedTasks .at-group { min-width:0; border:1px solid var(--vt-border); border-radius:14px; background:var(--vt-surface); overflow:hidden; }
+#assignedTasks .at-group > summary {
+  display:flex; align-items:center; gap:8px; min-height:44px; padding:6px 14px; cursor:pointer;
+  font-size:14px; font-weight:700; list-style:none; overflow-wrap:anywhere;
+}
+#assignedTasks .at-group > summary::-webkit-details-marker { display:none; }
+#assignedTasks .at-group > summary::before {
+  content:""; width:7px; height:7px; flex:none; border:solid var(--vt-muted); border-width:0 0 2px 2px; transform:rotate(45deg);
+}
+#assignedTasks .at-group[open] > summary::before { transform:rotate(-45deg); }
+#assignedTasks .at-group > summary:focus-visible { outline-offset:-3px; }
+#assignedTasks .at-group > summary small { color:var(--vt-muted); font-size:12px; font-weight:400; white-space:nowrap; }
+#assignedTasks .at-row {
+  --at-tone:var(--vt-info);
+  display:grid; grid-template-columns:auto minmax(0,1fr) 112px 128px 76px 160px;
+  align-items:center; gap:14px; padding:8px 14px; min-width:0;
+  border-top:1px solid var(--vt-border); border-inline-start:4px solid var(--at-tone);
+}
+#assignedTasks .at-row[data-priority=important] { --at-tone:var(--vt-warning); }
+#assignedTasks .at-row[data-priority=urgent] { --at-tone:var(--vt-error); }
+#assignedTasks .at-row[data-late=true] { background:color-mix(in srgb,var(--vt-error) 7%,transparent); }
+#assignedTasks .at-avatar {
+  display:grid; place-items:center; width:36px; height:36px; border-radius:50%; overflow:hidden; flex:none;
+  background:var(--accbg); color:var(--vt-accent); font-size:14px; font-weight:700;
+}
+#assignedTasks .at-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+#assignedTasks .at-copy { min-width:0; }
+#assignedTasks .at-title {
+  display:block; width:100%; min-height:32px; padding:0; border:0; background:none; color:var(--vt-text);
+  font-size:15px; font-weight:600; line-height:1.6; text-align:start; overflow-wrap:anywhere; cursor:pointer;
+}
+#assignedTasks .at-title:hover { color:var(--vt-accent); }
+#assignedTasks .at-row[data-done=true] .at-title { color:var(--vt-muted); }
+#assignedTasks .at-sub { display:flex; flex-wrap:wrap; gap:2px 14px; font-size:12px; color:var(--vt-muted); }
+#assignedTasks .at-project { display:inline-flex; align-items:center; gap:5px; min-width:0; overflow-wrap:anywhere; }
+#assignedTasks .at-subtasks { white-space:nowrap; }
+#assignedTasks .at-progress { display:flex; align-items:center; gap:8px; font-size:12px; }
+#assignedTasks .at-progress b { min-width:36px; font-weight:600; }
+#assignedTasks .at-bar { flex:1; min-width:32px; height:6px; border-radius:999px; overflow:hidden; background:var(--vt-elev); }
+#assignedTasks .at-bar i { display:block; height:100%; border-radius:inherit; background:var(--vt-accent); }
+#assignedTasks .at-due { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--vt-muted); }
+#assignedTasks .at-due strong { display:block; font-size:11px; }
+#assignedTasks .at-row[data-late=true] .at-due { color:var(--vt-urgent-text); }
+#assignedTasks .at-priority {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:3px 9px; border-radius:999px;
+  font-size:12px; white-space:nowrap; color:var(--vt-muted); background:var(--vt-elev);
+}
+#assignedTasks .at-row[data-priority=important] .at-priority { color:var(--vt-important-text); background:var(--vt-important-surface); }
+#assignedTasks .at-row[data-priority=urgent] .at-priority { color:var(--vt-urgent-text); background:var(--vt-urgent-surface); }
+#assignedTasks .at-status-cell { display:grid; gap:2px; min-width:0; }
+#assignedTasks .at-status { width:100%; min-height:44px; padding:0 10px; font-size:13px; background:var(--vt-bg); border:1px solid var(--vt-border); color:var(--vt-text); }
+#assignedTasks .at-status[data-status=doing] { border-color:var(--vt-info); }
+#assignedTasks .at-status[data-status=done] { border-color:var(--vt-success); }
+#assignedTasks .at-status:disabled { opacity:.65; }
+#assignedTasks .at-status-cell small { font-size:11px; line-height:1.5; color:var(--vt-muted); }
+@media(max-width:1200px) {
+  #assignedTasks .at-row { grid-template-columns:auto minmax(0,1fr) auto auto 160px; gap:8px 12px; }
+  #assignedTasks .at-copy { grid-column:2 / -1; }
+  #assignedTasks .at-progress { grid-column:2; max-width:180px; }
+}
+@media(max-width:600px) {
+  #assignedTasks .at-modes { width:100%; margin:0; }
+  #assignedTasks .at-modes > span { display:none; }
+  #assignedTasks .at-modes button { flex:1; padding:0 6px; }
+  #assignedTasks .at-row { grid-template-columns:auto minmax(0,1fr) auto auto; padding:10px; }
+  #assignedTasks .at-status-cell { grid-column:2 / -1; }
+  #assignedTasks .at-title { min-height:44px; }
+  #assignedTasks .at-status { font-size:16px; }
+}

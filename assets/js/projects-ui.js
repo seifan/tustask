@@ -2595,6 +2595,7 @@ $('settingsOpen').onclick = async () => {
   const syncState=()=> conflictBlocked?{state:'pending',label:'نیاز به بررسی تعارض'}:dirty?{state:'pending',label:'تغییرات محلی در انتظار ارسال'}:$('st').dataset.online==='true'&&syncBase?{state:'connected',label:'ارتباط برقرار است؛ تغییرات محلی در صف نیست'}:{state:'offline',label:'وضعیت همگام‌سازی هنوز تأیید نشده است'};
   const inspectBackup=raw=>ViraPersonalBackup.merge(packedTasks(),ViraPersonalBackup.decode(raw,account));
   const settingsPage=window.TusTaskSettings.mount({
+    template:window.TusTaskTemplate,
     panel,icon:shellIcon,active,account:account||'پیش‌نمایش',signedIn:Boolean(token&&!previewMode),
     preferences:()=>TusTaskPreferences.read(),
     savePreferences:pageSave,

@@ -1,0 +1,50 @@
+#emailDialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  direction: rtl;
+}
+#emailDialog::backdrop { background: rgba(0, 0, 0, .55); }
+#emailDialog [hidden] { display: none !important; }
+#emailDialog form, #emailDialog label, #emailDialog .email-actions {
+  display: grid;
+  gap: 10px;
+}
+#emailDialog form { margin-top: 14px; }
+#emailDialog label { gap: 5px; }
+#emailDialog input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+#emailDialog input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: inset 0 0 0 100px var(--card);
+}
+#emailDialog input { direction: rtl; text-align: right; }
+#emailDialog input[type="email"] { unicode-bidi: plaintext; }
+#emailDialog input[aria-invalid="true"] { border-color: var(--danger); }
+#emailDialog button, #bForgot { min-height: 44px; }
+#emailDialog .email-actions { margin-top: 8px; }
+#emailDialog .email-message { min-height: 1.5em; color: var(--danger); }
+#emailDialog .email-message[data-success="true"] { color: var(--acc); }
+#emailDialog h2 { margin: 0 0 8px; font-size: 1.25rem; }
+#emailDialog p { margin: 0; }
+#emailDialog button:focus-visible, #emailDialog input:focus-visible, #bForgot:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+#emailDialog input[aria-invalid="true"]:focus-visible { outline-color: var(--danger); }

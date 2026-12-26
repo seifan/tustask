@@ -51,6 +51,21 @@
     }
     const updateTheme=()=>themeButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===ctx.getTheme())));
     appearance.append(e('p','ts-settings-sub','پوسته دلخواه برنامه را انتخاب کنید.'),themeChoices);updateTheme();ctx.watchTheme?.(updateTheme);
+    if (ctx.template) {
+    const templateOptions=e('div','ts-template-options');
+    const templateButtons=[];
+    let selected=ctx.template.read();
+    const updateTemplate=()=>templateButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.template===selected)));
+    for(const [value,label] of [['modern','قالب جدید'],['classic','قالب کلاسیک']]){
+      const choice=action(label,()=>{selected=value;ctx.template.save(value);updateTemplate();});
+      choice.dataset.template=value;templateButtons.push(choice);templateOptions.append(choice);
+    }
+    updateTemplate();
+    appearance.append(e('h4','','قالب برنامه'),templateOptions,action('ذخیره قالب',()=>{
+      ctx.template.save(selected);
+      notify('قالب برنامه ذخیره شد.');
+    },'pref-primary'));
+    }
     const security=card('حساب و امنیت','team');
     row(security,'بازیابی رمز عبور','ارسال لینک به ایمیل تأییدشده حساب',action('بازیابی رمز',ctx.resetPassword));
     row(security,'نشست فعلی','خروج از حساب در همین دستگاه',action('خروج از حساب',()=>{if(ctx.confirm('از حساب کاربری خارج شوید؟'))ctx.logout();},'ts-danger'));
